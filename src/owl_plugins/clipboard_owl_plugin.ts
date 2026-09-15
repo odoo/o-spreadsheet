@@ -86,7 +86,7 @@ export class ClipboardPlugin extends OwlPluginWithModel {
         }
         const pasteOption = cmd.pasteOption;
         return this.isPasteAllowed(cmd.target, copiedData, {
-          pasteOption: pasteOption,
+          pasteOption,
           isCutOperation: this._isCutOperation(),
         });
       }
