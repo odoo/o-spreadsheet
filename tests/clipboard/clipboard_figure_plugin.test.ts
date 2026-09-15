@@ -263,7 +263,7 @@ describe.each(["chart", "image"])("Clipboard for %s figures", (type: string) => 
       const result = clipboardPlugin.isCommandValid({
         type: "PASTE",
         target: target("A1"),
-        pasteOption: "onlyFormat",
+        pasteOption: "format",
       });
       expect(result).toBeCancelledBecause(CommandResult.WrongFigurePasteOption);
     });

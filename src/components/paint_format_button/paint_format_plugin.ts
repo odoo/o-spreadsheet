@@ -108,7 +108,7 @@ export class PaintFormatPlugin extends OwlPluginWithModel {
     }
     const options: ClipboardOptions = {
       isCutOperation: false,
-      pasteOption: "onlyFormat",
+      pasteOption: "format",
     };
     const expandedData = expandHandlerData(this.clipboardHandlers, copiedData);
     const { target: pasteTarget, selectedZones } = getPasteTargetFromHandlers(

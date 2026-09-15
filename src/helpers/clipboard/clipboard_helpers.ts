@@ -5,6 +5,7 @@ import {
   ClipboardDV,
   ClipboardMIMEType,
   ClipboardOptions,
+  ClipboardPasteOptions,
   ClipboardPasteTarget,
   ClipboardPositions,
   ClipboardTableCell,
@@ -529,3 +530,14 @@ export const selectPastedZone = (
     { scrollIntoView: false }
   );
 };
+
+export function shouldOnlyPasteContent(pasteOption?: ClipboardPasteOptions): boolean {
+  if (!pasteOption) {
+    return false;
+  }
+  return pasteOption !== "format";
+}
+
+export function isTransposedPaste(pasteOption?: ClipboardPasteOptions): boolean {
+  return pasteOption === "transposeValue" || pasteOption === "transposeFormula";
+}
