@@ -13,6 +13,7 @@ import { NotificationPlugin } from "../owl_plugins/notification_owl_plugin";
 import { _t } from "../translation";
 import { SpreadsheetActionEnv } from "../types/spreadsheet_env";
 import { Action, ActionSpec, createActions } from "./action";
+import * as ACTIONS from "./menu_items_actions";
 
 export function getChartMenuActions(figureId: UID, env: SpreadsheetActionEnv): Action[] {
   const chartId = env.model().getters.getChartIdFromFigureId(figureId);
@@ -33,6 +34,16 @@ export function getChartMenuActions(figureId: UID, env: SpreadsheetActionEnv): A
     },
     getCopyMenuItem(figureId, env),
     getCutMenuItem(figureId, env),
+    {
+      id: "paste_into_chart",
+      name: _t("Paste and create carousel"),
+      execute: (env) => {
+        env.model().dispatch("SELECT_FIGURE", { figureId });
+        return ACTIONS.PASTE_ACTION(env);
+      },
+      icon: "o-spreadsheet-Icon.PASTE",
+      isVisible: (env) => env.getPlugin(ClipboardPlugin).canPasteChartsOrUniqueZone(figureId),
+    },
     getCopyAsImageMenuItem(figureId, env),
     getDownloadChartMenuItem(figureId, env),
     getDeleteMenuItem(figureId, env),
@@ -111,6 +122,16 @@ export function getCarouselMenuActions(figureId: UID, env: SpreadsheetActionEnv)
       name: _t("Copy carousel"),
     },
     { ...getCutMenuItem(figureId, env), name: _t("Cut carousel") },
+    {
+      id: "paste_into_carousel",
+      name: _t("Paste into carousel"),
+      execute: (env) => {
+        env.model().dispatch("SELECT_FIGURE", { figureId });
+        return ACTIONS.PASTE_ACTION(env);
+      },
+      icon: "o-spreadsheet-Icon.PASTE",
+      isVisible: (env) => env.getPlugin(ClipboardPlugin).canPasteChartsOrUniqueZone(figureId),
+    },
     {
       ...getDeleteMenuItem(figureId, env),
       name: _t("Delete carousel"),
