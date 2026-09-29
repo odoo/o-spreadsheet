@@ -6,12 +6,14 @@ import { downloadFile } from "../../../src/components/helpers/dom_helpers";
 import { SidePanelPlugin } from "../../../src/components/side_panel/side_panel/side_panel_plugin";
 import { CAROUSEL_LAYOUT } from "../../../src/constants";
 import { toZone } from "../../../src/helpers/zones";
+import { ClipboardPlugin } from "../../../src/owl_plugins/clipboard_owl_plugin";
 import { GridRenderer } from "../../../src/owl_plugins/grid_renderer_plugin";
 import { NavigatorClipboardPlugin } from "../../../src/owl_plugins/navigator_clipboard_plugin";
 import { SpreadsheetActionEnv } from "../../../src/types/spreadsheet_env";
 import { xmlEscape } from "../../../src/xlsx/helpers/xml_helpers";
 import {
   addNewChartToCarousel,
+  copy,
   createCarousel,
   createCarouselWithDataView,
   createChart,
@@ -649,6 +651,21 @@ describe("Carousel figure component", () => {
       paste(model, "A1");
       expect(model.getters.getFigures(sheetId)).toHaveLength(1);
       expect(model.getters.getFigure(sheetId, "carouselId")).toBeUndefined();
+    });
+
+    test("Can paste a range into the carousel", async () => {
+      createCarousel(model, { items: [] }, "carouselId");
+      copy(model, "A1:B2");
+      const clipboardPlugin = env.getPlugin(ClipboardPlugin);
+      await env
+        .getPlugin(NavigatorClipboardPlugin)
+        .write(await clipboardPlugin.getClipboardTextAndImageContent());
+      selectFigure(model, "carouselId");
+
+      await getCarouselMenuItem("carouselId", "paste_into_carousel")?.execute?.(env);
+      expect(model.getters.getCarousel("carouselId").items).toMatchObject([
+        { type: "carouselDataView", range: { zone: toZone("A1:B2") } },
+      ]);
     });
 
     test("Can copy the carousel chart as image", async () => {
