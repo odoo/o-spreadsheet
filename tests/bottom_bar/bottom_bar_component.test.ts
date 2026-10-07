@@ -1,4 +1,4 @@
-import { CommandResult, DispatchResult, Pixel, UID } from "../../src";
+import { CommandResult, DispatchResult, FigureUI, Pixel, UID } from "../../src";
 import { BottomBar } from "../../src/components/bottom_bar/bottom_bar";
 import { toHex } from "../../src/helpers/color";
 import { interactiveRenameSheet } from "../../src/helpers/ui/sheet_interactive";
@@ -26,6 +26,7 @@ import {
   clickAndDrag,
   doubleClick,
   getElComputedStyle,
+  hoverBottomBarSheet,
   keyDown,
   simulateClick,
   triggerMouseEvent,
@@ -42,8 +43,15 @@ import {
 } from "../test_helpers/helpers";
 import { extendMockGetBoundingClientRect } from "../test_helpers/mock_helpers";
 
+import { BottomBarSheetHoverPlugin } from "../../src/components/bottom_bar/bottom_bar_sheet/bottom_bar_sheet_hover_owl_plugin";
+import { FigureComponent } from "../../src/components/figures/figure/figure";
+import {
+  DraggedFigurePlugin,
+  FAKE_DRAGGED_FIGURE_ID,
+} from "../../src/components/figures/figure_dnd_container/figure_dnd_owl_plugin";
 import { render } from "../../src/helpers/owl3_helpers";
 import { Component } from "../../src/owl3_compatibility_layer";
+import { ModelPlugin } from "../../src/owl_plugins/model_owl_plugin";
 let fixture: HTMLElement;
 
 function isDragAndDropActive(): boolean {
@@ -55,9 +63,37 @@ async function mountBottomBar(model: Model = new Model()) {
   const returnValue = await mountComponent(BottomBar, {
     model,
     props: { onClick: () => {} },
+    providedPlugins: [BottomBarSheetHoverPlugin, ModelPlugin],
+    providedPluginsConfig: { model },
   });
   fixture = returnValue.fixture;
   return returnValue;
+}
+
+/**
+ * Start a figure drag & drop. There is no figure in the bottom bar tests, so we drag a fake
+ * figure, like the chart side panel does when dragging a new chart onto the grid.
+ */
+function startFigureDragAndDrop(getPlugin: OwlPluginGetter) {
+  const draggedFigure: FigureUI = {
+    id: FAKE_DRAGGED_FIGURE_ID,
+    col: 0,
+    row: 0,
+    offset: { x: 0, y: 0 },
+    x: 0,
+    y: 0,
+    width: 100,
+    height: 100,
+    tag: "chart",
+  };
+  getPlugin(DraggedFigurePlugin).startDraggingFigure(new MouseEvent("pointerdown"), {
+    draggedFigureId: draggedFigure.id,
+    figuresToDrag: [draggedFigure],
+    callbacks: { onDragEnd: () => {} },
+    component: FigureComponent,
+    componentProps: {},
+  });
+  triggerMouseEvent(window, "pointermove", 100, 100); // Start the dnd
 }
 
 function getSheetNameSpan(): HTMLSpanElement | null {
@@ -124,6 +160,16 @@ describe("BottomBar component", () => {
     triggerMouseEvent(".o-sheet", "contextmenu");
     await nextTick();
     expect(fixture.querySelectorAll(".o-menu")).toHaveLength(1);
+  });
+
+  test("Context menu is disabled while dragging a figure", async () => {
+    const { getPlugin } = await mountBottomBar();
+    expect(".o-menu").toHaveCount(0);
+    startFigureDragAndDrop(getPlugin);
+
+    triggerMouseEvent(".o-sheet", "contextmenu");
+    await nextTick();
+    expect(".o-menu").toHaveCount(0);
   });
 
   test("Can open context menu of a sheet with the arrow", async () => {
@@ -1108,5 +1154,21 @@ describe("BottomBar component", () => {
 
     model.trigger("command-rejected", { result: new DispatchResult(CommandResult.SheetLocked) });
     expect(animate).toHaveBeenCalled();
+  });
+
+  test("Dragging a figure over a locked sheet make the locked sheet animation instead of activating the sheet", async () => {
+    const model = new Model();
+    createSheet(model, { sheetId: "Sheet2", name: "Sheet2" });
+    const { getPlugin } = await mountBottomBar(model);
+    lockSheet(model, "Sheet2");
+    await nextTick();
+    const lockIcon = fixture.querySelector('.o-sheet[data-id="Sheet2"] .lock-icon')!;
+    const animate = jest.spyOn(lockIcon, "animate");
+
+    startFigureDragAndDrop(getPlugin);
+    await hoverBottomBarSheet("Sheet2");
+
+    expect(animate).toHaveBeenCalled();
+    expect(model.getters.getActiveSheetId()).toBe("Sheet1");
   });
 });
