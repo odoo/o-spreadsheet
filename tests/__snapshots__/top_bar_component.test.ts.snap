@@ -811,7 +811,7 @@ exports[`TopBar component simple rendering 1`] = `
           >
             
             <div
-              class="o-composer w-100 text-start"
+              class="o-composer w-100 text-start os-theme-dependant light-theme"
               contenteditable="plaintext-only"
               inputmode="text"
               spellcheck="false"
