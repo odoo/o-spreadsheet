@@ -1,9 +1,9 @@
 .o-spreadsheet {
   div.o-grid-composer {
-    color-scheme: light;
     z-index: var(--os-components-importance-grid-composer);
     position: absolute;
     font-family: var(--os-default-font);
+    background: light-dark(var(--os-white-bg), var(--os-spreadsheet-background));
 
     display: flex;
     align-items: center;
