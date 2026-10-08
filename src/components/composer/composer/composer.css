@@ -38,6 +38,11 @@
           }
         }
       }
+
+      &.light-theme {
+        color-scheme: light;
+        color: #000;
+      }
     }
 
     .o-composer[placeholder]:empty:not(:focus):not(.active)::before {
