@@ -39,7 +39,7 @@
   --os-hovered-menu-item-color: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.08));
 
   --os-composer-placeholder-color: light-dark(#bdbdbd, #757a89);
-  --os-composer-assistant-color: #9b359b; /* COMPOSER_ASSISTANT_COLOR */
+  --os-composer-assistant-color: light-dark(#9b359b, #b972a6); /* COMPOSER_ASSISTANT_COLOR */
   --os-composer-assistant-background: light-dark(#f2f2f2, var(--os-gray-200));
   --os-composer-highlight-flag-color: light-dark(var(--os-gray-200), var(--os-gray-400));
   --os-composer-selector-flag-color: #a9a9a9;
@@ -53,6 +53,7 @@
     #bcbcbc,
     #9fa5bd
   ); /* FROZEN_PANE_HEADER_BORDER_COLOR */
+  --os-spreadsheet-background: light-dark(var(--os-background-gray-color), #1e1f29);
   --os-grid-border-color: light-dark(#e2e3e3, var(--os-gray-400));
   --os-canvas-border-color: light-dark(
     #e2e3e3,
