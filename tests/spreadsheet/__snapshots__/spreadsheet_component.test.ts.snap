@@ -820,7 +820,7 @@ exports[`Simple Spreadsheet Component simple rendering snapshot 1`] = `
               >
                 
                 <div
-                  class="o-composer w-100 text-start"
+                  class="o-composer w-100 text-start os-theme-dependant light-theme"
                   contenteditable="plaintext-only"
                   inputmode="text"
                   spellcheck="false"
@@ -962,7 +962,7 @@ exports[`Simple Spreadsheet Component simple rendering snapshot 1`] = `
             >
               
               <div
-                class="o-composer w-100 text-start"
+                class="o-composer w-100 text-start os-theme-dependant light-theme"
                 contenteditable="plaintext-only"
                 inputmode="none"
                 spellcheck="false"
@@ -2064,7 +2064,7 @@ exports[`components take the small screen into account 1`] = `
             >
               
               <div
-                class="o-composer w-100 text-start"
+                class="o-composer w-100 text-start os-theme-dependant light-theme"
                 contenteditable="plaintext-only"
                 inputmode="none"
                 spellcheck="false"
@@ -2152,7 +2152,7 @@ exports[`components take the small screen into account 1`] = `
             >
               
               <div
-                class="o-composer w-100 text-start"
+                class="o-composer w-100 text-start os-theme-dependant light-theme"
                 contenteditable="plaintext-only"
                 inputmode="text"
                 spellcheck="false"

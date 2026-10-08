@@ -15,7 +15,6 @@ import { CellComposerPlugin } from "../composer/cell_composer_owl_plugin";
 import { Composer } from "../composer/composer";
 import { ComposerFocusPlugin, ComposerInterface } from "../composer_focus_owl_plugin";
 
-const COMPOSER_BORDER_WIDTH = 3 * 0.4 * globalThis.devicePixelRatio || 1;
 const GRID_CELL_REFERENCE_TOP_OFFSET = 28;
 
 /**
@@ -39,6 +38,10 @@ export class GridComposer extends OSComponent {
 
   private get rect() {
     return this.composerPlugin.editedCellRect();
+  }
+
+  get composerBorderWidth() {
+    return 3 * 0.4 * globalThis.devicePixelRatio || 1;
   }
 
   setup() {
@@ -80,7 +83,7 @@ export class GridComposer extends OSComponent {
   get cellReferenceStyle(): string {
     const { x: left, y: top } = this.rect;
     return cssPropertiesToCss({
-      left: `${left - COMPOSER_BORDER_WIDTH}px`,
+      left: `${left - this.composerBorderWidth}px`,
       top: `${top - GRID_CELL_REFERENCE_TOP_OFFSET}px`,
     });
   }
@@ -94,7 +97,7 @@ export class GridComposer extends OSComponent {
   get composerProps(): PropsOf<Composer> {
     const { width, height } = this.viewPlugin.sheetViewDimensionWithHeaders;
     // Remove the wrapper border width
-    const maxHeight = this.props.gridDims.height - this.rect.y - 2 * COMPOSER_BORDER_WIDTH;
+    const maxHeight = this.props.gridDims.height - this.rect.y - 2 * this.composerBorderWidth;
     return {
       rect: { ...this.rect },
       delimitation: {
@@ -132,8 +135,8 @@ export class GridComposer extends OSComponent {
     const { x: left, y: top, width, height } = this.rect;
 
     // color style
-    const background = (!_isFormula && style.fillColor) || "#ffffff";
-    const color = (!_isFormula && style.textColor) || "#000000";
+    const background = (!_isFormula && style.fillColor) || "";
+    const color = (!_isFormula && style.textColor) || "";
 
     // font style
     const fontSize = (!_isFormula && style.fontSize) || 10;
@@ -166,7 +169,7 @@ export class GridComposer extends OSComponent {
     return cssPropertiesToCss({
       left: `${left - 1}px`,
       top: `${top}px`,
-      border: `${COMPOSER_BORDER_WIDTH}px solid ${SELECTION_BORDER_COLOR}`,
+      border: `${this.composerBorderWidth}px solid ${SELECTION_BORDER_COLOR}`,
 
       "min-width": `${minWidth}px`,
       "min-height": `${minHeight}px`,
