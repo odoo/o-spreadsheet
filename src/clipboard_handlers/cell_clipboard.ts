@@ -3,7 +3,7 @@ import { getPasteZones, makeIndexer } from "../helpers/clipboard/clipboard_helpe
 import { toCartesian, toXC } from "../helpers/coordinates";
 import { formatValue } from "../helpers/format/format";
 import { canonicalizeNumberValue } from "../helpers/locale";
-import { deepEquals } from "../helpers/misc";
+import { deepEquals, isFormula } from "../helpers/misc";
 import { cellPositions } from "../helpers/zones";
 import { SquishedContent, Squisher } from "../plugins/core/squisher";
 import { Unsquisher } from "../plugins/core/unsquisher";
@@ -620,5 +620,15 @@ export class CellClipboardHandler extends AbstractCellClipboardHandler<
       ? data.sheetId
       : this.getters.getActiveSheetId();
     return this.unsquishClipboardCells(result, sheetId, squishedMap);
+  }
+
+  mapFormulas(cells: (ClipboardCell | null)[][], mapFn: (formula: string) => string): void {
+    for (const row of cells) {
+      for (const cell of row) {
+        if (cell && cell.content && isFormula(cell.content)) {
+          cell.content = mapFn(cell.content);
+        }
+      }
+    }
   }
 }

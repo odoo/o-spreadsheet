@@ -1,5 +1,5 @@
 import { signal, usePlugin } from "@odoo/owl";
-import { ClipboardHandler } from "../clipboard_handlers/abstract_clipboard_handler";
+import { NamedClipboardHandler } from "../clipboard_handlers/abstract_clipboard_handler";
 import { isCoreCommand } from "../command_registry";
 import { convertImageToPng } from "../components/helpers/convert_image_to_png";
 import { cellStyleToCss, cssPropertiesToCss } from "../components/helpers/css";
@@ -16,7 +16,10 @@ import { getMaxFigureSize } from "../helpers/figures/figure/figure";
 import { UuidGenerator } from "../helpers/uuid";
 import { isZoneValid } from "../helpers/zones";
 import { getCurrentVersion } from "../migrations/data";
-import { clipboardHandlersRegistries } from "../registries/clipboard_handlers_registries";
+import {
+  clipboardHandlersRegistries,
+  crossSpreadsheetClipboardTransformerRegistry,
+} from "../registries/clipboard_handlers_registries";
 import { _t } from "../translation";
 import {
   ClipboardCopyOptions,
@@ -178,9 +181,7 @@ export class ClipboardPlugin extends OwlPluginWithModel {
           });
         }
         if (contentToPaste.data) {
-          // Data from the OS clipboard was compacted, expand it before use.
-          const handlers = this.selectClipboardHandlers(contentToPaste.data);
-          this.copiedData.set(expandHandlerData(handlers, contentToPaste.data));
+          this.copiedData.set(this.getOsClipboardDataToPaste(contentToPaste.data));
         } else {
           this.copiedData.set(this.convertTextToClipboardData(contentToPaste.text ?? ""));
         }
@@ -371,10 +372,7 @@ export class ClipboardPlugin extends OwlPluginWithModel {
     return copiedData;
   }
 
-  private selectClipboardHandlers(data: {}): {
-    handlerName: string;
-    handler: ClipboardHandler<any>;
-  }[] {
+  private selectClipboardHandlers(data: {}): NamedClipboardHandler[] {
     if ("figureIds" in data) {
       return clipboardHandlersRegistries.figureHandlers.getKeys().map((handlerName) => {
         const Handler = clipboardHandlersRegistries.figureHandlers.get(handlerName);
@@ -605,7 +603,15 @@ export class ClipboardPlugin extends OwlPluginWithModel {
       return data;
     }
     const handlers = this.selectClipboardHandlers(copiedData);
-    return { ...data, ...compactHandlerData(handlers, copiedData) };
+    const crossSpreadsheetTransformers = crossSpreadsheetClipboardTransformerRegistry.getKeys();
+    const crossSpreadsheetData: Record<string, any> = {};
+    for (const key of crossSpreadsheetTransformers) {
+      const transformer = crossSpreadsheetClipboardTransformerRegistry.get(key);
+      const data = transformer.collectData(this.model().getters, copiedData, handlers);
+      crossSpreadsheetData[key] = data;
+    }
+
+    return { ...data, ...compactHandlerData(handlers, copiedData), crossSpreadsheetData };
   }
 
   private getPlainTextContent(): string {
@@ -824,6 +830,29 @@ export class ClipboardPlugin extends OwlPluginWithModel {
       );
     }
     return data;
+  }
+
+  private getOsClipboardDataToPaste(osClipboardData: SpreadsheetClipboardData) {
+    // Data from the OS clipboard was compacted, expand it before use.
+    const handlers = this.selectClipboardHandlers(osClipboardData);
+    const copiedData = expandHandlerData(handlers, osClipboardData);
+
+    const crossSpreadsheetTransformers = crossSpreadsheetClipboardTransformerRegistry.getKeys();
+    const crossSpreadsheetData = osClipboardData.crossSpreadsheetData || {};
+    for (const transformerKey of crossSpreadsheetTransformers) {
+      const transformer = crossSpreadsheetClipboardTransformerRegistry.get(transformerKey);
+      if (!(transformerKey in crossSpreadsheetData)) {
+        continue;
+      }
+      const transformerData = transformer.onCrossSpreadsheetPaste(
+        this.model().getters,
+        this.model().dispatch,
+        this.notificationPlugin,
+        crossSpreadsheetData[transformerKey]
+      );
+      transformer.transform(transformerData, copiedData, handlers);
+    }
+    return copiedData;
   }
 
   // ---------------------------------------------------------------------------
