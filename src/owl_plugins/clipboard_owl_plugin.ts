@@ -1,12 +1,12 @@
 import { signal, usePlugin } from "@odoo/owl";
 import { ClipboardHandler } from "../clipboard_handlers/abstract_clipboard_handler";
-import { CellClipboardHandler } from "../clipboard_handlers/cell_clipboard";
 import { isCoreCommand } from "../command_registry";
 import { convertImageToPng } from "../components/helpers/convert_image_to_png";
 import { cellStyleToCss, cssPropertiesToCss } from "../components/helpers/css";
 import { SELECTION_BORDER_COLOR } from "../constants";
 import {
   applyClipboardHandlersPaste,
+  compactHandlerData,
   expandHandlerData,
   getClipboardDataPositions,
   getPasteTargetFromHandlers,
@@ -23,7 +23,6 @@ import {
   ClipboardData,
   ClipboardMIMEType,
   ClipboardOptions,
-  CompactCellHandlerData,
   MinimalClipboardData,
   OSClipboardContent,
   SpreadsheetClipboardData,
@@ -179,7 +178,9 @@ export class ClipboardPlugin extends OwlPluginWithModel {
           });
         }
         if (contentToPaste.data) {
-          this.copiedData.set(contentToPaste.data);
+          // Data from the OS clipboard was compacted, expand it before use.
+          const handlers = this.selectClipboardHandlers(contentToPaste.data);
+          this.copiedData.set(expandHandlerData(handlers, contentToPaste.data));
         } else {
           this.copiedData.set(this.convertTextToClipboardData(contentToPaste.text ?? ""));
         }
@@ -413,11 +414,10 @@ export class ClipboardPlugin extends OwlPluginWithModel {
       if (!handlerData) {
         continue;
       }
-      const expandedData = handler.expand(handlerData);
       const result = handler.isPasteAllowed(
         this.model().getters.getActiveSheetId(),
         target,
-        expandedData,
+        handlerData,
         {
           ...options,
         }
@@ -481,12 +481,11 @@ export class ClipboardPlugin extends OwlPluginWithModel {
     }
     const sheetId = this.model().getters.getActiveSheetId();
     const handlers = this.selectClipboardHandlers(copiedData);
-    const expandedData = expandHandlerData(handlers, copiedData);
     const { target, zone, selectedZones } = getPasteTargetFromHandlers(
       sheetId,
       zones,
       handlers,
-      expandedData,
+      copiedData,
       options
     );
     if (zone !== undefined) {
@@ -502,7 +501,7 @@ export class ClipboardPlugin extends OwlPluginWithModel {
       // Deselect current figure before adding new figure to selection
       this.model().dispatch("SELECT_FIGURE", { figureId: null });
     }
-    applyClipboardHandlersPaste(handlers, expandedData, target, options, {
+    applyClipboardHandlersPaste(handlers, copiedData, target, options, {
       sheetId: copiedData.sheetId,
       zones: copiedData.zones,
       rowsIndexes: copiedData.rowsIndexes,
@@ -602,11 +601,11 @@ export class ClipboardPlugin extends OwlPluginWithModel {
       zones: [{ left: 0, right: 0, top: 0, bottom: 0 }],
     };
     const copiedData = this.copiedData();
-    if (copiedData && "figureIds" in copiedData) {
+    if (!copiedData || "figureIds" in copiedData) {
       return data;
     }
-    // copiedData is already compacted by each handler at copy-time; pass through directly.
-    return { ...data, ...copiedData };
+    const handlers = this.selectClipboardHandlers(copiedData);
+    return { ...data, ...compactHandlerData(handlers, copiedData) };
   }
 
   private getPlainTextContent(): string {
@@ -614,10 +613,7 @@ export class ClipboardPlugin extends OwlPluginWithModel {
     if (!raw) {
       return "\t";
     }
-    const handler = this.getCellHandler();
-    const cells: (ClipboardCell | null)[][] = handler
-      ? handler.expand(raw as CompactCellHandlerData)
-      : (raw as ClipboardCell[][]);
+    const cells = raw as (ClipboardCell | null)[][];
     return (
       cells
         .map((row) => {
@@ -638,25 +634,10 @@ export class ClipboardPlugin extends OwlPluginWithModel {
     );
   }
 
-  private getCellHandler(): CellClipboardHandler | undefined {
-    const entry = clipboardHandlersRegistries.cellHandlers.getKeys().find((k) => k === "cell");
-    if (!entry) {
-      return undefined;
-    }
-    const Handler = clipboardHandlersRegistries.cellHandlers.get(entry);
-    return new Handler(this.model().getters, this.model().dispatch) as CellClipboardHandler;
-  }
-
   private async getHTMLContent(): Promise<string> {
     let innerHTML: string = "";
-    const rawCell = this.copiedData()?.cell;
-    const handler = this.getCellHandler();
     const copiedData = this.copiedData();
-    const cells = rawCell
-      ? handler
-        ? (handler.expand(rawCell as CompactCellHandlerData) as ClipboardCell[][])
-        : (rawCell as ClipboardCell[][])
-      : undefined;
+    const cells = copiedData?.cell as (ClipboardCell | null)[][] | undefined;
     if (!cells) {
       if (copiedData?.figureIds && copiedData.figureIds.length) {
         const figureId = copiedData.figureIds[0];
