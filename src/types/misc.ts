@@ -500,3 +500,8 @@ export interface SheetViewDimensions {
   gridOffsetX?: Pixel;
   gridOffsetY?: Pixel;
 }
+
+export interface Span {
+  start: HeaderIndex;
+  end: HeaderIndex;
+}
