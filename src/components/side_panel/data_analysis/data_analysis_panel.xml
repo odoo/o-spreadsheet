@@ -1,9 +1,13 @@
 <templates>
   <div t-name="o-spreadsheet-DataAnalysisPanel" class="o-data-analysis-panel p-2">
+    <t t-set="isReadonly" t-value="this.model().getters.isReadonly()"/>
     <SidePanelCollapsible title.translate="Suggested charts" isInitiallyCollapsed="false">
       <t t-set-slot="content">
+        <div t-if="isReadonly" class="o-chart-suggestion-readonly text-muted p-3 text-center">
+          Chart suggestions are not available in read-only mode.
+        </div>
         <div
-          t-if="this.dataAnalysisPlugin.chartSuggestions().length"
+          t-elif="this.dataAnalysisPlugin.chartSuggestions().length"
           class="o-chart-suggestions-grid pb-4">
           <t
             t-foreach="this.dataAnalysisPlugin.chartSuggestions()"
@@ -44,7 +48,7 @@
       </t>
     </SidePanelCollapsible>
     <div
-      t-if="!this.dataAnalysisPlugin.hasData() || !this.dataAnalysisPlugin.chartSuggestions().length"
+      t-if="!isReadonly and (!this.dataAnalysisPlugin.hasData() || !this.dataAnalysisPlugin.chartSuggestions().length)"
       class="o-data-analysis-empty text-muted p-3 text-center"
       t-out="this.emptyMessage"
     />

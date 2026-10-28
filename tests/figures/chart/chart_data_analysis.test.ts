@@ -236,4 +236,29 @@ describe("drag and drop chart suggestions", () => {
     await nextTick();
     expect(".o-chart-drag-preview").toHaveCount(0);
   });
+
+  test("chart suggestions are replaced by a message in readonly mode", async () => {
+    const { model } = await mountSpreadsheet();
+    setCellContent(model, "A1", "1");
+    selectCell(model, "A1");
+    await simulateClick(".o-data-analysis-button");
+    expect(".o-suggestion-canvas-wrap").not.toHaveCount(0);
+    expect(".o-chart-suggestion-readonly").toHaveCount(0);
+
+    model.updateMode("readonly");
+    await nextTick();
+    expect(".o-suggestion-canvas-wrap").toHaveCount(0);
+    expect(".o-chart-suggestion-readonly").toHaveCount(1);
+  });
+
+  test("empty-suggestions message is hidden in readonly mode", async () => {
+    const { model } = await mountSpreadsheet();
+    await simulateClick(".o-data-analysis-button");
+    expect(".o-data-analysis-empty").toHaveCount(1);
+
+    model.updateMode("readonly");
+    await nextTick();
+    expect(".o-chart-suggestion-readonly").toHaveCount(1);
+    expect(".o-data-analysis-empty").toHaveCount(0);
+  });
 });
