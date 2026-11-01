@@ -7,6 +7,7 @@ import { ClipboardPlugin } from "../../owl_plugins/clipboard_owl_plugin";
 import { DevicePixelRatioPlugin } from "../../owl_plugins/device_pixel_ratio_owl_plugin";
 import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
 import { ExposeViewportsPlugin } from "../../owl_plugins/expose_viewports_owl_plugin";
+import { FocusedSelectionInputPlugin } from "../../owl_plugins/focused_selection_input_plugin";
 import { FormulaFingerprintPlugin } from "../../owl_plugins/formula_fingerprints_store";
 import { HighlightPlugin } from "../../owl_plugins/highlight_plugin";
 import {
@@ -87,6 +88,7 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
       TopBarToolPlugin,
       AutoCompletePlugin,
       HoveredIconPlugin,
+      FocusedSelectionInputPlugin,
       ...additionalSpreadsheetProviders.getAll(),
     ],
     {
