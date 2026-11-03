@@ -218,6 +218,27 @@ describe("ToFunctionValue", () => {
     expect(toFunctionPivotValue(1, dimension)).toBe("1");
   });
 
+  test("Format values of datetime fields", () => {
+    const dimension = { type: "datetime", granularity: "hour_number" };
+    expect(toFunctionPivotValue(14, dimension)).toBe("14");
+
+    dimension.granularity = "hour";
+    expect(toFunctionPivotValue("1/11/2020 14:35:20", dimension)).toBe(
+      "DATE(2020,1,11)+TIME(14,0,0)"
+    );
+
+    dimension.granularity = "minute_number";
+    expect(toFunctionPivotValue(35, dimension)).toBe("35");
+
+    dimension.granularity = "minute";
+    expect(toFunctionPivotValue("1/11/2020 14:35:20", dimension)).toBe(
+      "DATE(2020,1,11)+TIME(14,35,0)"
+    );
+
+    dimension.granularity = "second_number";
+    expect(toFunctionPivotValue(20, dimension)).toBe("20");
+  });
+
   test("Format values of boolean field", () => {
     const dimension = {
       type: "boolean",
