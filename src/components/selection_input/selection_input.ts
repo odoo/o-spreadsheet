@@ -9,7 +9,7 @@ import {
 } from "@odoo/owl";
 import { deepEquals, range } from "../../helpers/misc";
 import { provideAndUsePlugin } from "../../helpers/owl3_helpers";
-import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
+import { ElementFocusingPlugin } from "../../owl_plugins/element_focusing_plugin";
 import { Color } from "../../types/misc";
 import { PropsOf } from "../../types/props_of";
 import { cssPropertiesToCss } from "../helpers/css";
@@ -64,7 +64,7 @@ export class SelectionInput extends OSComponent {
   private focusedInputRef = signal.ref(HTMLInputElement);
   unfocusedInputRef = signal.ref(HTMLInputElement);
   private selectionRef = signal.ref();
-  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+  private elementFocusingPlugin = usePlugin(ElementFocusingPlugin);
 
   selectionPlugin = provideAndUsePlugin(SelectionInputPlugin, {
     initialRanges: this.props.ranges,
@@ -216,7 +216,7 @@ export class SelectionInput extends OSComponent {
       }
     } else if (ev.key === "Escape") {
       this.reset();
-      this.domFocusableElementPlugin.focus();
+      this.elementFocusingPlugin.focus("composer");
     }
   }
 

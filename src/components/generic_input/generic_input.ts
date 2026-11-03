@@ -1,4 +1,12 @@
-import { Component, onMounted, onWillUpdateProps, signal, useListener, useProps } from "@odoo/owl";
+import {
+  Component,
+  onMounted,
+  onWillUpdateProps,
+  Signal,
+  signal,
+  useListener,
+  useProps,
+} from "@odoo/owl";
 import { useAutofocus } from "../helpers/autofocus_hook";
 import { types } from "../props_validation";
 
@@ -14,6 +22,7 @@ export interface GenericInputProps {
   autofocus?: boolean;
   selectContentOnFocus?: boolean;
   resetOnBlur?: boolean;
+  ref?: Signal<HTMLInputElement | null>;
 }
 
 export const genericInputPropsDefinition = {
@@ -29,16 +38,17 @@ export const genericInputPropsDefinition = {
   alwaysShowBorder: types.boolean().optional(),
   selectContentOnFocus: types.boolean().optional(),
   resetOnBlur: types.boolean().optional(),
+  ref: types.signal(HTMLInputElement).optional(),
 };
 
 export class GenericInput<T extends GenericInputProps> extends Component {
   protected props: T = useProps(genericInputPropsDefinition) as unknown as T;
 
-  protected genericInputRef = signal.ref(HTMLInputElement);
-
+  protected genericInputRef!: Signal<HTMLInputElement | null>;
   private lastOnChangeValue: string = this.props.value.toString();
 
   setup() {
+    this.genericInputRef = this.props.ref || signal.ref(HTMLInputElement);
     useListener(
       window,
       "click",

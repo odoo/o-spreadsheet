@@ -17,7 +17,7 @@ import { EnrichedToken } from "../../../formulas/composer_tokenizer";
 import { argTargeting } from "../../../functions/arguments";
 import { functionRegistry } from "../../../functions/function_registry";
 import { useEffectAfterPatch } from "../../../helpers/owl3_helpers";
-import { DOMFocusableElementPlugin } from "../../../owl_plugins/dom_focusable_element_plugin";
+import { ElementFocusingPlugin } from "../../../owl_plugins/element_focusing_plugin";
 import { SpreadsheetRectPlugin } from "../../../owl_plugins/spreadsheet_rect_plugin";
 import { AutoCompleteProposal } from "../../../registries/auto_completes/auto_complete_registry";
 import { FunctionDescription } from "../../../types/functions";
@@ -25,6 +25,7 @@ import { CSSProperties, Color, Direction } from "../../../types/misc";
 import { Rect } from "../../../types/rendering";
 import { cssPropertiesToCss } from "../../helpers/css";
 import { isIOS, isMobileOS, keyboardEventToShortcutString } from "../../helpers/dom_helpers";
+import { useElementFocusing } from "../../helpers/element_focusing_hook";
 import { updateSelectionWithArrowKeys } from "../../helpers/selection_helpers";
 import { types } from "../../props_validation";
 import { TextValueProvider } from "../autocomplete_dropdown/autocomplete_dropdown";
@@ -82,7 +83,7 @@ export class Composer extends OSComponent {
     showAssistant: types.boolean().optional(true),
   });
 
-  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+  private elementFocusingPlugin = usePlugin(ElementFocusingPlugin);
 
   composerRef = signal.ref();
   containerRef = signal.ref();
@@ -209,13 +210,13 @@ export class Composer extends OSComponent {
   };
 
   setup() {
+    if (this.props.isDefaultFocus) {
+      useElementFocusing("composer", this.exposeComposer.bind(this));
+    }
     onMounted(() => {
       const el = this.composerRef();
       if (!el) {
         return;
-      }
-      if (this.props.isDefaultFocus) {
-        this.domFocusableElementPlugin.setFocusableElement(el);
       }
       this.contentHelper.updateEl(el);
     });
@@ -233,7 +234,7 @@ export class Composer extends OSComponent {
         this.composerPlugin.editionMode() === "inactive" &&
         !this.props.isDefaultFocus
       ) {
-        this.domFocusableElementPlugin.focus();
+        this.elementFocusingPlugin.focus("composer");
       }
     });
 
@@ -256,6 +257,13 @@ export class Composer extends OSComponent {
       this.composerPlugin.composerSelection; // register to the composer selection signals
       this.contentHelper.scrollSelectionIntoView();
     });
+  }
+
+  exposeComposer() {
+    if (this.composerRef() === document.activeElement) {
+      return;
+    }
+    this.composerRef()?.focus();
   }
 
   // ---------------------------------------------------------------------------
