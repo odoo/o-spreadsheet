@@ -1,4 +1,4 @@
-import { computed, signal } from "@odoo/owl";
+import { computed, signal, useOnChange } from "@odoo/owl";
 import { analyzeColumns, hasSameRowSpan } from "../../../helpers/data_statistics/data_analysis";
 import { DateGranularity, StatValue } from "../../../helpers/data_statistics/statistics_items";
 import {
@@ -39,8 +39,48 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
     );
   });
 
-  private analyzedColumns = computed(() => {
+  numberOfEmptyRows = computed(() => {
+    if (!this.hasData()) {
+      return 0;
+    }
+    const sheetId = this.model().getters.getActiveSheetId();
     const zones = this.model().getters.getSelectedZones();
+    const { top, bottom } = zones[0];
+    for (let row = top; row <= bottom; row++) {
+      for (const zone of zones) {
+        for (let col = zone.left; col <= zone.right; col++) {
+          const cell = this.model().getters.getEvaluatedCell({ sheetId, row, col });
+          if (cell.type !== CellValueType.empty && cell.formattedValue !== "") {
+            return row - top;
+          }
+        }
+      }
+    }
+    return bottom - top + 1;
+  });
+
+  ignoredRows = signal(this.numberOfEmptyRows());
+
+  setup() {
+    useOnChange(
+      () => [this.model().getters.getSelectedZones(), this.numberOfEmptyRows()],
+      () => {
+        this.ignoredRows.set(this.numberOfEmptyRows());
+      }
+    );
+  }
+
+  updateIgnoredRows(value: number) {
+    this.ignoredRows.set(value);
+  }
+
+  private analyzedColumns = computed(() => {
+    const zones = this.model()
+      .getters.getSelectedZones()
+      .map((zone) => ({
+        ...zone,
+        top: zone.top + this.ignoredRows(),
+      }));
     return analyzeColumns(zones, this.model().getters);
   });
 
@@ -202,6 +242,11 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
       day: [],
       date: [],
     };
+  }
+
+  get numberOfRows() {
+    const zones = this.model().getters.getSelectedZones();
+    return zones[0].top - zones[0].bottom + 1;
   }
 }
 

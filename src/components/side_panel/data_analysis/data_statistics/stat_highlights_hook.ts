@@ -35,7 +35,7 @@ export function useStatHighlights(
       for (const zone of getters.getSelectedZones()) {
         const cellPositions = !headerInZone
           ? positions(zone)
-          : positions({ ...zone, top: zone.top + 1 });
+          : positions({ ...zone, top: zone.top + 1 }); //condition fausse si il y a une ligne blanche au dessus, à fixer
         for (const position of cellPositions) {
           const cell = getters.getEvaluatedCell({ sheetId, ...position });
           if (doesCellMatchStatistic(cell, hoveredStat)) {
