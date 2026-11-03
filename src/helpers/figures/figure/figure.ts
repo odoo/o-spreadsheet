@@ -4,9 +4,11 @@ import { deepCopy } from "../../misc";
 export function centerFigurePosition(getters: Getters, size: FigureSize): AnchorOffset {
   const { scrollX, scrollY } = getters.getActiveSheetScrollInfo();
   const dim = getters.getSheetViewDimension();
-
-  const posX = scrollX + Math.max(0, (dim.width - size.width) / 2);
-  const posY = scrollY + Math.max(0, (dim.height - size.height) / 2);
+  const sheetSize = getters.getRect(getters.getSheetZone(getters.getActiveSheetId()));
+  const minWidth = Math.min(dim.width, sheetSize.width);
+  const minHeight = Math.min(dim.height, sheetSize.height);
+  const posX = scrollX + Math.max(0, (minWidth - size.width) / 2);
+  const posY = scrollY + Math.max(0, (minHeight - size.height) / 2);
   return getters.getPositionAnchorOffset({ x: posX, y: posY });
 }
 
