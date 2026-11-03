@@ -8,7 +8,7 @@ import {
   interactiveUpdateNamedRange,
 } from "../../helpers/ui/named_range_interactive";
 import { zoneToXc } from "../../helpers/zones";
-import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
+import { ElementFocusingPlugin } from "../../owl_plugins/element_focusing_plugin";
 import { HighlightPlugin } from "../../owl_plugins/highlight_plugin";
 import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
 import { NotificationPlugin } from "../../owl_plugins/notification_owl_plugin";
@@ -17,6 +17,7 @@ import { CommandResult } from "../../types/commands";
 import { Highlight } from "../../types/misc";
 import { Range } from "../../types/range";
 import { getElBoundingRect } from "../helpers/dom_helpers";
+import { useElementFocusing } from "../helpers/element_focusing_hook";
 import { ToolBarDropdownPlugin, useToolBarDropdownPlugin } from "../helpers/top_bar_tool_hook";
 import { MenuPopover, MenuState } from "../menu_popover/menu_popover";
 import { OSComponent } from "../os_component";
@@ -34,16 +35,24 @@ export class NamedRangeSelector extends OSComponent {
   private notification = usePlugin(NotificationPlugin);
   private isSmallPlugin = usePlugin(IsSmallPlugin);
 
-  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+  private elementFocusingPlugin = usePlugin(ElementFocusingPlugin);
   private sidePanelPlugin = usePlugin(SidePanelPlugin);
 
   topBarToolPlugin!: ToolBarDropdownPlugin;
   menuState = proxy<State>({ anchorRect: null, menuItems: [] });
 
-  private namedRangeSelectorRef = signal.ref();
+  private namedRangeSelectorRef = signal.ref(HTMLElement);
+  private inputRef = signal.ref(HTMLInputElement);
 
   setup() {
     this.topBarToolPlugin = useToolBarDropdownPlugin();
+    useElementFocusing({
+      elementId: "namedRangeSelector",
+      onFocus: () => {
+        this.inputRef()!.focus();
+        this.inputRef()!.select();
+      },
+    });
   }
 
   onInput(value: string) {
@@ -153,7 +162,7 @@ export class NamedRangeSelector extends OSComponent {
   private stopEditingNamedRange() {
     this.menuState.searchedText = undefined;
     this.topBarToolPlugin.closeDropdowns();
-    this.domFocusableElementPlugin.focus();
+    this.elementFocusingPlugin.focus("composer");
   }
 
   private navigateToRange(range: Range) {
