@@ -1,6 +1,6 @@
 import { proxy, signal, useListener, usePlugin } from "@odoo/owl";
 import { FOOTER_HEIGHT } from "../../constants";
-import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
+import { ElementFocusingPlugin } from "../../owl_plugins/element_focusing_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { _t } from "../../translation";
 import { cssPropertiesToCss } from "../helpers/css";
@@ -11,7 +11,7 @@ export class GridAddRowsFooter extends OSComponent {
   static template = "o-spreadsheet-GridAddRowsFooter";
   static components = { ValidationMessages };
 
-  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+  private elementFocusingPlugin = usePlugin(ElementFocusingPlugin);
   private viewPlugin = usePlugin(ViewportsPlugin);
 
   inputRef = signal.ref(HTMLInputElement);
@@ -86,7 +86,7 @@ export class GridAddRowsFooter extends OSComponent {
 
   private focusDefaultElement() {
     if (document.activeElement === this.inputRef()) {
-      this.domFocusableElementPlugin.focus();
+      this.elementFocusingPlugin.focus("composer");
     }
   }
 }

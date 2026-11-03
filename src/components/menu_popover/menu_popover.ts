@@ -10,7 +10,7 @@ import {
 } from "@odoo/owl";
 import { Action, getMenuItemsAndSeparators, isMenuItemEnabled } from "../../actions/action";
 import { DESKTOP_MENU_ITEM_HEIGHT, MENU_VERTICAL_PADDING, MENU_WIDTH } from "../../constants";
-import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
+import { ElementFocusingPlugin } from "../../owl_plugins/element_focusing_plugin";
 import { MenuMouseEvent, Pixel, UID } from "../../types/misc";
 import { PropsOf } from "../../types/props_of";
 import { Rect } from "../../types/rendering";
@@ -84,7 +84,7 @@ export class MenuPopover extends OSComponent {
   private openingTimeOut = useTimeOut();
 
   setup() {
-    const domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+    const elementFocusingPlugin = usePlugin(ElementFocusingPlugin);
     useEffect(() => {
       if (
         !this.props.disableKeyboardNavigation &&
@@ -105,7 +105,7 @@ export class MenuPopover extends OSComponent {
     onWillUnmount(() => {
       this.state.hoveredMenu?.onStopHover?.(this.spEnv);
       if (this.menuRef()?.contains(document.activeElement)) {
-        domFocusableElementPlugin.focus();
+        elementFocusingPlugin.focus("composer");
       }
     });
   }

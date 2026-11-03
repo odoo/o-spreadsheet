@@ -9,7 +9,7 @@ import { DEFAULT_FONT_SIZE, POSSIBLE_FONTS } from "../src/constants";
 import { render } from "../src/helpers/owl3_helpers";
 import { toZone, zoneToXc } from "../src/helpers/zones";
 import { Component } from "../src/owl3_compatibility_layer";
-import { DOMFocusableElementPlugin } from "../src/owl_plugins/dom_focusable_element_plugin";
+import { ElementFocusingPlugin } from "../src/owl_plugins/element_focusing_plugin";
 import { SpreadsheetRectPlugin } from "../src/owl_plugins/spreadsheet_rect_plugin";
 import { ViewportsPlugin, ViewportsPluginInstance } from "../src/owl_plugins/viewports_owl_plugin";
 import { topbarMenuRegistry } from "../src/registries/menus/topbar_menu_registry";
@@ -1445,9 +1445,9 @@ describe("Keyboard navigation in topbar", () => {
 
   test("Focus go back to default element after navigating in the topbar", async () => {
     await mountParent();
-    const domFocusableElementPlugin = env.getPlugin(DOMFocusableElementPlugin);
+    const elementFocusingPlugin = getPlugin(ElementFocusingPlugin);
     const defaultEl = fixture.querySelector<HTMLElement>(".o-composer")!;
-    domFocusableElementPlugin.setFocusableElement(defaultEl);
+    elementFocusingPlugin.register("composer", () => defaultEl.focus());
 
     await simulateClick(".o-spreadsheet-topbar [data-id='insert']");
     await keyDown({ key: "ArrowDown" });
