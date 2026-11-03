@@ -648,7 +648,9 @@ describe("Spreadsheet pivot side panel", () => {
       { fieldName: "Date", granularity: "day" },
       { fieldName: "Date", granularity: "day_of_week" },
       { fieldName: "Date", granularity: "hour_number" },
+      { fieldName: "Date", granularity: "hour" },
       { fieldName: "Date", granularity: "minute_number" },
+      { fieldName: "Date", granularity: "minute" },
       { fieldName: "Date", granularity: "second_number" },
     ]);
 

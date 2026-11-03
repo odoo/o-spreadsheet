@@ -59,7 +59,9 @@ const dateGranularities = [
 export const datetimeGranularities = [
   ...dateGranularities,
   "hour_number",
+  "hour",
   "minute_number",
+  "minute",
   "second_number",
 ];
 
