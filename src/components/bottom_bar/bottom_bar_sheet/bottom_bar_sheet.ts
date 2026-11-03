@@ -13,7 +13,7 @@ import { throttle } from "../../../helpers/misc";
 import { provideAndUsePlugin } from "../../../helpers/owl3_helpers";
 import { interactiveRenameSheet } from "../../../helpers/ui/sheet_interactive";
 import { useLayoutEffect } from "../../../owl3_compatibility_layer";
-import { DOMFocusableElementPlugin } from "../../../owl_plugins/dom_focusable_element_plugin";
+import { ElementFocusingPlugin } from "../../../owl_plugins/element_focusing_plugin";
 import { MenuItemRegistry } from "../../../registries/menu_items_registry";
 import { getSheetMenuRegistry } from "../../../registries/menus/sheet_menu_registry";
 import { Command, CommandResult, DispatchResult, isSheetDependent } from "../../../types/commands";
@@ -67,11 +67,11 @@ export class BottomBarSheet extends OSComponent {
   private editionState: "initializing" | "editing" = "initializing";
   private animateLockedSheet!: () => Promise<Animation | undefined> | undefined;
 
-  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
   private hoverSheetPlugin!: PluginInstance<typeof BottomBarSheetHoverPlugin>;
 
   private sheetHoverTimeoutId: ReturnType<typeof setTimeout> | undefined;
 
+  private elementFocusingPlugin = usePlugin(ElementFocusingPlugin);
   setup() {
     useListener(window, "click", this.onExternalClick.bind(this), { capture: true });
 
@@ -222,11 +222,11 @@ export class BottomBarSheet extends OSComponent {
     if (ev.key === "Enter") {
       ev.preventDefault();
       this.stopEdition();
-      this.domFocusableElementPlugin.focus();
+      this.elementFocusingPlugin.focus("composer");
     }
     if (ev.key === "Escape") {
       this.cancelEdition();
-      this.domFocusableElementPlugin.focus();
+      this.elementFocusingPlugin.focus("composer");
     }
   }
 

@@ -5,7 +5,7 @@ import {
   MIN_COL_WIDTH,
   MIN_ROW_HEIGHT,
 } from "../../constants";
-import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
+import { ElementFocusingPlugin } from "../../owl_plugins/element_focusing_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { _t } from "../../translation";
@@ -38,7 +38,7 @@ export class HeaderResizeEditor extends OSComponent {
   private editorRef = signal.ref();
   private viewPlugin = usePlugin(ViewportsPlugin);
   private zoomPlugin = usePlugin(ZoomPlugin);
-  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+  private elementFocusingPlugin = usePlugin(ElementFocusingPlugin);
 
   setup() {
     useListener(window, "click", this.onExternalClick.bind(this), { capture: true });
@@ -112,7 +112,7 @@ export class HeaderResizeEditor extends OSComponent {
 
   private close() {
     if (this.editorRef()?.contains(document.activeElement)) {
-      this.domFocusableElementPlugin.focus();
+      this.elementFocusingPlugin.focus("composer");
     }
     this.errorMessage.set("");
     this.isInputEmpty.set(false);

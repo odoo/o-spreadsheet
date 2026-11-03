@@ -39,7 +39,7 @@ import { CheckboxTogglePlugin } from "../../owl_plugins/checkbox_toggle_plugin";
 import { ClientFocusPlugin } from "../../owl_plugins/client_focus_plugin";
 import { ClipboardPlugin } from "../../owl_plugins/clipboard_owl_plugin";
 import { DevicePixelRatioPlugin } from "../../owl_plugins/device_pixel_ratio_owl_plugin";
-import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
+import { ElementFocusingPlugin } from "../../owl_plugins/element_focusing_plugin";
 import { HighlightPlugin } from "../../owl_plugins/highlight_plugin";
 import { DelayedHoveredCellPlugin } from "../../owl_plugins/hovered_cell_owl_plugin";
 import { NavigatorClipboardPlugin } from "../../owl_plugins/navigator_clipboard_plugin";
@@ -178,7 +178,7 @@ export class Grid extends OSComponent {
   private zoomPlugin = usePlugin(ZoomPlugin);
   private highlightPlugin = usePlugin(HighlightPlugin);
   private cellPopovers = usePlugin(CellPopoverPlugin);
-  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+  private elementFocusingPlugin = usePlugin(ElementFocusingPlugin);
   private composerFocusPlugin = usePlugin(ComposerFocusPlugin);
   private paintFormatPlugin = usePlugin(PaintFormatPlugin);
   private clientFocusPlugin = usePlugin(ClientFocusPlugin);
@@ -238,7 +238,7 @@ export class Grid extends OSComponent {
     useLayoutEffect(
       (isMainPanelOpen, isSecondaryPanelOpen) => {
         if (!isMainPanelOpen && !isSecondaryPanelOpen) {
-          this.domFocusableElementPlugin.focus();
+          this.elementFocusingPlugin.focus("composer");
         }
       },
       () => [this.sidePanelPlugin.isMainPanelOpen(), this.sidePanelPlugin.isSecondaryPanelOpen()]
@@ -472,6 +472,10 @@ export class Grid extends OSComponent {
       },
       allowInReadonly: false,
     },
+    "Ctrl+G": {
+      fn: () => this.elementFocusingPlugin.focus("namedRangeSelector"),
+      allowInReadonly: false,
+    },
     "Ctrl+H": { fn: () => this.sidePanelPlugin.open("FindAndReplace", {}), allowInReadonly: true },
     "Ctrl+F": { fn: () => this.sidePanelPlugin.open("FindAndReplace", {}), allowInReadonly: true },
     "Ctrl+Shift+E": { fn: () => this.setHorizontalAlign("center"), allowInReadonly: false },
@@ -608,7 +612,7 @@ export class Grid extends OSComponent {
       !this.model().getters.getSelectedFigureIds().length &&
       this.composerFocusPlugin.activeComposer().editionMode() === "inactive"
     ) {
-      this.domFocusableElementPlugin.focus();
+      this.elementFocusingPlugin.focus("composer");
     }
   }
 
