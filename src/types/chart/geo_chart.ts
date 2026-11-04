@@ -7,10 +7,10 @@ import { DataSourceChartDefinition } from "./common_chart";
 export interface GeoChartDefinition<T extends string | Range = Range>
   extends DataSourceChartDefinition<T> {
   readonly type: "geo";
-  readonly colorScale?: ChartColorScale;
-  readonly missingValueColor?: Color;
   readonly region?: string;
   readonly showColorBar?: boolean;
+  readonly colorScale?: ChartColorScale;
+  readonly missingValueColor?: Color;
 }
 
 export type GeoChartRuntime = {

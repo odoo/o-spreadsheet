@@ -9,6 +9,7 @@ export interface FunnelChartDefinition<T extends string | Range = Range>
   readonly horizontal?: boolean;
   readonly funnelColors?: FunnelChartColors;
   readonly cumulative?: boolean;
+  readonly aggregated?: boolean;
 }
 
 export type FunnelChartRuntime = {

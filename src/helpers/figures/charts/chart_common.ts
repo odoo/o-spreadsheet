@@ -448,3 +448,33 @@ export function getSingleValueFormulaData(
   }
   return { scalar, range };
 }
+
+export function sumFinite(values: number[]): number {
+  return values.reduce((sum, value) => (Number.isFinite(value) ? sum + value : sum), 0);
+}
+
+export function toPercentages(values: number[], total = sumFinite(values)): number[] | undefined {
+  if (!total || !Number.isFinite(total)) {
+    return undefined;
+  }
+  return values.map((value) => (value / total) * 100);
+}
+
+export function formatValueWithPercentage(
+  formattedValue: string | undefined,
+  percentage: number | undefined,
+  locale: Locale,
+  parentheses?: boolean
+): string | undefined {
+  let formattedPercentage =
+    percentage !== undefined && !isNaN(percentage)
+      ? formatValue(percentage / 100, { format: "0.00%", locale })
+      : undefined;
+  if ((parentheses || formattedValue) && formattedPercentage) {
+    formattedPercentage = `(${formattedPercentage})`;
+  }
+  if (formattedValue && formattedPercentage) {
+    return `${formattedValue} ${formattedPercentage}`;
+  }
+  return formattedValue || formattedPercentage;
+}
