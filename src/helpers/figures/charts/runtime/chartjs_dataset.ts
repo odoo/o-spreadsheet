@@ -16,6 +16,7 @@ import { BarChartDefinition } from "../../../../types/chart/bar_chart";
 import { BubbleChartDefinition } from "../../../../types/chart/bubble_chart";
 import {
   ChartRuntimeGenerationArgs,
+  ColorGridChartDefinition,
   DataSetStyle,
   DatasetValues,
   GenericDefinition,
@@ -23,7 +24,6 @@ import {
   TrendConfiguration,
 } from "../../../../types/chart/chart";
 import { ComboChartDefinition } from "../../../../types/chart/combo_chart";
-import { ColorGridChartDefinition } from "../../../../types/chart/common_chart";
 import { FunnelChartColors, FunnelChartDefinition } from "../../../../types/chart/funnel_chart";
 import {
   GeoChartDefinition,
@@ -746,8 +746,8 @@ export function getTreeMapChartDatasets(
     datasetEntries[i].value = Number(labels[i]);
   }
 
-  const showLabels = definition.showLabels ?? TreeMapChartDefaults.showLabels;
-  const showValues = definition.showValues ?? TreeMapChartDefaults.showValues;
+  const showLabels = definition.showData?.labels ?? TreeMapChartDefaults.showData.labels;
+  const showValues = definition.showData?.values ?? TreeMapChartDefaults.showData.values;
 
   const coloringOption = definition.coloringOptions || TreeMapChartDefaults.coloringOptions;
   let colorScale: ((value: number) => string) | undefined;
@@ -762,7 +762,10 @@ export function getTreeMapChartDatasets(
       labels: {
         display: showLabels || showValues,
         overflow: "hidden",
-        ...getTextStyle(definition.valuesDesign, TreeMapChartDefaults.valuesDesign),
+        ...getTextStyle(
+          definition.showData?.valuesDesign,
+          TreeMapChartDefaults.showData.valuesDesign
+        ),
         formatter: (ctx) => {
           return [
             showLabels ? ctx.raw.g : undefined, // group name

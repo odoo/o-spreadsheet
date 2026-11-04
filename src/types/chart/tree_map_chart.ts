@@ -1,23 +1,16 @@
 import { ChartConfiguration } from "chart.js";
 import { Color } from "../misc";
 import { Range } from "../range";
-import { ChartDataSource, DataSetStyle, TitleDesign } from "./chart";
+import { ChartStyle } from "./chart";
 import { TreemapDataPoint } from "./chartjs_tree_map_type";
-import { BaseChartDefinition, LegendPosition } from "./common_chart";
+import { DataSourceChartDefinition } from "./common_chart";
 
 export interface TreeMapChartDefinition<T extends string | Range = Range>
-  extends BaseChartDefinition {
+  extends DataSourceChartDefinition<T> {
   readonly type: "treemap";
-  readonly dataSetStyles: DataSetStyle;
-  readonly dataSource: ChartDataSource<T>;
-  readonly legendPosition: LegendPosition;
   readonly showHeaders?: boolean;
-  readonly headerDesign?: TitleDesign;
-  readonly showValues?: boolean;
-  readonly showLabels?: boolean;
-  readonly valuesDesign?: TitleDesign;
+  readonly headerDesign?: ChartStyle;
   readonly coloringOptions?: TreeMapColoringOptions;
-  readonly humanize?: boolean;
 }
 
 export type TreeMapCategoryColorOptions = {
@@ -57,14 +50,16 @@ export const TreeMapChartDefaults = {
     fillColor: "#808080",
     bold: true,
     fontSize: 15,
-  } as TitleDesign,
-  showValues: true,
-  showLabels: true,
-  valuesDesign: {
-    align: "left",
-    verticalAlign: "bottom",
-    fontSize: 12,
-  } as TitleDesign,
+  } as ChartStyle,
+  showData: {
+    values: true,
+    labels: true,
+    valuesDesign: {
+      align: "left",
+      verticalAlign: "bottom",
+      fontSize: 12,
+    } as ChartStyle,
+  },
   coloringOptions: {
     type: "categoryColor",
     colors: [],

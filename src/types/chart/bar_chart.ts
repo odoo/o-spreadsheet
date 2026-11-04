@@ -1,5 +1,6 @@
 import { ChartConfiguration } from "chart.js";
 import { Range } from "../range";
+import { AxesDesign } from "./chart";
 import { DataSourceChartDefinition } from "./common_chart";
 
 export interface BarChartDefinition<T extends string | Range = Range>
@@ -9,6 +10,8 @@ export interface BarChartDefinition<T extends string | Range = Range>
   readonly horizontal?: boolean;
   readonly zoomable?: boolean;
   readonly showTotalLine?: boolean;
+  readonly axesDesign?: AxesDesign;
+  readonly aggregated?: boolean;
 }
 
 export type BarChartRuntime = {

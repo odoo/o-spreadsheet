@@ -4,8 +4,11 @@ import { _t } from "../../../../translation";
 import { CellValue } from "../../../../types/cells";
 import { BarChartDefinition } from "../../../../types/chart/bar_chart";
 import { BubbleChartDefinition } from "../../../../types/chart/bubble_chart";
-import { ChartRuntimeGenerationArgs, GenericDefinition } from "../../../../types/chart/chart";
-import { ColorGridChartDefinition } from "../../../../types/chart/common_chart";
+import {
+  ChartRuntimeGenerationArgs,
+  ColorGridChartDefinition,
+  GenericDefinition,
+} from "../../../../types/chart/chart";
 import { GeoChartDefinition } from "../../../../types/chart/geo_chart";
 import { LineChartDefinition } from "../../../../types/chart/line_chart";
 import { PieChartDefinition } from "../../../../types/chart/pie_chart";
