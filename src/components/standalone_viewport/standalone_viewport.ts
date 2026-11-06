@@ -4,6 +4,7 @@ import {
   providePlugins,
   proxy,
   signal,
+  untrack,
   useOnChange,
   usePlugin,
   useProps,
@@ -20,7 +21,7 @@ import { ViewportsPlugin, ViewportsPluginInstance } from "../../owl_plugins/view
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { HeaderIndex } from "../../types/misc";
 import { Range } from "../../types/range";
-import { DOMDimension, Rect } from "../../types/rendering";
+import { DOMDimension, Rect, SheetDOMScrollInfo } from "../../types/rendering";
 import { ClickableCellsOverlay } from "../clickable_cells_overlay/clickable_cells_overlay";
 import { ClickableCellsPlugin } from "../dashboard/clickable_cell_owl_plugin";
 import { GridOverlay } from "../grid_overlay/grid_overlay";
@@ -55,6 +56,8 @@ export class StandaloneViewport extends OSComponent {
     onResizeColumns: types.function<(columnWeights: number[] | undefined) => void>().optional(),
     columnWeights: types.array<number>().optional(),
     size: types.object<DOMDimension>(),
+    initialScroll: types.function<() => SheetDOMScrollInfo | undefined>().optional(),
+    onScroll: types.function<(scroll: SheetDOMScrollInfo) => void>().optional(),
   });
 
   private canvasRef = signal.ref(HTMLCanvasElement);
@@ -122,6 +125,29 @@ export class StandaloneViewport extends OSComponent {
         const contentWidth = hasVerticalScrollBar ? width - scrollBarWidth : width;
         this.standaloneViewportPlugin.setContainerSize(contentWidth, height);
       }
+    );
+
+    // Container already sized by the effect above: offset is clamped and set before first draw.
+    const initialScroll = this.props.initialScroll?.();
+    if (initialScroll) {
+      this.viewPlugin.setViewportOffset({
+        offsetX: initialScroll.scrollX,
+        offsetY: initialScroll.scrollY,
+      });
+    }
+    // Deep-compared to ignore unrelated viewport updates; undefined once the sheet is deleted.
+    const scroll = computed(
+      () =>
+        untrack(() => this.model().getters.tryGetSheet(this.props.range.sheetId))
+          ? this.viewPlugin.activeSheetScrollInfo
+          : undefined,
+      { equals: deepEquals }
+    );
+    // Saved on change: on drag & drop the new copy mounts before the old unmounts.
+    useOnChange(
+      () => [scroll()],
+      (value) => value && this.props.onScroll?.(value),
+      { initialRun: false }
     );
 
     useGridDrawing({

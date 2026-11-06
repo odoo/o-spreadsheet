@@ -11,7 +11,7 @@ import { CellValueType } from "../../../types/cells";
 import { Carousel, CarouselItem } from "../../../types/figure";
 import { CSSProperties, MenuMouseEvent } from "../../../types/misc";
 import { Range } from "../../../types/range";
-import { Rect } from "../../../types/rendering";
+import { Rect, SheetDOMScrollInfo } from "../../../types/rendering";
 import { FullScreenFigurePlugin } from "../../full_screen_figure/full_screen_figure_owl_plugin";
 import { cellTextStyleToCss, cssPropertiesToCss, rectToCss } from "../../helpers/css";
 import { getBoundingRectAsPOJO, getElBoundingRect } from "../../helpers/dom_helpers";
@@ -22,6 +22,7 @@ import { SidePanelPlugin } from "../../side_panel/side_panel/side_panel_plugin";
 import { StandaloneViewport } from "../../standalone_viewport/standalone_viewport";
 import { ChartAnimationPlugin } from "../chart/chartJs/chartjs_animation_owl_plugin";
 import { ChartMenu } from "../chart/chart_menu/chart_menu";
+import { CarouselScrollPlugin } from "./carousel_scroll_owl_plugin";
 
 export class CarouselFigure extends OSComponent {
   static template = "o-spreadsheet-CarouselFigure";
@@ -43,6 +44,7 @@ export class CarouselFigure extends OSComponent {
   protected chartAnimationPlugin = usePlugin(ChartAnimationPlugin);
   private fullScreenFigurePlugin = usePlugin(FullScreenFigurePlugin);
   private sidePanelPlugin = usePlugin(SidePanelPlugin);
+  private carouselScrollPlugin = usePlugin(CarouselScrollPlugin);
 
   setup(): void {
     onPatched(() => {
@@ -280,5 +282,16 @@ export class CarouselFigure extends OSComponent {
   get carouselLayout() {
     const rect: Rect = { ...this.props.figureUI, x: 0, y: 0 }; // {0, 0} to have positions relative to the figure
     return getCarouselLayout(rect, this.carousel, this.selectedCarouselItem);
+  }
+
+  getDataViewScroll(itemIndex: number): SheetDOMScrollInfo | undefined {
+    return this.carouselScrollPlugin.getScroll(this.props.figureUI.id, itemIndex);
+  }
+
+  saveDataViewScroll(itemIndex: number, scroll: SheetDOMScrollInfo) {
+    // Full screen shares the figure id: don't overwrite the inline scroll.
+    if (!this.props.isFullScreen) {
+      this.carouselScrollPlugin.saveScroll(this.props.figureUI.id, itemIndex, scroll);
+    }
   }
 }
