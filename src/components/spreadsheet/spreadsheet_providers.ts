@@ -34,6 +34,7 @@ import { CellComposerPlugin } from "../composer/composer/cell_composer_owl_plugi
 import { ComposerFocusPlugin } from "../composer/composer_focus_owl_plugin";
 import { ChartAnimationPlugin } from "../figures/chart/chartJs/chartjs_animation_owl_plugin";
 import { ZoomableChartPlugin } from "../figures/chart/chartJs/zoomable_chart/zoomable_chart_owl_plugin";
+import { CarouselScrollPlugin } from "../figures/figure_carousel/carousel_scroll_owl_plugin";
 import { DraggedFigurePlugin } from "../figures/figure_dnd_container/figure_dnd_owl_plugin";
 import { FullScreenFigurePlugin } from "../full_screen_figure/full_screen_figure_owl_plugin";
 import { provideSpreadsheetRect } from "../helpers/position_hook";
@@ -93,6 +94,7 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
       FocusedSelectionInputPlugin,
       SidePanelPlugin,
       CustomNumberFormatPlugin,
+      CarouselScrollPlugin,
     ],
     {
       popoverContainerRectSignal: spreadsheetRectPlugin.rect,
