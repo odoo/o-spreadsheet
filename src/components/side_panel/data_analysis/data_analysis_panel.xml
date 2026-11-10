@@ -1,57 +1,52 @@
 <templates>
   <div t-name="o-spreadsheet-DataAnalysisPanel" class="o-data-analysis-panel p-2">
-    <div t-if="this.dataAnalysisPlugin.hasData()">
-      <SidePanelCollapsible title.translate="Suggested charts" isInitiallyCollapsed="false">
-        <t t-set-slot="content">
-          <div
-            t-if="this.dataAnalysisPlugin.chartSuggestions().length"
-            class="o-chart-suggestions-grid pb-4">
-            <t
-              t-foreach="this.dataAnalysisPlugin.chartSuggestions()"
-              t-as="suggestion"
-              t-key="suggestion_index">
-              <ChartSuggestionPreview
-                definition="suggestion.definition"
-                description="suggestion.description"
-                onPointerDown="(ev) => this.onStartChartSuggestionDrag(suggestion.definition, ev)"
-              />
-            </t>
-          </div>
-          <div t-else="" class="o-data-analysis-empty text-muted p-3">
-            No chart suggestions available for the selected data. Note that the order of selected
-            columns can impact chart suggestions.
-          </div>
-        </t>
-      </SidePanelCollapsible>
-      <SidePanelCollapsible
-        title.translate="General statistics"
-        isInitiallyCollapsed="false"
-        t-if="this.dataAnalysisPlugin.shape().length === 1">
-        <t t-set-slot="content">
-          <Section class="'o-column-global-stats d-flex flex-column pt-0'">
-            <GeneralStatsSection items="this.dataAnalysisPlugin.generalStatItems()"/>
-          </Section>
-        </t>
-      </SidePanelCollapsible>
-      <SidePanelCollapsible
-        title.translate="Occurrences"
-        isInitiallyCollapsed="false"
-        t-if="this.dataAnalysisPlugin.shape().length === 1">
-        <t t-set-slot="content">
-          <Section class="'o-column-global-stats d-flex flex-column pt-0'">
-            <t t-if="this.dataAnalysisPlugin.shape()[0] !== 'date'">
-              <OccurrencesStatistics/>
-            </t>
-            <t t-else="">
-              <DateSection/>
-            </t>
-          </Section>
-        </t>
-      </SidePanelCollapsible>
-    </div>
-    <div t-else="" class="o-data-analysis-empty text-muted p-3">
-      Select cells containing data to see suggestions. Note that the order of selected
-      columns can impact suggestions.
-    </div>
+    <SidePanelCollapsible title.translate="Suggested charts" isInitiallyCollapsed="false">
+      <t t-set-slot="content">
+        <div
+          t-if="this.dataAnalysisPlugin.chartSuggestions().length"
+          class="o-chart-suggestions-grid pb-4">
+          <t
+            t-foreach="this.dataAnalysisPlugin.chartSuggestions()"
+            t-as="suggestion"
+            t-key="suggestion_index">
+            <ChartSuggestionPreview
+              definition="suggestion.definition"
+              description="suggestion.description"
+              onPointerDown="(ev) => this.onStartChartSuggestionDrag(suggestion.definition, ev)"
+            />
+          </t>
+        </div>
+      </t>
+    </SidePanelCollapsible>
+    <SidePanelCollapsible
+      title.translate="General statistics"
+      isInitiallyCollapsed="false"
+      t-if="this.dataAnalysisPlugin.analyzedColumns().length === 1">
+      <t t-set-slot="content">
+        <Section class="'o-column-global-stats d-flex flex-column pt-0'">
+          <GeneralStatsSection items="this.dataAnalysisPlugin.generalStatItems()"/>
+        </Section>
+      </t>
+    </SidePanelCollapsible>
+    <SidePanelCollapsible
+      title.translate="Occurrences"
+      isInitiallyCollapsed="false"
+      t-if="this.dataAnalysisPlugin.analyzedColumns().length === 1">
+      <t t-set-slot="content">
+        <Section class="'o-column-global-stats d-flex flex-column pt-0'">
+          <t t-if="this.dataAnalysisPlugin.analyzedColumns()[0].type !== 'date'">
+            <OccurrencesStatistics/>
+          </t>
+          <t t-else="">
+            <DateSection/>
+          </t>
+        </Section>
+      </t>
+    </SidePanelCollapsible>
+    <div
+      t-if="!this.dataAnalysisPlugin.hasData() || !this.dataAnalysisPlugin.chartSuggestions().length"
+      class="o-data-analysis-empty text-muted p-3 text-center"
+      t-out="this.emptyMessage"
+    />
   </div>
 </templates>

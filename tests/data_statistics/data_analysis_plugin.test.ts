@@ -21,7 +21,7 @@ function occurrences(model: Model, xc: string) {
   return buildOccurrencesItems(model.getters, cols[0], sheetId);
 }
 
-function createDataAnalysisPlugin(model: Model) {
+export function createDataAnalysisPlugin(model: Model) {
   return makeOwlPluginManager([DataAnalysisPlugin], { model }).getPlugin(DataAnalysisPlugin);
 }
 

@@ -1,3 +1,4 @@
+import { CATEGORICAL_OR_BOOLEAN, NUMBER_OR_PERCENTAGE } from "../../../constants";
 import { _t } from "../../../translation";
 import { ChartDefinition } from "../../../types/chart/chart";
 import {
@@ -480,8 +481,6 @@ function buildManyNumbersContext(cols: ColumnAnalysis[], getters: Getters): Many
   };
 }
 
-const NUMBER_OR_PERCENTAGE: readonly ExtendedColumnType[] = ["number", "percentage"];
-const CATEGORICAL_OR_BOOLEAN: readonly ExtendedColumnType[] = ["categorical", "boolean"];
 const EXACT_PATTERNS: ChartSuggestionRule<any>[] = [
   {
     pattern: { leadingTypes: ["number"] },
@@ -588,17 +587,14 @@ const EXTENDABLE_PATTERNS: ChartSuggestionRule<any>[] = [
   },
 ];
 
-export function getChartSuggestions(
-  shape: ExtendedColumnType[],
-  cols: ColumnAnalysis[],
-  getters: Getters
-): ChartSuggestion[] {
+export function getChartSuggestions(cols: ColumnAnalysis[], getters: Getters): ChartSuggestion[] {
   if (cols.some((c) => c.type === "error")) {
     return [];
   }
   if (!cols.length) {
     return [];
   }
+  const shape = cols.map((c) => c.type);
   const rule =
     EXACT_PATTERNS.find((rule) => matchesShape(rule.pattern, shape)) ??
     EXTENDABLE_PATTERNS.find((rule) => matchesShape(rule.pattern, shape));
