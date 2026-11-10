@@ -1,3 +1,4 @@
+import { hasSameRowSpan } from "../../../helpers/data_analysis";
 import {
   ChartSuggestion,
   getChartSuggestions,
@@ -14,6 +15,7 @@ export class DataAnalysisStore extends SpreadsheetStore {
   chartSuggestions: ChartSuggestion[] = [];
   private isDirty = false;
   ranges?: string[];
+  hasSameRowSpan = true;
 
   constructor(get: Get) {
     super(get);
@@ -60,14 +62,17 @@ export class DataAnalysisStore extends SpreadsheetStore {
     const sheetId = this.getters.getActiveSheetId();
     const zones = this.getters.getSelectedZones();
     this.ranges = zones.map(zoneToXc);
-
-    this.hasData = zones.some((zone) =>
-      this.getters
-        .getEvaluatedCellsInZone(sheetId, zone)
-        .some((cell) => cell.type !== CellValueType.empty)
-    );
-
-    const suggestions = this.hasData ? getChartSuggestions(zones, this.getters) : [];
-    this.chartSuggestions = suggestions;
+    this.chartSuggestions = [];
+    this.hasSameRowSpan = hasSameRowSpan(zones);
+    this.hasData = !this.hasSameRowSpan
+      ? false
+      : zones.some((zone) =>
+          this.getters
+            .getEvaluatedCellsInZone(sheetId, zone)
+            .some((cell) => cell.type !== CellValueType.empty)
+        );
+    if (this.hasData) {
+      this.chartSuggestions = getChartSuggestions(zones, this.getters);
+    }
   }
 }

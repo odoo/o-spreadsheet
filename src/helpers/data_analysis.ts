@@ -1,7 +1,9 @@
+import { NUMBER_OR_PERCENTAGE } from "../constants";
 import { CellValueType, EvaluatedCell } from "../types/cells";
 import { Getters } from "../types/getters";
 import { CellPosition, UID, Zone } from "../types/misc";
 import { isDateTimeFormat } from "./format/format";
+import { recomputeZones } from "./recompute_zones";
 import { getZonesByColumns, isInside } from "./zones";
 
 export type ExtendedColumnType =
@@ -26,8 +28,15 @@ export interface ColumnAnalysis {
   nonEmpty: EvaluatedCell[];
 }
 
+export function hasSameRowSpan(zones: Zone[]) {
+  const [firstZone, ...otherZones] = recomputeZones(zones);
+  return otherZones.every((zone) => zone.top === firstZone.top && zone.bottom === firstZone.bottom);
+}
+
 export function analyzeColumns(zones: Zone[], getters: Getters): ColumnAnalysis[] {
-  return getZonesByColumns(zones).map((zone) => analyzeColumn(zone, getters));
+  const columns = getZonesByColumns(zones).map((zone) => analyzeColumn(zone, getters));
+  const isNum = (col: ColumnAnalysis) => (NUMBER_OR_PERCENTAGE.includes(col.type) ? 1 : 0);
+  return columns.sort((a, b) => isNum(a) - isNum(b));
 }
 
 function analyzeColumn(zone: Zone, getters: Getters): ColumnAnalysis {

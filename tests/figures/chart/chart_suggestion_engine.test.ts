@@ -1,4 +1,5 @@
 import { Model } from "../../../src";
+import { DataAnalysisStore } from "../../../src/components/side_panel/data_analysis/data_analysis_store";
 import {
   ChartSuggestion,
   getChartSuggestions,
@@ -7,8 +8,14 @@ import { toZone } from "../../../src/helpers/zones";
 import { ChartDefinition } from "../../../src/types/chart/chart";
 import { GaugeChartRuntime } from "../../../src/types/chart/gauge_chart";
 import { ScorecardChartRuntime } from "../../../src/types/chart/scorecard_chart";
-import { createChart, setCellContent, setFormat } from "../../test_helpers/commands_helpers";
+import {
+  createChart,
+  setCellContent,
+  setFormat,
+  setSelection,
+} from "../../test_helpers/commands_helpers";
 import { createModelFromGrid } from "../../test_helpers/helpers";
+import { makeStoreWithModel } from "../../test_helpers/stores";
 
 function suggestions(model: Model, xcs: string | string[]): ChartSuggestion[] {
   const zones = (Array.isArray(xcs) ? xcs : [xcs]).map(toZone);
@@ -49,6 +56,31 @@ describe("getChartSuggestions", () => {
   test("returns empty for all-error selection", () => {
     const model = createModelFromGrid({ A1: "=1/0", A2: "=1/0" });
     expect(suggestions(model, "A1:A2")).toHaveLength(0);
+  });
+
+  test("returns empty for non-contiguous zones in a column", () => {
+    const grid = { A1: "alice", A2: "alice", A3: "bob", A4: "bob" };
+    const { store, model } = makeStoreWithModel(createModelFromGrid(grid), DataAnalysisStore);
+    setSelection(model, ["A1:A2", "A4"]);
+    expect(store.chartSuggestions).toHaveLength(0);
+  });
+
+  test("contiguous zones covering the same rows are treated as one selection", () => {
+    const grid = {
+      A1: "alice",
+      A2: "bob",
+      A3: "carol",
+      B1: "1",
+      B2: "2",
+      B3: "3",
+    };
+    const { store, model } = makeStoreWithModel(createModelFromGrid(grid), DataAnalysisStore);
+    const expected = suggestions(model, "A1:B3");
+    expect(expected.length).toBeGreaterThan(0);
+    setSelection(model, ["A1:A3", "B1:B2", "B3"]);
+    expect(store.chartSuggestions).toEqual(expected);
+    setSelection(model, ["A1:B2", "A3:B3"]);
+    expect(store.chartSuggestions).toEqual(expected);
   });
 
   // Pattern A — single number column
@@ -311,7 +343,7 @@ describe("getChartSuggestions", () => {
         B3: "5",
         B4: "30",
       });
-      const defs = suggestions(model, ["A1:A3", "B1:B4"]).map((s) => s.definition);
+      const defs = suggestions(model, ["A1:A4", "B1:B4"]).map((s) => s.definition);
       expect(defs[0].title.text).toBe("Sales by apple");
     });
   });
@@ -619,7 +651,7 @@ describe("getChartSuggestions", () => {
       setCellContent(model, "C2", "10");
       setCellContent(model, "C3", "20");
       setCellContent(model, "C4", "30");
-      const defs = suggestions(model, ["A1:A5", "B1:B4", "C1:C4"]).map((s) => s.definition);
+      const defs = suggestions(model, ["A1:A5", "B1:B5", "C1:C5"]).map((s) => s.definition);
       expect(defs[0].title.text).toBe("Sales by Direction over Time");
     });
   });

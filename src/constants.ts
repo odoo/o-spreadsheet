@@ -1,3 +1,4 @@
+import { ExtendedColumnType } from "./helpers/data_analysis";
 import { ChartColorScale, ChartStyle } from "./types/chart/chart";
 import { Currency } from "./types/currency";
 import { BorderDescr, Color, Style } from "./types/misc";
@@ -335,3 +336,7 @@ export const tokenColors = {
 export const DRAG_THRESHOLD = 5; // in pixels, to avoid unwanted drag when clicking
 
 export const PRINT_DPR = 3;
+
+// Data analysis
+export const NUMBER_OR_PERCENTAGE: readonly ExtendedColumnType[] = ["number", "percentage"];
+export const CATEGORICAL_OR_BOOLEAN: readonly ExtendedColumnType[] = ["categorical", "boolean"];

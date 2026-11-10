@@ -1,3 +1,4 @@
+import { CATEGORICAL_OR_BOOLEAN, NUMBER_OR_PERCENTAGE } from "../../../constants";
 import { _t } from "../../../translation";
 import { ChartDefinition } from "../../../types/chart/chart";
 import {
@@ -481,8 +482,6 @@ function buildManyNumbersContext(cols: ColumnAnalysis[], getters: Getters): Many
   };
 }
 
-const NUMBER_OR_PERCENTAGE: readonly ExtendedColumnType[] = ["number", "percentage"];
-const CATEGORICAL_OR_BOOLEAN: readonly ExtendedColumnType[] = ["categorical", "boolean"];
 const EXACT_PATTERNS: ChartSuggestionRule<any>[] = [
   {
     pattern: { leadingTypes: ["number"] },
