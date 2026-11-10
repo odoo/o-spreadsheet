@@ -8,14 +8,19 @@ import { toZone } from "../../../src/helpers/zones";
 import { ChartDefinition } from "../../../src/types/chart/chart";
 import { GaugeChartRuntime } from "../../../src/types/chart/gauge_chart";
 import { ScorecardChartRuntime } from "../../../src/types/chart/scorecard_chart";
-import { createChart, setCellContent, setFormat } from "../../test_helpers/commands_helpers";
+import { createDataAnalysisPlugin } from "../../data_statistics/data_analysis_plugin.test";
+import {
+  createChart,
+  setCellContent,
+  setFormat,
+  setSelection,
+} from "../../test_helpers/commands_helpers";
 import { createModelFromGrid } from "../../test_helpers/helpers";
 
 function suggestions(model: Model, xcs: string | string[]): ChartSuggestion[] {
   const zones = (Array.isArray(xcs) ? xcs : [xcs]).map(toZone);
   const cols = analyzeColumns(zones, model.getters);
-  const shape = cols.map((c) => c.type);
-  return getChartSuggestions(shape, cols, model.getters);
+  return getChartSuggestions(cols, model.getters);
 }
 
 function suggestionTypes(model: Model, xcs: string | string[]): string[] {
@@ -30,8 +35,7 @@ function runtimeFor(
 ) {
   const zones = (Array.isArray(xcs) ? xcs : [xcs]).map(toZone);
   const cols = analyzeColumns(zones, model.getters);
-  const shape = cols.map((c) => c.type);
-  const suggestions = getChartSuggestions(shape, cols, model.getters);
+  const suggestions = getChartSuggestions(cols, model.getters);
   const s = suggestions.find((x) => predicate(x.definition));
   if (!s) {
     return undefined;
@@ -54,6 +58,33 @@ describe("getChartSuggestions", () => {
   test("returns empty for all-error selection", () => {
     const model = createModelFromGrid({ A1: "=1/0", A2: "=1/0" });
     expect(suggestions(model, "A1:A2")).toHaveLength(0);
+  });
+
+  test("returns empty for non-contiguous zones in a column", () => {
+    const grid = { A1: "alice", A2: "alice", A3: "bob", A4: "bob" };
+    const model = createModelFromGrid(grid);
+    const plugin = createDataAnalysisPlugin(model);
+    setSelection(model, ["A1:A2", "A4"]);
+    expect(plugin.chartSuggestions()).toHaveLength(0);
+  });
+
+  test("contiguous zones covering the same rows are treated as one selection", () => {
+    const grid = {
+      A1: "alice",
+      A2: "bob",
+      A3: "carol",
+      B1: "1",
+      B2: "2",
+      B3: "3",
+    };
+    const model = createModelFromGrid(grid);
+    const plugin = createDataAnalysisPlugin(model);
+    const expected = suggestions(model, "A1:B3");
+    expect(expected.length).toBeGreaterThan(0);
+    setSelection(model, ["A1:A3", "B1:B2", "B3"]);
+    expect(plugin.chartSuggestions()).toEqual(expected);
+    setSelection(model, ["A1:B2", "A3:B3"]);
+    expect(plugin.chartSuggestions()).toEqual(expected);
   });
 
   // Pattern A — single number column
@@ -316,7 +347,7 @@ describe("getChartSuggestions", () => {
         B3: "5",
         B4: "30",
       });
-      const defs = suggestions(model, ["A1:A3", "B1:B4"]).map((s) => s.definition);
+      const defs = suggestions(model, ["A1:A4", "B1:B4"]).map((s) => s.definition);
       expect(defs[0].title.text).toBe("Sales by apple");
     });
   });
@@ -361,8 +392,7 @@ describe("getChartSuggestions", () => {
         B3: "6",
       });
       const cols = analyzeColumns([toZone("A1:A3"), toZone("B1:B3")], model.getters);
-      const shape = cols.map((c) => c.type);
-      const barSuggestions = getChartSuggestions(shape, cols, model.getters).filter(
+      const barSuggestions = getChartSuggestions(cols, model.getters).filter(
         (s) => s.definition.type === "bar"
       );
       expect(barSuggestions).toHaveLength(1);
@@ -625,7 +655,7 @@ describe("getChartSuggestions", () => {
       setCellContent(model, "C2", "10");
       setCellContent(model, "C3", "20");
       setCellContent(model, "C4", "30");
-      const defs = suggestions(model, ["A1:A5", "B1:B4", "C1:C4"]).map((s) => s.definition);
+      const defs = suggestions(model, ["A1:A5", "B1:B5", "C1:C5"]).map((s) => s.definition);
       expect(defs[0].title.text).toBe("Sales by Direction over Time");
     });
   });

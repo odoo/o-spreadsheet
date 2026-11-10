@@ -1,5 +1,5 @@
 import { computed, signal } from "@odoo/owl";
-import { analyzeColumns } from "../../../helpers/data_statistics/data_analysis";
+import { analyzeColumns, hasSameRowSpan } from "../../../helpers/data_statistics/data_analysis";
 import { DateGranularity, StatValue } from "../../../helpers/data_statistics/statistics_items";
 import {
   buildBooleanItems,
@@ -21,8 +21,13 @@ export interface OccurrencesSortType {
 }
 
 export class DataAnalysisPlugin extends OwlPluginWithModel {
+  hasSameRowSpan = computed(() => {
+    const zones = this.model().getters.getSelectedZones();
+    return hasSameRowSpan(zones);
+  });
+
   generalStatItems = computed(() => {
-    if (this.hasData() && this.shape().length === 1) {
+    if (this.hasData() && this.analyzedColumns().length === 1) {
       const col = this.analyzedColumns()[0];
       return buildGeneralStatItems(
         this.model().getters,
@@ -34,7 +39,7 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
   });
 
   occurrencesItems = computed(() => {
-    if (this.hasData() && this.shape().length === 1) {
+    if (this.hasData() && this.analyzedColumns().length === 1) {
       const col = this.analyzedColumns()[0];
       const sheetId = this.model().getters.getActiveSheetId();
       switch (col.type) {
@@ -48,7 +53,7 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
   });
 
   dateStatSections = computed(() => {
-    if (this.hasData() && this.shape().length === 1) {
+    if (this.hasData() && this.analyzedColumns().length === 1) {
       const col = this.analyzedColumns()[0];
       const sheetId = this.model().getters.getActiveSheetId();
       switch (col.type) {
@@ -107,6 +112,9 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
   });
 
   hasData = computed(() => {
+    if (!this.hasSameRowSpan()) {
+      return false;
+    }
     const sheetId = this.model().getters.getActiveSheetId();
     const zones = this.model().getters.getSelectedZones();
     return zones.some((zone) =>
@@ -120,12 +128,8 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
     return this.analyzedColumns().some((c) => c.headerInZone);
   });
 
-  shape = computed(() => this.analyzedColumns().map((col) => col.type));
-
   chartSuggestions = computed(() => {
-    return this.hasData()
-      ? getChartSuggestions(this.shape(), this.analyzedColumns(), this.model().getters)
-      : [];
+    return this.hasData() ? getChartSuggestions(this.analyzedColumns(), this.model().getters) : [];
   });
 
   setDateGranularity(granularity: DateGranularity) {

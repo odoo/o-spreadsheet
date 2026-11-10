@@ -1,5 +1,6 @@
 import { useProps } from "@odoo/owl";
 import { provideAndUsePlugin } from "../../../helpers/owl3_helpers";
+import { _t } from "../../../translation";
 import { ChartDefinition } from "../../../types/chart/chart";
 import { useChartDragAndDrop } from "../../helpers/chart_drag_and_drop";
 import { OSComponent } from "../../os_component";
@@ -33,5 +34,21 @@ export class DataAnalysisPanel extends OSComponent {
       return;
     }
     this.chartDnd.startChartDragAndDrop(ev, definition);
+  }
+
+  get emptyMessage(): string {
+    if (!this.dataAnalysisPlugin.hasSameRowSpan()) {
+      return _t(
+        "The selected columns don't cover the same rows. Select the same rows in each column to see suggestions."
+      );
+    }
+    if (!this.dataAnalysisPlugin.hasData()) {
+      return _t(
+        "Select cells containing data to see suggestions. Note that the order of selected columns can impact suggestions."
+      );
+    }
+    return _t(
+      "No suggestions available for the selected data. Note that the order of selected columns can impact suggestions."
+    );
   }
 }
