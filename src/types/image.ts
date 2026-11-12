@@ -2,11 +2,22 @@ import { FigureSize } from "./figure";
 import { Color } from "./misc";
 import { XLSXFigureSize } from "./xlsx";
 
+/** Path2D (CanvasPath) methods usable to draw a shape of an icon */
+type IconShapeMethod = "rect" | "roundRect" | "arc" | "ellipse";
+
+type IconShape = {
+  [K in IconShapeMethod]: { type: K; args: Parameters<Path2D[K]>; fillColor: Color };
+}[IconShapeMethod];
+
+type IconPath = { type: "path"; path: string; fillColor: Color };
+
+export type IconDrawing = IconPath | IconShape;
+
 export type ImageSVG = {
   name: string;
   width: number;
   height: number;
-  paths: { path: string; fillColor: Color }[];
+  paths: IconDrawing[];
 };
 
 export interface Image {
