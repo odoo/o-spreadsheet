@@ -65,7 +65,8 @@ export class DefaultPlugin
   };
 
   private onRemoveColumnsRows(cmd: RemoveColumnsRowsCommand) {
-    for (const el of groupConsecutive(cmd.elements).toReversed()) {
+    const elements = [...cmd.elements].sort((a, b) => b - a);
+    for (const el of groupConsecutive(elements)) {
       for (const i of el) {
         this.clearColRows(cmd.sheetId, cmd.dimension, i);
       }
