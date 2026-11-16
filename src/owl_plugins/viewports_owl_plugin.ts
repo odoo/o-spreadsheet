@@ -170,14 +170,20 @@ export class ViewportsPlugin extends OwlPluginWithModel {
     this.invalidate();
   }
 
-  setViewportOffset(offset: { offsetX: Pixel; offsetY: Pixel }) {
+  /** Whether `setViewportOffset` with this offset would scroll the viewports */
+  canSetViewportOffset(offset: { offsetX: Pixel; offsetY: Pixel }): boolean {
     const sheetId = this.displayedSheetId();
-    if (
-      !this.collection.checkScrollingDirection(sheetId, offset) ||
-      !this.collection.checkIfViewportsWillChange(sheetId, offset)
-    ) {
+    return (
+      this.collection.checkScrollingDirection(sheetId, offset) &&
+      this.collection.checkIfViewportsWillChange(sheetId, offset)
+    );
+  }
+
+  setViewportOffset(offset: { offsetX: Pixel; offsetY: Pixel }) {
+    if (!this.canSetViewportOffset(offset)) {
       return;
     }
+    const sheetId = this.displayedSheetId();
     this.collection.setSheetViewOffset(sheetId, offset.offsetX, offset.offsetY);
     this.invalidate();
   }

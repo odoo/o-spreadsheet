@@ -165,6 +165,11 @@ export const DATA_VALIDATION_CHIP_MARGIN = 5;
 // Typically inside Odoo, it is the threshold for switching to mobile view
 export const MOBILE_WIDTH_BREAKPOINT = 768;
 
+// A wheel gesture ends after this idle time or a pointer move. Long enough to cover the
+// ~200-300ms pause between two wheel rolls, short enough for the hover to follow quickly.
+export const WHEEL_GESTURE_TIMEOUT = 350; // in milliseconds
+export const WHEEL_GESTURE_MOVE_THRESHOLD = 10; // in pixels
+
 // Menus
 export const MENU_WIDTH = 250;
 export const MENU_VERTICAL_PADDING = 6;
