@@ -4,6 +4,7 @@ import {
   signal,
   Signal,
   useListener,
+  useOnChange,
   usePlugin,
   useProps,
 } from "@odoo/owl";
@@ -17,12 +18,19 @@ import {
 } from "../../owl_plugins/hovered_cell_owl_plugin";
 import { HoveredIconPlugin } from "../../owl_plugins/hovered_icon_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
+import { WheelGesturePlugin } from "../../owl_plugins/wheel_gesture_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { CellPosition, GridClickModifiers, HeaderIndex, Position } from "../../types/misc";
 import { DOMCoordinates } from "../../types/rendering";
 import { GridAddRowsFooter } from "../grid_add_rows_footer/grid_add_rows_footer";
 import { cssPropertiesToCss } from "../helpers/css";
-import { getElBoundingRect, isChildEvent, isCtrlKey, isMobileOS } from "../helpers/dom_helpers";
+import {
+  getElBoundingRect,
+  isChildEvent,
+  isCtrlKey,
+  isMobileOS,
+  zoomCorrectedElementRect,
+} from "../helpers/dom_helpers";
 import { useInterval } from "../helpers/time_hooks";
 import { ZoomedMouseEvent } from "../helpers/zoom";
 import { OSComponent } from "../os_component";
@@ -35,6 +43,7 @@ function useCellHovered(gridRef: Signal<HTMLElement | null>): Partial<Position> 
   const hoveredCell = usePlugin(HoveredCellPlugin);
   const viewPlugin = usePlugin(ViewportsPlugin);
   const zoomPlugin = usePlugin(ZoomPlugin);
+  const wheelGesturePlugin = usePlugin(WheelGesturePlugin);
   const hoveredPosition: Partial<Position> = {
     col: undefined,
     row: undefined,
@@ -81,15 +90,40 @@ function useCellHovered(gridRef: Signal<HTMLElement | null>): Partial<Position> 
   }
   function updateMousePosition(zoomedMouseEvent: ZoomedMouseEvent<MouseEvent>) {
     if (isChildEvent(gridRef(), zoomedMouseEvent.ev)) {
-      ({ x, y } = getOffsetRelativeToOverlay(zoomedMouseEvent));
-      lastMoved = Date.now();
-      const position = getPosition();
-      if (position.col < 0 || position.row < 0) {
-        hoveredCell.clear();
-      } else {
-        hoveredCell.hover(getPosition());
-      }
+      hover(getOffsetRelativeToOverlay(zoomedMouseEvent));
     }
+  }
+
+  function hover(offset: DOMCoordinates | undefined) {
+    x = offset?.x;
+    y = offset?.y;
+    lastMoved = Date.now();
+    const position = getPosition();
+    if (position.col < 0 || position.row < 0) {
+      hoveredCell.clear();
+    } else {
+      hoveredCell.hover(position);
+    }
+  }
+
+  useOnChange(
+    () => [wheelGesturePlugin.isScrolling()],
+    (isScrolling) => {
+      if (!isScrolling) {
+        hoverUnderPointer();
+      }
+    },
+    { initialRun: false }
+  );
+
+  function hoverUnderPointer() {
+    const grid = gridRef();
+    const pointer = wheelGesturePlugin.pointer;
+    if (!grid || !pointer) {
+      return hover(undefined);
+    }
+    const gridRect = zoomCorrectedElementRect(grid, zoomPlugin.zoomLevel());
+    hover(getOffsetRelativeToOverlay(zoomPlugin.getZoomedEvent(pointer, gridRect)));
   }
 
   function recompute() {
