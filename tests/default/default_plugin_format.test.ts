@@ -893,6 +893,20 @@ describe("Default Plugin: setSheetFormat preserves cells outside the zone", () =
   });
 });
 
+describe("editing a cell with a default format", () => {
+  test.each(["A1:A100", "A1:Z1"])(
+    "the row/column format %s is not stored in the cell",
+    (defaultZone) => {
+      const model = new Model();
+      setFormat(model, [toZone(defaultZone)], "0.00%");
+      setCellContent(model, "A1", "5");
+
+      expect(getCellFormat(model, "A1")).toBe("0.00%");
+      expect(model.exportData().sheets[0].formats).toEqual({});
+    }
+  );
+});
+
 describe("inserting headers next to a header holding a default", () => {
   test("the copied cell format is not dropped by the default of the shifted column", () => {
     const model = new Model();
