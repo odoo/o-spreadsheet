@@ -308,6 +308,8 @@ export class XlsxSheetExtractor extends XlsxBaseExtractor {
     return this.mapOnElements({ parent: row, query: "c" }, (cellElement): XLSXCell => {
       const xc = this.extractAttr(cellElement, "r", { required: true })?.asString();
       const formula = this.extractCellFormula(cellElement);
+      const cellType =
+        CELL_TYPE_CONVERSION_MAP[this.extractAttr(cellElement, "t", { default: "n" }).asString()];
 
       if (formula?.ref && formula.sharedIndex === undefined) {
         const zone = toZone(formula.ref);
@@ -318,15 +320,31 @@ export class XlsxSheetExtractor extends XlsxBaseExtractor {
           }
         }
       }
+      let cellValue: string | undefined;
 
       const isSpilled = spilledCells.has(xc);
+      if (!isSpilled) {
+        const textSelector = cellType === "inlineStr" ? "is" : "v";
+        cellValue = this.extractChildTextContent(cellElement, textSelector) ?? undefined;
+      }
+
       return {
         xc,
         styleIndex: this.extractAttr(cellElement, "s")?.asNum(),
+<<<<<<< f09ca1786354afbc98977e0fb362ecec839794bf
         type: CELL_TYPE_CONVERSION_MAP[
           this.extractAttr(cellElement, "t", { default: "n" })?.asString()
         ],
         value: isSpilled ? undefined : this.extractChildTextContent(cellElement, "v") ?? undefined,
+||||||| 8b8dba8952cfc59b45f93efeb32d43c6df410787
+        type: CELL_TYPE_CONVERSION_MAP[
+          this.extractAttr(cellElement, "t", { default: "n" }).asString()
+        ],
+        value: isSpilled ? undefined : this.extractChildTextContent(cellElement, "v") ?? undefined,
+=======
+        type: cellType,
+        value: cellValue,
+>>>>>>> 12f624abbafcd0ae364a01e2ebaa560ccf515143
         formula: isSpilled ? undefined : formula,
       };
     });
