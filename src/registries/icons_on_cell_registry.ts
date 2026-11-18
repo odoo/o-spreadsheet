@@ -60,6 +60,7 @@ iconsOnCellRegistry.add("data_validation_checkbox", (getters, position) => {
       svg = getThemeCheckboxUncheckedSvg(isDark);
       hoverSvg = getThemeCheckboxUncheckedHoveredSvg(isDark);
     }
+    const isDisabled = getters.isReadonly() || !!getters.getCell(position)?.isFormula;
     return {
       svg,
       hoverSvg,
@@ -69,16 +70,18 @@ iconsOnCellRegistry.add("data_validation_checkbox", (getters, position) => {
       margin: GRID_ICON_MARGIN,
       position,
       type: "data_validation_checkbox",
-      onClick: (position, env) => {
-        const cell = env.model().getters.getCell(position);
-        const isDisabled = env.model().getters.isReadonly() || !!cell?.isFormula;
-        if (isDisabled) {
-          return;
-        }
+      onClick: isDisabled
+        ? undefined
+        : (position, env) => {
+            const cell = env.model().getters.getCell(position);
+            const isDisabled = env.model().getters.isReadonly() || !!cell?.isFormula;
+            if (isDisabled) {
+              return;
+            }
 
-        const cellContent = value ? "FALSE" : "TRUE";
-        env.model().dispatch("UPDATE_CELL", { ...position, content: cellContent });
-      },
+            const cellContent = value ? "FALSE" : "TRUE";
+            env.model().dispatch("UPDATE_CELL", { ...position, content: cellContent });
+          },
     };
   }
   return undefined;
@@ -161,7 +164,7 @@ iconsOnCellRegistry.add("pivot_collapse", (getters, position) => {
       svg: hasIcon ? getPivotIconSvg(isCollapsed, false) : undefined,
       hoverSvg: hasIcon ? getPivotIconSvg(isCollapsed, true) : undefined,
       position,
-      onClick: togglePivotCollapse,
+      onClick: !getters.isReadonly() ? togglePivotCollapse : undefined,
     };
   }
   return undefined;

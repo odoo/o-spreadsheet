@@ -10,7 +10,7 @@ import {
   setFormatting,
   setSelection,
 } from "../test_helpers/commands_helpers";
-import { clickGridIcon, keyDown } from "../test_helpers/dom_helper";
+import { clickGridIcon, hoverGridIcon, keyDown } from "../test_helpers/dom_helper";
 import { getCellContent, getCellIcons, getStyle } from "../test_helpers/getters_helpers";
 import { mountSpreadsheet } from "../test_helpers/helpers";
 
@@ -127,7 +127,10 @@ describe("Checkbox component", () => {
     const model = new Model();
     addDataValidation(model, "A1", "id", { type: "isBoolean", values: [] });
     setCellContent(model, "A1", "=TRUE");
-    const { env } = await mountSpreadsheet({ model });
+    const { env, fixture } = await mountSpreadsheet({ model });
+
+    await hoverGridIcon(env, "A1");
+    expect(fixture.querySelector<HTMLElement>(".o-grid-overlay")!.style.cursor).toBe("inherit");
 
     expect(getCellIcons(model, "A1")[0].svg).toEqual(CHECKBOX_CHECKED);
     await clickGridIcon(env, "A1");
@@ -138,7 +141,10 @@ describe("Checkbox component", () => {
     const model = new Model();
     addDataValidation(model, "A1", "id", { type: "isBoolean", values: [] });
     model.updateMode("readonly");
-    const { env } = await mountSpreadsheet({ model });
+    const { env, fixture } = await mountSpreadsheet({ model });
+
+    await hoverGridIcon(env, "A1");
+    expect(fixture.querySelector<HTMLElement>(".o-grid-overlay")!.style.cursor).toBe("inherit");
 
     expect(getCellIcons(model, "A1")[0].svg).toEqual(CHECKBOX_UNCHECKED);
     await clickGridIcon(env, "A1");
