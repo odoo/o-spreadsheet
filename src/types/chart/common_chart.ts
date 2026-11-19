@@ -24,3 +24,9 @@ export interface DataSourceChartDefinition<T extends string | Range = Range>
 export interface NonDataSourceBaseChartDefinition extends BaseChartDefinition {
   readonly dataSource?: undefined; // doesn't use a data source. Explicitly declaring the key ensures that `dataSource` can be safely accessed on the `ChartDefinition` union without TypeScript errors.
 }
+
+export const ColorGridChartDefaults: { showData: ChartShowValues } = {
+  showData: {
+    values: true,
+  },
+};
