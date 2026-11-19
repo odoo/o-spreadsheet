@@ -177,6 +177,7 @@ export class AbstractComposerPlugin extends OwlPluginWithModel {
     }
 
     this.setContent(content, selection, true);
+    this.hasSelectedAProposal = false;
     this.updateTokenColor();
     this.computeFormulaCursorContext();
     this.computeParenthesisRelatedToCursor();
@@ -875,11 +876,7 @@ export class AbstractComposerPlugin extends OwlPluginWithModel {
     if (
       this.editionMode() === "inactive" ||
       !tokenAtCursor ||
-      ["TRUE", "FALSE"].includes(tokenAtCursor.value.toUpperCase()) ||
-      !(
-        this.canStartComposerRangeSelection() ||
-        ["SYMBOL", "STRING", "UNKNOWN"].includes(tokenAtCursor.type)
-      )
+      ["TRUE", "FALSE"].includes(tokenAtCursor.value.toUpperCase())
     ) {
       return;
     }
@@ -894,7 +891,9 @@ export class AbstractComposerPlugin extends OwlPluginWithModel {
       }));
     for (const provider of providers) {
       let proposals = await provider.getProposals();
-      const exactMatch = proposals?.find((p) => p.text === tokenAtCursor.value);
+      const exactMatch = proposals?.find(
+        (p) => p.text.toUpperCase() === tokenAtCursor.value.toUpperCase()
+      );
       // remove tokens that are likely to be other parts of the formula that slipped in the token if it's a string
       const searchTerm = tokenAtCursor.value.replace(/[ ,\(\)]/g, "");
       if (
@@ -909,10 +908,19 @@ export class AbstractComposerPlugin extends OwlPluginWithModel {
           canBeToggled: provider.canBeToggled,
         };
       }
+<<<<<<< 7239f720cd6520e774a4c2481973cf720d53ae22:src/components/composer/composer/abstract_composer_owl_plugin.ts
       if (
         exactMatch &&
         (this._currentContent() !== this.initialContent() || this.hasSelectedAProposal())
       ) {
+||||||| b4b8f4e4359664d5d693d1e397983b8307684db4:src/components/composer/composer/abstract_composer_store.ts
+      if (
+        exactMatch &&
+        (this._currentContent !== this.initialContent || this.hasSelectedAProposal)
+      ) {
+=======
+      if (exactMatch && this.hasSelectedAProposal) {
+>>>>>>> 9afaaaf4bed33012f3b5469cfb89b52e6e3ec117:src/components/composer/composer/abstract_composer_store.ts
         // this means the user has chosen a proposal
         return;
       }
@@ -926,6 +934,9 @@ export class AbstractComposerPlugin extends OwlPluginWithModel {
           proposals,
           (p) => p.fuzzySearchKey || p.text
         );
+        if (exactMatch && filteredProposals.length === 1) {
+          return;
+        }
         if (!exactMatch || filteredProposals.length) {
           proposals = filteredProposals;
         }
