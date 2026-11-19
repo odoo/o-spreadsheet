@@ -179,6 +179,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
     }
 
     this.setContent(content, selection, true);
+    this.hasSelectedAProposal = false;
     this.updateTokenColor();
     this.computeFormulaCursorContext();
     this.computeParenthesisRelatedToCursor();
@@ -870,11 +871,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
     if (
       this.editionMode === "inactive" ||
       !tokenAtCursor ||
-      ["TRUE", "FALSE"].includes(tokenAtCursor.value.toUpperCase()) ||
-      !(
-        this.canStartComposerRangeSelection() ||
-        ["SYMBOL", "STRING", "UNKNOWN"].includes(tokenAtCursor.type)
-      )
+      ["TRUE", "FALSE"].includes(tokenAtCursor.value.toUpperCase())
     ) {
       return;
     }
@@ -889,7 +886,9 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
       }));
     for (const provider of providers) {
       let proposals = await provider.getProposals();
-      const exactMatch = proposals?.find((p) => p.text === tokenAtCursor.value);
+      const exactMatch = proposals?.find(
+        (p) => p.text.toUpperCase() === tokenAtCursor.value.toUpperCase()
+      );
       // remove tokens that are likely to be other parts of the formula that slipped in the token if it's a string
       const searchTerm = tokenAtCursor.value.replace(/[ ,\(\)]/g, "");
       if (
@@ -904,10 +903,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
           canBeToggled: provider.canBeToggled,
         };
       }
-      if (
-        exactMatch &&
-        (this._currentContent !== this.initialContent || this.hasSelectedAProposal)
-      ) {
+      if (exactMatch && this.hasSelectedAProposal) {
         // this means the user has chosen a proposal
         return;
       }
@@ -921,6 +917,9 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
           proposals,
           (p) => p.fuzzySearchKey || p.text
         );
+        if (exactMatch && filteredProposals.length === 1) {
+          return;
+        }
         if (!exactMatch || filteredProposals.length) {
           proposals = filteredProposals;
         }
