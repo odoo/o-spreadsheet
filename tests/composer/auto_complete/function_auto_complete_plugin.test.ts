@@ -16,6 +16,49 @@ describe("Function auto complete", () => {
     expect(composer.currentContent).toEqual("=SUM(");
   });
 
+  test("typing a single exact match does not shows the autocomplete", async () => {
+    const { composer } = makeComposerPlugin();
+    composer.startEdition("=");
+    composer.setCurrentContent("=VLOOKUP");
+    await nextTick();
+    expect(composer.autoCompleteProposals.length).toEqual(0);
+  });
+
+  test("typing a non-single exact match shows the autocomplete", async () => {
+    const { composer } = makeComposerPlugin();
+    composer.startEdition("=");
+    composer.setCurrentContent("=PI"); // Has PI and PIVOT formulas
+    await nextTick();
+    expect(composer.autoCompleteProposals.length).not.toEqual(0);
+    expect(composer.autoCompleteProposals[0].text).toEqual("PI");
+  });
+
+  test("autocomplete is shown again when typing after selecting a proposal", async () => {
+    const { composer, model } = makeComposerPlugin();
+    createNamedRange(model, "MyRange", "B1:B10");
+    composer.startEdition("=MyR");
+    await nextTick();
+    composer.insertAutoCompleteValue(composer.autoCompleteProposals[0]);
+    await nextTick();
+    expect(composer.currentContent).toBe("=MyRange");
+    expect(composer.isAutoCompleteDisplayed).toBe(false);
+
+    composer.setCurrentContent("=MyRang");
+    await nextTick();
+    expect(composer.autoCompleteProposals.map((p) => p.text)).toEqual(["MyRange"]);
+  });
+
+  test.each(["=TRUE", "=true", "=FALSE", "=false"])(
+    "typing %s does not show the autocomplete",
+    async (content) => {
+      const { composer } = makeComposerPlugin();
+      composer.startEdition("=");
+      composer.setCurrentContent(content);
+      await nextTick();
+      expect(composer.isAutoCompleteDisplayed).toBe(false);
+    }
+  );
+
   test("function auto complete uses fuzzy search", async () => {
     const { composer, model } = makeComposerPlugin();
     setCellContent(model, "A1", "=VOK");
@@ -30,7 +73,7 @@ describe("Function auto complete", () => {
 
   test("reselect cell with existing content shows correct autocomplete proposals", async () => {
     const { composer, model } = makeComposerPlugin();
-    setCellContent(model, "A1", "=VLOOKUP");
+    setCellContent(model, "A1", "=VLOOKU");
     selectCell(model, "A1");
     composer.startEdition();
     await nextTick();
@@ -101,7 +144,7 @@ describe("Function auto complete", () => {
   test("Autocomplete is closed after selecting a named range from a content that already has the named range", async () => {
     const { composer, model } = makeComposerPlugin();
     createNamedRange(model, "MyRange", "B1:B10");
-    setCellContent(model, "A1", "=MyRange");
+    setCellContent(model, "A1", "=MyR");
 
     composer.startEdition();
     await nextTick();
