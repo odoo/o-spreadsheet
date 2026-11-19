@@ -231,14 +231,30 @@ describe("Functions autocomplete", () => {
       );
     });
 
-    test("autocomplete not displayed for exact match", async () => {
+    test("autocomplete is not displayed for single exact match", async () => {
       addToRegistry(functionRegistry, "FUZZY", {
         description: "",
         args: [],
         compute: () => ({ value: 1 }),
       });
       await typeInComposer("=FUZZY");
-      expect(fixture.querySelectorAll(".o-autocomplete-value")).toHaveLength(0);
+      expect(".o-autocomplete-value").toHaveCount(0);
+    });
+
+    test("autocomplete is displayed for multiple exact match", async () => {
+      addToRegistry(functionRegistry, "FUZZY", {
+        description: "",
+        args: [],
+        compute: () => ({ value: 1 }),
+      });
+      addToRegistry(functionRegistry, "FUZZY2", {
+        description: "",
+        args: [],
+        compute: () => ({ value: 1 }),
+      });
+      await typeInComposer("=FUZZY");
+      expect(".o-autocomplete-value").toHaveCount(2);
+      expect(".o-autocomplete-value").toHaveText("FUZZY");
     });
 
     test("Mouse events on the autocomplete dropdown don't make the composer loose focus", async () => {
