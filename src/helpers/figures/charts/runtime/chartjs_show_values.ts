@@ -29,10 +29,15 @@ export function getChartShowValues(
   defaultOptions: ChartShowValues = {}
 ): ChartShowValuesPluginOptions {
   const { axisFormats, locale } = args;
+  const showData: ChartShowValues | undefined = definition["showData"];
   return {
     type: definition.type,
     horizontal: "horizontal" in definition && definition.horizontal,
-    display: { showData: defaultOptions, ...definition }.showData,
+    display: {
+      ...defaultOptions,
+      ...showData,
+      valuesDesign: { ...defaultOptions.valuesDesign, ...showData?.valuesDesign },
+    },
     background: () => definition.background,
     callback: (value: number | string, dataset: ChartMeta) => {
       const axisId = getDatasetAxisId(definition, dataset);
@@ -45,22 +50,25 @@ export function getBarChartShowValues(
   definition: BarChartDefinition,
   args: ChartRuntimeGenerationArgs
 ): ChartShowValuesPluginOptions {
-  const showValues = getChartShowValues(definition, args);
-  if (!showValues.display?.percentages || args.dataSetsValues.length === 1) {
-    return showValues;
-  }
-  return { ...showValues, display: { ...showValues.display, percentages: false } };
+  const canShowPercentages = definition.stacked || args.dataSetsValues.length === 1;
+  return withPercentagesIf(getChartShowValues(definition, args), canShowPercentages);
 }
 
 export function getLineChartShowValues(
   definition: LineChartDefinition,
   args: ChartRuntimeGenerationArgs
 ): ChartShowValuesPluginOptions {
-  const showValues = getChartShowValues(definition, args);
-  if (!showValues.display?.percentages || definition.cumulative) {
-    return showValues;
+  return withPercentagesIf(getChartShowValues(definition, args), !!definition.cumulative);
+}
+
+function withPercentagesIf(
+  options: ChartShowValuesPluginOptions,
+  canShowPercentages: boolean
+): ChartShowValuesPluginOptions {
+  if (canShowPercentages || !options.display?.percentages) {
+    return options;
   }
-  return { ...showValues, display: { ...showValues.display, percentages: false } };
+  return { ...options, display: { ...options.display, percentages: false } };
 }
 
 export function getColorGridChartShowValues(
