@@ -76,3 +76,9 @@ export class NumberTooLargeError extends EvaluationError {
     super(message, CellErrorType.InvalidNumber);
   }
 }
+
+export class ModelCreationError extends Error {}
+
+export class DataMigrationError extends ModelCreationError {}
+
+export class XLSXImportError extends ModelCreationError {}
