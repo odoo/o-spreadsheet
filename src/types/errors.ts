@@ -70,9 +70,19 @@ export class DivisionByZeroError extends EvaluationError {
     super(message, CellErrorType.DivisionByZero);
   }
 }
+<<<<<<< bdc985cc0140fcab5ab7285d9df473fa5919436f
 
 export class NumberTooLargeError extends EvaluationError {
   constructor(message = _t("Number too large")) {
     super(message, CellErrorType.InvalidNumber);
   }
 }
+||||||| dbcc94471a69a2a8d10e99aebc640e24be36e75f
+=======
+
+export class ModelCreationError extends Error {}
+
+export class DataMigrationError extends ModelCreationError {}
+
+export class XLSXImportError extends ModelCreationError {}
+>>>>>>> 6a295d4c7196c99db92ac291f02c75c5658463d4
