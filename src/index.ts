@@ -268,7 +268,13 @@ export {
   readonlyAllowedCommands,
 } from "./types/commands";
 export type { CancelledReason } from "./types/commands";
-export { CellErrorType, EvaluationError } from "./types/errors";
+export {
+  CellErrorType,
+  DataMigrationError,
+  EvaluationError,
+  ModelCreationError,
+  XLSXImportError,
+} from "./types/errors";
 export { addRenderingLayer } from "./types/rendering";
 
 export const SPREADSHEET_DIMENSIONS = {
