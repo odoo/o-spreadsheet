@@ -112,6 +112,10 @@ abstract class AbstractResizer extends Component<SpreadsheetChildEnv> {
   }
 
   _computeHandleDisplay(zoomedMouseEvent: ZoomedMouseEvent<MouseEvent>) {
+    if (this.env.model.getters.isReadonly()) {
+      this.state.resizerIsActive = false;
+      return;
+    }
     const position = this._getEvOffset(zoomedMouseEvent);
 
     const elementIndex = this._getElementIndex(position);
@@ -134,7 +138,7 @@ abstract class AbstractResizer extends Component<SpreadsheetChildEnv> {
   }
 
   _computeGrabDisplay(zoomedMouseEvent: ZoomedMouseEvent<MouseEvent>) {
-    if (isCtrlKey(zoomedMouseEvent.ev)) {
+    if (isCtrlKey(zoomedMouseEvent.ev) || this.env.model.getters.isReadonly()) {
       this.state.waitingForMove = false;
       return;
     }
@@ -154,7 +158,6 @@ abstract class AbstractResizer extends Component<SpreadsheetChildEnv> {
   onMouseMove(ev: MouseEvent) {
     if (
       this.env.isMobile() ||
-      this.env.model.getters.isReadonly() ||
       this.state.isResizing ||
       this.state.isMoving ||
       this.state.isSelecting
@@ -237,10 +240,6 @@ abstract class AbstractResizer extends Component<SpreadsheetChildEnv> {
     const zoomedMouseEvent = withZoom(this.env, ev);
     const index = this._getElementIndex(this._getEvOffset(zoomedMouseEvent));
     if (index < 0) {
-      return;
-    }
-    if (this.env.model.getters.isReadonly()) {
-      this._selectElement(index, false);
       return;
     }
     if (!isCtrlKey(ev) && this.state.waitingForMove) {
