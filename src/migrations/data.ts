@@ -4,8 +4,10 @@ import { isValidLocale } from "../helpers/locale";
 import { deepCopy } from "../helpers/misc";
 import { getDuplicateSheetName, getNextSheetName } from "../helpers/sheet";
 import { UuidGenerator } from "../helpers/uuid";
+import { _t } from "../translation";
 import { StateUpdateMessage } from "../types/collaborative/transport_service";
 import { CoreCommand } from "../types/commands";
+import { DataMigrationError, XLSXImportError } from "../types/errors";
 import { DEFAULT_LOCALE } from "../types/locale";
 import { UID } from "../types/misc";
 import { ExcelSheetData, ExcelWorkbookData, SheetData, WorkbookData } from "../types/workbook_data";
@@ -41,12 +43,20 @@ export function load(data?: any, verboseImport?: boolean): WorkbookData {
   console.debug("### Loading data ###");
   const start = performance.now();
   if (data["[Content_Types].xml"]) {
-    const reader = new XlsxReader(data);
-    data = reader.convertXlsx();
-    if (verboseImport) {
-      for (const parsingError of reader.warningManager.warnings.sort()) {
-        console.warn(parsingError);
+    try {
+      const reader = new XlsxReader(data);
+      data = reader.convertXlsx();
+      if (verboseImport) {
+        for (const parsingError of reader.warningManager.warnings.sort()) {
+          console.warn(parsingError);
+        }
       }
+    } catch (error) {
+      throw new XLSXImportError(
+        _t(
+          "An error occurred while converting the XLSX file. The file may be corrupted or invalid."
+        )
+      );
     }
   }
 
@@ -134,7 +144,7 @@ function migrate(data: any): WorkbookData {
   const versions = getSortedVersions();
   const index = versions.findIndex((v) => compareVersions(v, data.version) >= 0);
   if (index === -1) {
-    throw new Error(
+    throw new DataMigrationError(
       `Data version ${
         data.version
       } postdates the current version of o-spreadsheet (version ${getCurrentVersion()}). It cannot be loaded.`
