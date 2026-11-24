@@ -1,4 +1,5 @@
 import { FORBIDDEN_SHEETNAME_CHARS_IN_EXCEL_REGEX } from "../../constants";
+import { shouldIterateOverPosition } from "../../helpers/cells/cell_evaluation";
 import { isColorValid } from "../../helpers/color";
 import {
   deepCopy,
@@ -10,7 +11,6 @@ import {
   range,
 } from "../../helpers/misc";
 import {
-  createDefaultRows,
   getDuplicateSheetName,
   getNextSheetName,
   isSheetNameEqual,
@@ -48,7 +48,6 @@ import {
   Dimension,
   HeaderIndex,
   PaneDivision,
-  Row,
   Sheet,
   UID,
   UnboundedZone,
@@ -83,6 +82,8 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
     "getCellPosition",
     "getColsZone",
     "getRowCellIds",
+    "getColCellIds",
+    "getZoneCellIds",
     "getRowsZone",
     "getNumberCols",
     "getNumberRows",
@@ -361,7 +362,8 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
         id: sheetData.id,
         name: name,
         numberOfCols: colNumber,
-        rows: createDefaultRows(rowNumber),
+        numberOfRows: rowNumber,
+        rows: {},
         areGridLinesVisible:
           sheetData.areGridLinesVisible === undefined ? true : sheetData.areGridLinesVisible,
         isVisible: sheetData.isVisible,
@@ -499,10 +501,6 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
     };
   }
 
-  getRowCellIds(sheetId: UID, row: HeaderIndex): number[] {
-    return Object.values(this.getSheet(sheetId).rows[row]?.cells).filter(isDefined);
-  }
-
   getRowsZone(sheetId: UID, start: HeaderIndex, end: HeaderIndex): Zone {
     return {
       top: start,
@@ -510,6 +508,73 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
       left: 0,
       right: this.getSheet(sheetId).numberOfCols - 1,
     };
+  }
+
+  getZoneCellIds(
+    sheetId: UID,
+    zone: UnboundedZone,
+    options: { rowOrder?: "asc" | "desc"; colOrder?: "asc" | "desc" } = {}
+  ): number[] {
+    const sheet = this.tryGetSheet(sheetId);
+    if (!sheet) {
+      return [];
+    }
+
+    if (shouldIterateOverPosition(zone)) {
+      const cellIds: number[] = [];
+      const { left, right, top, bottom } = zone;
+      const [colStart, colStep] = options.colOrder === "desc" ? [right, -1] : [left, 1];
+      const [rowStart, rowStep] = options.rowOrder === "desc" ? [bottom, -1] : [top, 1];
+      for (let col = colStart; left <= col && col <= right; col += colStep) {
+        for (let row = rowStart; top <= row && row <= bottom; row += rowStep) {
+          const id = sheet.rows[row]?.cells[col];
+          if (id !== undefined) {
+            cellIds.push(id);
+          }
+        }
+      }
+      return cellIds;
+    }
+
+    const ids: number[] = [];
+    const rows = Object.keys(sheet.rows).map(Number);
+    if (options.rowOrder === "asc") {
+      rows.sort((a, b) => b - a);
+    } else if (options.rowOrder === "desc") {
+      rows.sort((a, b) => a - b);
+    }
+    for (const rowIndex of rows) {
+      const row = sheet.rows[rowIndex];
+      if (!row || !this.indexInRange(rowIndex, zone.top, zone.bottom)) {
+        continue;
+      }
+      const cols = Object.keys(row.cells).map(Number);
+      if (options.colOrder === "asc") {
+        cols.sort((a, b) => b - a);
+      } else if (options.colOrder === "desc") {
+        cols.sort((a, b) => a - b);
+      }
+      for (const colIndex of cols) {
+        const cellId = row.cells[colIndex];
+        if (cellId === undefined || !this.indexInRange(colIndex, zone.left, zone.right)) {
+          continue;
+        }
+        ids.push(cellId);
+      }
+    }
+    return ids;
+  }
+
+  private indexInRange(index: HeaderIndex, start: HeaderIndex, end: HeaderIndex | undefined) {
+    return start <= index && (end === undefined || index <= end);
+  }
+
+  getColCellIds(sheetId: UID, col: HeaderIndex): number[] {
+    return this.getZoneCellIds(sheetId, this.getColsZone(sheetId, col, col));
+  }
+
+  getRowCellIds(sheetId: UID, row: HeaderIndex): number[] {
+    return Object.values(this.getSheet(sheetId).rows[row]?.cells ?? []).filter(isDefined);
   }
 
   getCellPosition(cellId: number): CellPosition {
@@ -529,7 +594,7 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
   }
 
   getNumberRows(sheetId: UID) {
-    return this.getSheet(sheetId).rows.length;
+    return this.getSheet(sheetId).numberOfRows;
   }
 
   getNumberHeaders(sheetId: UID, dimension: Dimension): HeaderIndex {
@@ -731,7 +796,8 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
       id,
       name,
       numberOfCols: colNumber,
-      rows: createDefaultRows(rowNumber),
+      numberOfRows: rowNumber,
+      rows: {},
       areGridLinesVisible: true,
       isVisible: true,
       panes: {
@@ -856,7 +922,7 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
     newSheet.name = toName;
     newSheet.isLocked = false;
     for (let col = 0; col <= newSheet.numberOfCols; col++) {
-      for (let row = 0; row <= newSheet.rows.length; row++) {
+      for (let row = 0; row <= newSheet.numberOfRows; row++) {
         if (newSheet.rows[row]) {
           newSheet.rows[row].cells[col] = undefined;
         }
@@ -901,16 +967,18 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
    * - Update the cols/rows (size, number, (cells), ...)
    * - Reevaluate the cells
    *
-   * @param sheet ID of the sheet on which deletion should be applied
+   * @param sheet the sheet on which deletion should be applied
    * @param columns Columns to delete
    */
   private removeColumns(sheet: Sheet, columns: HeaderIndex[]) {
     // This is necessary because we have to delete elements in correct order:
     // begin with the end.
     columns.sort((a, b) => b - a);
-    for (const column of columns) {
+    for (const group of groupConsecutive(columns)) {
+      const from = group[group.length - 1];
+      const to = group[0];
       // Move the cells.
-      this.moveCellOnColumnsDeletion(sheet, column);
+      this.moveCellOnColumnsDeletion(sheet, from, to);
     }
     const numberOfCols = this.sheets[sheet.id]!.numberOfCols;
     this.history.update("sheets", sheet.id, "numberOfCols", numberOfCols - columns.length);
@@ -928,7 +996,7 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
    * - Update the cols/rows (size, number, (cells), ...)
    * - Reevaluate the cells
    *
-   * @param sheet ID of the sheet on which deletion should be applied
+   * @param sheet the sheet on which deletion should be applied
    * @param rows Rows to delete
    */
   private removeRows(sheet: Sheet, rows: HeaderIndex[]) {
@@ -942,13 +1010,13 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
       const to = group[0];
       // Move the cells.
       this.moveCellOnRowsDeletion(sheet, from, to);
-      // Effectively delete the rows
-      this.updateRowsStructureOnDeletion(sheet, from, to);
     }
     const count = rows.filter((row) => row < sheet.panes.ySplit).length;
     if (count) {
       this.setPaneDivisions(sheet.id, sheet.panes.ySplit - count, "ROW");
     }
+    const numberOfRows = this.sheets[sheet.id]!.numberOfRows;
+    this.history.update("sheets", sheet.id, "numberOfRows", numberOfRows - rows.length);
   }
 
   private addColumns(
@@ -959,7 +1027,17 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
   ) {
     const index = position === "before" ? column : column + 1;
     // Move the cells.
-    this.moveCellsOnAddition(sheet, index, quantity, "columns");
+    this.shiftZone(
+      sheet.id,
+      {
+        left: index,
+        right: undefined,
+        top: 0,
+        bottom: undefined,
+      },
+      quantity,
+      0
+    );
 
     const numberOfCols = this.sheets[sheet.id]!.numberOfCols;
     this.history.update("sheets", sheet.id, "numberOfCols", numberOfCols + quantity);
@@ -970,76 +1048,53 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
 
   private addRows(sheet: Sheet, row: HeaderIndex, position: "before" | "after", quantity: number) {
     const index = position === "before" ? row : row + 1;
-    this.addEmptyRows(sheet, quantity);
-
     // Move the cells.
-    this.moveCellsOnAddition(sheet, index, quantity, "rows");
+    this.shiftZone(
+      sheet.id,
+      {
+        left: 0,
+        right: undefined,
+        top: index,
+        bottom: undefined,
+      },
+      0,
+      quantity
+    );
 
+    const numberOfRows = this.sheets[sheet.id]!.numberOfRows;
+    this.history.update("sheets", sheet.id, "numberOfRows", numberOfRows + quantity);
     if (index < sheet.panes.ySplit) {
       this.setPaneDivisions(sheet.id, sheet.panes.ySplit + quantity, "ROW");
     }
   }
 
-  private moveCellOnColumnsDeletion(sheet: Sheet, deletedColumn: number) {
+  private moveCellOnColumnsDeletion(
+    sheet: Sheet,
+    deletedColumnFrom: number,
+    deletedColumnTo: number
+  ) {
     this.dispatch("CLEAR_CELLS", {
       sheetId: sheet.id,
       target: [
         {
-          left: deletedColumn,
+          left: deletedColumnFrom,
           top: 0,
-          right: deletedColumn,
-          bottom: sheet.rows.length - 1,
+          right: deletedColumnTo,
+          bottom: sheet.numberOfRows - 1,
         },
       ],
     });
-
-    for (let rowIndex = 0; rowIndex < sheet.rows.length; rowIndex++) {
-      const row = sheet.rows[rowIndex];
-      for (const i in row.cells) {
-        const colIndex = Number(i);
-        const cellId = row.cells[i];
-        if (cellId) {
-          if (colIndex > deletedColumn) {
-            this.setNewPosition(cellId, sheet.id, colIndex - 1, rowIndex);
-          }
-        }
-      }
-    }
-  }
-
-  /**
-   * Move the cells after a column or rows insertion
-   */
-  private moveCellsOnAddition(
-    sheet: Sheet,
-    addedElement: HeaderIndex,
-    quantity: number,
-    dimension: "rows" | "columns"
-  ) {
-    const updates: UpdateCellPositionCommand[] = [];
-    for (let rowIndex = 0; rowIndex < sheet.rows.length; rowIndex++) {
-      const row = sheet.rows[rowIndex];
-      if (dimension !== "rows" || rowIndex >= addedElement) {
-        for (const i in row.cells) {
-          const colIndex = Number(i);
-          const cellId = row.cells[i];
-          if (cellId) {
-            if (dimension === "rows" || colIndex >= addedElement) {
-              updates.push({
-                sheetId: sheet.id,
-                cellId: cellId,
-                col: colIndex + (dimension === "columns" ? quantity : 0),
-                row: rowIndex + (dimension === "rows" ? quantity : 0),
-                type: "UPDATE_CELL_POSITION",
-              });
-            }
-          }
-        }
-      }
-    }
-    for (const update of updates.reverse()) {
-      this.updateCellPosition(update);
-    }
+    this.shiftZone(
+      sheet.id,
+      {
+        left: deletedColumnTo + 1,
+        right: undefined,
+        top: 0,
+        bottom: undefined,
+      },
+      deletedColumnFrom - deletedColumnTo - 1,
+      0
+    );
   }
 
   /**
@@ -1068,9 +1123,9 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
     });
 
     const numberRows = deleteToRow - deleteFromRow + 1;
-    for (let rowIndex = 0; rowIndex < sheet.rows.length; rowIndex++) {
+    for (let rowIndex = 0; rowIndex < sheet.numberOfRows; rowIndex++) {
       const row = sheet.rows[rowIndex];
-      if (rowIndex > deleteToRow) {
+      if (row && rowIndex > deleteToRow) {
         for (const i in row.cells) {
           const colIndex = Number(i);
           const cellId = row.cells[i];
@@ -1082,39 +1137,14 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
     }
   }
 
-  private updateRowsStructureOnDeletion(
-    sheet: Sheet,
-    deleteFromRow: HeaderIndex,
-    deleteToRow: HeaderIndex
-  ) {
-    const rows: Row[] = [];
-    const cellsQueue = sheet.rows.map((row) => row.cells).reverse();
-    for (const i in sheet.rows) {
-      const row = Number(i);
-      if (row >= deleteFromRow && row <= deleteToRow) {
-        continue;
-      }
-      rows.push({
-        cells: cellsQueue.pop()!,
-      });
+  private shiftZone(sheetId: UID, zone: UnboundedZone, shiftCol: number, shiftRow: number) {
+    for (const cellId of this.getZoneCellIds(sheetId, zone, {
+      rowOrder: shiftRow > 0 ? "asc" : "desc",
+      colOrder: shiftCol > 0 ? "asc" : "desc",
+    })) {
+      const { col, row } = this.getCellPosition(cellId);
+      this.setNewPosition(cellId, sheetId, col + shiftCol, row + shiftRow);
     }
-    this.history.update("sheets", sheet.id, "rows", rows);
-  }
-
-  /**
-   * Add empty rows at the end of the rows
-   *
-   * @param sheet Sheet
-   * @param quantity Number of rows to add
-   */
-  private addEmptyRows(sheet: Sheet, quantity: number) {
-    const rows: Row[] = sheet.rows.slice();
-    for (let i = 0; i < quantity; i++) {
-      rows.push({
-        cells: {},
-      });
-    }
-    this.history.update("sheets", sheet.id, "rows", rows);
   }
 
   private getImportedSheetSize(data: SheetData): { rowNumber: number; colNumber: number } {
