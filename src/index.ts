@@ -376,6 +376,8 @@ import {
   spreadsheetProvidersRegistry,
   useSpreadsheetProviders,
 } from "./components/spreadsheet/spreadsheet_providers";
+import { SpreadsheetPrint } from "./components/spreadsheet_print/spreadsheet_print";
+import { SpreadsheetPrintFirstPagePlugin } from "./components/spreadsheet_print/spreadsheet_print_first_page_plugin";
 import { HoveredTablePlugin } from "./components/tables/hovered_table_plugin";
 import { TopBar } from "./components/top_bar/top_bar";
 import { topBarToolBarRegistry } from "./components/top_bar/top_bar_tools_registry";
@@ -581,6 +583,7 @@ export const components = {
   OSComponent,
   CarouselFigure,
   PerfItem,
+  SpreadsheetPrint,
 };
 
 export const hooks = {
@@ -634,6 +637,7 @@ export const owlPlugins = {
   GridRenderer,
   SidePanelPlugin,
   SelectionRendererPlugin,
+  SpreadsheetPrintFirstPagePlugin,
 };
 
 export { getCaretDownSvg, getCaretUpSvg } from "./components/icons/icons";
