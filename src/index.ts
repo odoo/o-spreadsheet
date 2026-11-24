@@ -376,6 +376,8 @@ import {
   additionalSpreadsheetProviders,
   useSpreadsheetProviders,
 } from "./components/spreadsheet/spreadsheet_providers";
+import { SpreadsheetPrint } from "./components/spreadsheet_print/spreadsheet_print";
+import { SpreadsheetPrintFirstPagePlugin } from "./components/spreadsheet_print/spreadsheet_print_first_page_plugin";
 import { TopBar } from "./components/top_bar/top_bar";
 import { topBarToolBarRegistry } from "./components/top_bar/top_bar_tools_registry";
 import { createComputeFunction } from "./functions/create_compute_function";
@@ -576,6 +578,7 @@ export const components = {
   OSComponent,
   CarouselFigure,
   PerfItem,
+  SpreadsheetPrint,
 };
 
 export const hooks = {
@@ -638,6 +641,7 @@ export const owlPlugins = {
   RendererPlugin,
   HighlightPlugin,
   DelayedHoveredCellPlugin,
+  SpreadsheetPrintFirstPagePlugin,
 };
 
 export { getCaretDownSvg, getCaretUpSvg } from "./components/icons/icons";
