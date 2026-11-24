@@ -41,6 +41,7 @@ import { CellPopoverPlugin } from "../popover/cell_popover_owl_plugin";
 import { PopoverContainerPlugin } from "../popover/popover_container_owl_plugin";
 import { SidePanelPlugin } from "../side_panel/side_panel/side_panel_plugin";
 import { SplitToColumnsPlugin } from "../side_panel/split_to_columns_panel/split_to_columns_owl_plugin";
+import { SpreadsheetPrintFirstPagePlugin } from "../spreadsheet_print/spreadsheet_print_first_page_plugin";
 import { TopBarToolPlugin } from "../top_bar/top_bar_tool_plugin";
 
 interface SpreadsheetProvidersConfig {
@@ -86,6 +87,7 @@ const plugins: PluginConstructor[] = [
   ClientFocusPlugin,
   CellComposerPlugin,
   ComposerFocusPlugin,
+  SpreadsheetPrintFirstPagePlugin,
 ];
 
 /**
