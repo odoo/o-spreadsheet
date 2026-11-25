@@ -1,13 +1,11 @@
 import { computed, proxy, shallowEqual, signal, useEffect, usePlugin, useProps } from "@odoo/owl";
+import { ClipboardPlugin } from "../../../owl_plugins/clipboard_owl_plugin";
 import { ZoomPlugin } from "../../../owl_plugins/zoom_plugin";
 import { figureRegistry } from "../../../registries/figures_registry";
-import { useStore } from "../../../store_engine/store_hooks";
-import { ClipboardStore } from "../../../stores/clipboard_store";
 import { UpdateFiguresPayload } from "../../../types/commands";
 import { AnchorOffset, FigureUI, ResizeDirection } from "../../../types/figure";
 import { CSSProperties, UID } from "../../../types/misc";
 import { Rect } from "../../../types/rendering";
-import { Store } from "../../../types/store_engine";
 import { cssPropertiesToCss } from "../../helpers/css";
 import { isMobileOS, keyboardEventToShortcutString } from "../../helpers/dom_helpers";
 import { MenuPopover, MenuState } from "../../menu_popover/menu_popover";
@@ -49,7 +47,7 @@ export class FigureComponent extends OSComponent {
   private figureRef = signal.ref();
 
   private zoomPlugin = usePlugin(ZoomPlugin);
-  private clipboardStore!: Store<ClipboardStore>;
+  private clipboardPlugin = usePlugin(ClipboardPlugin);
 
   get isSelected(): boolean {
     return (
@@ -113,7 +111,7 @@ export class FigureComponent extends OSComponent {
   get isFigureCopied() {
     return (
       !this.model().getters.isDashboard() &&
-      this.clipboardStore.showFigureAsCopied(this.props.figureUI.id)
+      this.clipboardPlugin.showFigureAsCopied(this.props.figureUI.id)
     );
   }
 
@@ -151,7 +149,6 @@ export class FigureComponent extends OSComponent {
       equals: shallowEqual,
     });
     const thisFigureId = computed(() => this.props.figureUI.id);
-    this.clipboardStore = useStore(ClipboardStore);
     useEffect(() => {
       const el = this.figureRef();
       if (selectedFigureIds().includes(thisFigureId())) {

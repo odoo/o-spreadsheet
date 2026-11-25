@@ -38,7 +38,6 @@ import { HoveredCellPlugin } from "../../src/owl_plugins/hovered_cell_owl_plugin
 import { RendererPlugin } from "../../src/owl_plugins/renderer_plugin";
 import { SelectionRendererPlugin } from "../../src/owl_plugins/selection_renderer_owl_plugin";
 import { ViewportsPlugin } from "../../src/owl_plugins/viewports_owl_plugin";
-import { ClipboardStore } from "../../src/stores/clipboard_store";
 import { GridRenderer } from "../../src/stores/grid_renderer_store";
 import { Mode } from "../../src/types/model";
 import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
@@ -109,7 +108,6 @@ function removeOffsetOfFillStyles(fillStyles: any[]): any[] {
 function setRenderer(model: Model = new Model(), layers: LayerName[] = ["Background"]) {
   const { container, getPlugin } = makeOwlPluginManager([SelectionRendererPlugin], { model });
   const gridRendererStore = container.get(GridRenderer);
-  container.get(ClipboardStore); // Instantiate a ClipboardStore
   gridRendererStore["getBoxesWithAnimations"] = function (boxes: Box[]) {
     for (const box of boxes) {
       this["lastRenderBoxes"].set(box.id, box);
