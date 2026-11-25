@@ -4,7 +4,6 @@ import { TableAutofillPlugin } from "../../src/components/autofill/table_autofil
 import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
 import { DEFAULT_TABLE_CONFIG } from "../../src/helpers/table_presets";
 import { DependencyContainer } from "../../src/store_engine/dependency_container";
-import { ClipboardStore } from "../../src/stores/clipboard_store";
 import {
   copy,
   createTable,
@@ -31,7 +30,6 @@ describe("Table formula autofill ", () => {
     ({ container } = makeOwlPluginManager([AutofillPlugin, TableAutofillPlugin], {
       model,
     }));
-    container.get(ClipboardStore);
   });
 
   test("Can autofill a formula on a table column", () => {
@@ -107,7 +105,6 @@ describe("Table autofill with composer", () => {
     model = new Model();
     ({ container } = makeOwlPluginManager([AutofillPlugin, TableAutofillPlugin], { model }));
     composerStore = container.get(CellComposerStore);
-    container.get(ClipboardStore);
   });
 
   test("Editing a cell autofill the table column", () => {
@@ -146,8 +143,7 @@ describe("Table autofill with composer", () => {
 describe("Table autofill with copy/paste", () => {
   beforeEach(() => {
     model = new Model();
-    const { container } = makeOwlPluginManager([AutofillPlugin, TableAutofillPlugin], { model });
-    container.get(ClipboardStore);
+    makeOwlPluginManager([AutofillPlugin, TableAutofillPlugin], { model });
   });
 
   test("Copy paste a formula autofill the table column", () => {
