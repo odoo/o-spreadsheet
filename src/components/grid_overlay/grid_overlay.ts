@@ -18,11 +18,9 @@ import {
 import { HoveredIconPlugin } from "../../owl_plugins/hovered_icon_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
-import { useStore } from "../../store_engine/store_hooks";
 import { CellPosition, GridClickModifiers, HeaderIndex, Position } from "../../types/misc";
 import { DOMCoordinates } from "../../types/rendering";
 import { SpreadsheetChildEnv } from "../../types/spreadsheet_env";
-import { Store } from "../../types/store_engine";
 import { GridAddRowsFooter } from "../grid_add_rows_footer/grid_add_rows_footer";
 import { cssPropertiesToCss } from "../helpers/css";
 import { getElBoundingRect, isChildEvent, isCtrlKey, isMobileOS } from "../helpers/dom_helpers";
@@ -30,7 +28,7 @@ import { useInterval } from "../helpers/time_hooks";
 import { ZoomedMouseEvent } from "../helpers/zoom";
 import { OSComponent } from "../os_component";
 import { PaintFormatPlugin } from "../paint_format_button/paint_format_plugin";
-import { CellPopoverStore } from "../popover/cell_popover_store";
+import { CellPopoverPlugin } from "../popover/cell_popover_owl_plugin";
 import { types } from "../props_validation";
 
 function useCellHovered(
@@ -184,7 +182,7 @@ export class GridOverlay extends OSComponent {
     hasFooter: types.boolean().optional(() => true),
   });
   private gridOverlayRef = signal.ref();
-  private cellPopovers!: Store<CellPopoverStore>;
+  private cellPopovers = usePlugin(CellPopoverPlugin);
   private paintFormatPlugin = usePlugin(PaintFormatPlugin);
   private hoveredIconPlugin = usePlugin(HoveredIconPlugin);
 
@@ -202,8 +200,6 @@ export class GridOverlay extends OSComponent {
     onWillUnmount(() => {
       resizeObserver.disconnect();
     });
-
-    this.cellPopovers = useStore(CellPopoverStore);
   }
 
   get gridOverlayEl(): HTMLElement {
@@ -253,7 +249,7 @@ export class GridOverlay extends OSComponent {
   }
 
   onCellClicked(zoomedMouseEvent: ZoomedMouseEvent<MouseEvent | PointerEvent>) {
-    const openedPopover = this.cellPopovers.persistentCellPopover;
+    const openedPopover = this.cellPopovers.persistentCellPopover();
     const [col, row] = this.viewPlugin.getCartesianCoordinates(
       zoomedMouseEvent.offsetX,
       zoomedMouseEvent.offsetY
@@ -278,8 +274,8 @@ export class GridOverlay extends OSComponent {
 
     if (
       zoomedMouseEvent.ev.target === this.gridOverlayRef() &&
-      this.cellPopovers.isOpen &&
-      deepEquals(openedPopover, this.cellPopovers.persistentCellPopover)
+      this.cellPopovers.isOpen() &&
+      deepEquals(openedPopover, this.cellPopovers.persistentCellPopover())
     ) {
       // Only close the popover if props.click/icon.click didn't open a new one
       this.cellPopovers.close();
