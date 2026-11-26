@@ -13,7 +13,7 @@ import { HeaderIndex } from "../../types/misc";
 import { DOMDimension, Rect } from "../../types/rendering";
 import { Store } from "../../types/store_engine";
 import { ClickableCellsOverlay } from "../clickable_cells_overlay/clickable_cells_overlay";
-import { ClickableCellsStore } from "../dashboard/clickable_cell_store";
+import { ClickableCellsPlugin } from "../dashboard/clickable_cell_owl_plugin";
 import { GridOverlay } from "../grid_overlay/grid_overlay";
 import { HoveredIconStore } from "../grid_overlay/hovered_icon_store";
 import { GridPopover } from "../grid_popover/grid_popover";
@@ -70,8 +70,9 @@ export class StandaloneViewport extends OSComponent {
       HoveredCellPlugin,
       DelayedHoveredCellPlugin,
       CellHoverOverlayPlugin,
+      ClickableCellsPlugin,
     ]);
-    useChildStoreProvider([HoveredIconStore, ClickableCellsStore, CellPopoverStore]);
+    useChildStoreProvider([HoveredIconStore, CellPopoverStore]);
     this.viewPlugin = usePlugin(ViewportsPlugin);
     this.store = useLocalStore(StandaloneViewportStore, this.props.range, this.props.columnWeights);
     this.cellPopoverStore = useStore(CellPopoverStore);
