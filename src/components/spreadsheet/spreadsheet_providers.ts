@@ -28,6 +28,7 @@ import { Registry } from "../../registries/registry";
 import { useStore, useStoreProvider } from "../../store_engine/store_hooks";
 import { globalStores } from "../../store_engine/store_registries";
 import { ModelStore } from "../../stores/model_store";
+import { AutoCompletePlugin } from "../composer/autocomplete_dropdown/autocomplete_dropdown_plugin";
 import { ChartAnimationPlugin } from "../figures/chart/chartJs/chartjs_animation_owl_plugin";
 import { ZoomableChartPlugin } from "../figures/chart/chartJs/zoomable_chart/zoomable_chart_owl_plugin";
 import { DraggedFigurePlugin } from "../figures/figure_dnd_container/figure_dnd_owl_plugin";
@@ -79,6 +80,7 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
       ZoomableChartPlugin,
       ViewportsPlugin,
       TopBarToolPlugin,
+      AutoCompletePlugin,
       ...additionalSpreadsheetProviders.getAll(),
     ],
     {
