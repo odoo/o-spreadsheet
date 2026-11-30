@@ -1,3 +1,4 @@
+import { CommandResult } from "../../src";
 import { arg, functionRegistry } from "../../src/functions";
 import { toMatrix } from "../../src/functions/helpers";
 import { toCartesian } from "../../src/helpers/coordinates";
@@ -1297,6 +1298,12 @@ describe("evaluate formula getter", () => {
   test("evaluate an invalid formula", () => {
     setCellContent(model, "A1", "=min(abc)");
     expect(model.getters.evaluateFormula(sheetId, "=A1")).toBe("#BAD_EXPR");
+  });
+
+  test("EVALUATE_CELLS with empty cellIds array is refused", () => {
+    expect(model.dispatch("EVALUATE_CELLS", { cellIds: [] })).toBeCancelledBecause(
+      CommandResult.NoChanges
+    );
   });
 
   test("EVALUATE_CELLS with no argument re-evaluate all the cells", () => {
