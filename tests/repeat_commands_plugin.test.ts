@@ -54,7 +54,7 @@ import {
   getEvaluatedCell,
   getStyle,
 } from "./test_helpers/getters_helpers";
-import { makeTestComposerStore, target, toRangesData } from "./test_helpers/helpers";
+import { makeTestComposerPlugin, target, toRangesData } from "./test_helpers/helpers";
 import { makeOwlPluginManager } from "./test_helpers/owl_plugins_helpers";
 
 let model: Model;
@@ -485,10 +485,10 @@ describe("Repeat local commands", () => {
   });
 
   test("Repeat stop edition", () => {
-    const composerStore = makeTestComposerStore(model);
-    composerStore.startEdition();
-    composerStore.setCurrentContent("kikou");
-    composerStore.stopEdition();
+    const composerPlugin = makeTestComposerPlugin(model);
+    composerPlugin.startEdition();
+    composerPlugin.setCurrentContent("kikou");
+    composerPlugin.stopEdition();
     expect(getCellContent(model, "A1")).toEqual("kikou");
 
     setSelection(model, ["B1"]);

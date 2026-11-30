@@ -1,6 +1,6 @@
 import { PluginInstance } from "@odoo/owl";
 import { Align, ClipboardMIMEType, Spreadsheet, TransportService } from "../../src";
-import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import { ComposerFocusStore } from "../../src/components/composer/composer_focus_store";
 import { resetTimeoutDuration } from "../../src/components/helpers/touch_handlers_hook";
 import { getDataFilterIcon } from "../../src/components/icons/icons";
@@ -141,7 +141,7 @@ let model: Model;
 let env: SpreadsheetActionEnv;
 let parent: Spreadsheet;
 let getPlugin: OwlPluginGetter;
-let composerStore: Store<CellComposerStore>;
+let composerPlugin: PluginInstance<typeof CellComposerPlugin>;
 let composerFocusStore: Store<ComposerFocusStore>;
 let viewPlugin: ViewportsPluginInstance;
 
@@ -152,7 +152,7 @@ describe("Grid component", () => {
   beforeEach(async () => {
     ({ parent, model, fixture, env, viewPlugin, getPlugin } = await mountSpreadsheet());
 
-    composerStore = env.getStore(CellComposerStore);
+    composerPlugin = getPlugin(CellComposerPlugin);
     composerFocusStore = env.getStore(ComposerFocusStore);
   });
 
@@ -365,12 +365,12 @@ describe("Grid component", () => {
     expect(document.activeElement).toBe(fixture.querySelector(".o-figure"));
     // double click on child
     await doubleClick(fixture, ".o-figure");
-    expect(composerStore.editionMode).toBe("inactive");
+    expect(composerPlugin.editionMode()).toBe("inactive");
     expect(document.activeElement).toBe(fixture.querySelector(".o-figure"));
 
     // double click on grid overlay
     await doubleClick(fixture, ".o-grid-overlay");
-    expect(composerStore.editionMode).toBe("editing");
+    expect(composerPlugin.editionMode()).toBe("editing");
     expect(document.activeElement).toBe(fixture.querySelector(".o-grid div.o-composer"));
   });
 
@@ -388,7 +388,7 @@ describe("Grid component", () => {
     await nextTick();
     expect(composerFocusStore.focusMode).toBe("contentFocus");
 
-    composerStore.stopEdition();
+    composerPlugin.stopEdition();
     await nextTick();
     expect(composerFocusStore.focusMode).toBe("inactive");
 
@@ -402,7 +402,7 @@ describe("Grid component", () => {
     await nextTick();
     expect(composerFocusStore.focusMode).toBe("contentFocus");
 
-    composerStore.stopEdition();
+    composerPlugin.stopEdition();
     await nextTick();
     expect(composerFocusStore.focusMode).toBe("inactive");
 
@@ -474,14 +474,14 @@ describe("Grid component", () => {
       // change this
       await keyDown({ key: "Enter" });
       expect(getSelectionAnchorCellXc(model)).toBe("A1");
-      expect(composerStore.editionMode).toBe("editing");
+      expect(composerPlugin.editionMode()).toBe("editing");
     });
 
     test("pressing ENTER in edit mode stop editing and move one cell down", async () => {
       await typeInComposerGrid("a");
       await keyDown({ key: "Enter" });
       expect(getSelectionAnchorCellXc(model)).toBe("A2");
-      expect(composerStore.editionMode).toBe("inactive");
+      expect(composerPlugin.editionMode()).toBe("inactive");
       expect(getCellContent(model, "A1")).toBe("a");
     });
 
@@ -490,7 +490,7 @@ describe("Grid component", () => {
       const dispatch = spyModelDispatch(model);
       await keyDown({ key });
       expect(getSelectionAnchorCellXc(model)).toBe("A1");
-      expect(composerStore.editionMode).toBe("inactive");
+      expect(composerPlugin.editionMode()).toBe("inactive");
       expect(getCellContent(model, "A1")).toBe("");
       expect(dispatch).toHaveBeenCalledWith("DELETE_UNFILTERED_CONTENT", {
         sheetId: model.getters.getActiveSheetId(),
@@ -505,7 +505,7 @@ describe("Grid component", () => {
         model.updateMode("readonly");
         await keyDown({ key });
         expect(getSelectionAnchorCellXc(model)).toBe("A1");
-        expect(composerStore.editionMode).toBe("inactive");
+        expect(composerPlugin.editionMode()).toBe("inactive");
         expect(getCellContent(model, "A1")).toBe("test");
       }
     );
@@ -516,7 +516,7 @@ describe("Grid component", () => {
       await typeInComposerGrid("a");
       await keyDown({ key: "Enter", shiftKey: true });
       expect(getSelectionAnchorCellXc(model)).toBe("A1");
-      expect(composerStore.editionMode).toBe("inactive");
+      expect(composerPlugin.editionMode()).toBe("inactive");
       expect(getCellContent(model, "A2")).toBe("a");
     });
 
@@ -524,7 +524,7 @@ describe("Grid component", () => {
       await typeInComposerGrid("a");
       await keyDown({ key: "Enter", shiftKey: true });
       expect(getSelectionAnchorCellXc(model)).toBe("A1");
-      expect(composerStore.editionMode).toBe("inactive");
+      expect(composerPlugin.editionMode()).toBe("inactive");
       expect(getCellContent(model, "A1")).toBe("a");
     });
 
@@ -768,10 +768,10 @@ describe("Grid component", () => {
       selectCell(model, "B5");
       await keyDown({ key: "=", altKey: true });
       expect(document.activeElement).toBe(document.querySelector(".o-grid-composer .o-composer"));
-      expect(composerStore.editionMode).toBe("editing");
-      expect(composerStore.composerSelection).toEqual({ start: 5, end: 10 });
-      expect(composerStore.currentContent).toBe("=SUM(B2:B4)");
-      expect(composerStore.highlights[0]?.range.zone).toEqual(toZone("B2:B4"));
+      expect(composerPlugin.editionMode()).toBe("editing");
+      expect(composerPlugin.composerSelection).toEqual({ start: 5, end: 10 });
+      expect(composerPlugin.currentContent).toBe("=SUM(B2:B4)");
+      expect(composerPlugin.highlights[0]?.range.zone).toEqual(toZone("B2:B4"));
     });
 
     test("ALT+= is disabled in readonly mode", async () => {
@@ -779,24 +779,24 @@ describe("Grid component", () => {
       selectCell(model, "B5");
       model.updateMode("readonly");
       await keyDown({ key: "=", altKey: true });
-      expect(composerStore.editionMode).toBe("inactive");
+      expect(composerPlugin.editionMode()).toBe("inactive");
       expect(getCellText(model, "B5")).toBe("");
     });
 
     test("can automatically sum in an empty sheet with ALT+=", async () => {
       selectCell(model, "B5");
       await keyDown({ key: "=", altKey: true });
-      expect(composerStore.editionMode).toBe("selecting");
-      expect(composerStore.composerSelection).toEqual({ start: 5, end: 5 });
-      expect(composerStore.currentContent).toBe("=SUM()");
+      expect(composerPlugin.editionMode()).toBe("selecting");
+      expect(composerPlugin.composerSelection).toEqual({ start: 5, end: 5 });
+      expect(composerPlugin.currentContent).toBe("=SUM()");
     });
 
     test("can automatically sum multiple zones in an empty sheet with ALT+=", async () => {
       setSelection(model, ["A1:B2", "C4:C6"]);
       await keyDown({ key: "=", altKey: true });
-      expect(composerStore.editionMode).toBe("selecting");
-      expect(composerStore.composerSelection).toEqual({ start: 5, end: 5 });
-      expect(composerStore.currentContent).toBe("=SUM()");
+      expect(composerPlugin.editionMode()).toBe("selecting");
+      expect(composerPlugin.composerSelection).toEqual({ start: 5, end: 5 });
+      expect(composerPlugin.currentContent).toBe("=SUM()");
     });
 
     test("automatically sum zoned xc is merged", async () => {
@@ -804,7 +804,7 @@ describe("Grid component", () => {
       merge(model, "B2:B4");
       selectCell(model, "B5");
       await keyDown({ key: "=", altKey: true });
-      expect(composerStore.currentContent).toBe("=SUM(B2)");
+      expect(composerPlugin.currentContent).toBe("=SUM(B2)");
     });
 
     test("automatically sum from merged cell", async () => {
@@ -812,11 +812,11 @@ describe("Grid component", () => {
       merge(model, "B1:B2");
       selectCell(model, "B2");
       await keyDown({ key: "=", altKey: true });
-      expect(composerStore.currentContent).toBe("=SUM(A1)");
-      composerStore.cancelEdition();
+      expect(composerPlugin.currentContent).toBe("=SUM(A1)");
+      composerPlugin.cancelEdition();
       selectCell(model, "B1");
       await keyDown({ key: "=", altKey: true });
-      expect(composerStore.currentContent).toBe("=SUM(A1)");
+      expect(composerPlugin.currentContent).toBe("=SUM(A1)");
     });
 
     test("automatic sum does not open composer when multiple zones are summed", async () => {
@@ -825,7 +825,7 @@ describe("Grid component", () => {
       setSelection(model, ["A2:B2"]);
 
       await keyDown({ key: "=", altKey: true });
-      expect(composerStore.editionMode).toBe("inactive");
+      expect(composerPlugin.editionMode()).toBe("inactive");
       expect(getCellText(model, "A2")).toBe("=SUM(A1)");
       expect(getCellText(model, "B2")).toBe("=SUM(B1)");
     });
@@ -836,7 +836,7 @@ describe("Grid component", () => {
       setSelection(model, ["A1:A2"]);
 
       await keyDown({ key: "=", altKey: true });
-      expect(composerStore.editionMode).toBe("inactive");
+      expect(composerPlugin.editionMode()).toBe("inactive");
       expect(getCellText(model, "A3")).toBe("=SUM(A1:A2)");
     });
 
@@ -844,8 +844,8 @@ describe("Grid component", () => {
       setCellContent(model, "A2", "2");
       selectCell(model, "A2");
       await keyDown({ key: "=", altKey: true });
-      expect(composerStore.editionMode).toBe("selecting");
-      expect(composerStore.currentContent).toBe("=SUM()");
+      expect(composerPlugin.editionMode()).toBe("selecting");
+      expect(composerPlugin.currentContent).toBe("=SUM()");
     });
 
     test("automatic sum opens composer if selection is one merge even if it's not empty", async () => {
@@ -853,8 +853,8 @@ describe("Grid component", () => {
       merge(model, "A2:A3");
       selectCell(model, "A2");
       await keyDown({ key: "=", altKey: true });
-      expect(composerStore.editionMode).toBe("selecting");
-      expect(composerStore.currentContent).toBe("=SUM()");
+      expect(composerPlugin.editionMode()).toBe("selecting");
+      expect(composerPlugin.currentContent).toBe("=SUM()");
     });
 
     test("Pressing CTRL+HOME moves you to first visible top-left cell", async () => {

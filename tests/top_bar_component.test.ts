@@ -1,6 +1,6 @@
 import { usePlugin, xml } from "@odoo/owl";
 import { Currency, Model, Pixel, Style } from "../src";
-import { CellComposerStore } from "../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../src/components/composer/composer/cell_composer_store";
 import { OSComponent } from "../src/components/os_component";
 import { PaintFormatPlugin } from "../src/components/paint_format_button/paint_format_plugin";
 import { TopBar } from "../src/components/top_bar/top_bar";
@@ -110,9 +110,9 @@ afterEach(() => {
 });
 
 let fixture: HTMLElement;
-let parent: Parent;
 let env: SpreadsheetActionEnv;
 let viewPlugin: ViewportsPluginInstance;
+let getPlugin: OwlPluginGetter;
 
 class Parent extends OSComponent {
   static template = xml/* xml */ `
@@ -143,7 +143,6 @@ class Comp2 extends Comp {
 
 async function mountParent(model: Model = new Model()) {
   let parent: Component;
-  let getPlugin: OwlPluginGetter;
   ({ parent, fixture, env, viewPlugin, getPlugin } = await mountComponent(Parent, { model }));
   return { parent: parent as Parent, model, fixture, viewPlugin, getPlugin };
 }
@@ -829,18 +828,18 @@ describe("TopBar component", () => {
 
   test("Cannot edit cell in a readonly spreadsheet", async () => {
     const model = new Model({}, { mode: "readonly" });
-    ({ fixture, parent } = await mountParent(model));
-    const composerStore = parent.env.getStore(CellComposerStore);
+    ({ fixture, getPlugin } = await mountParent(model));
+    const composerPlugin = getPlugin(CellComposerPlugin);
 
     const composerEl = fixture.querySelector(".o-spreadsheet-topbar div.o-composer")!;
     expect(composerEl.attributes.getNamedItem("contentEditable")!.value).toBe("false");
     await simulateClick(composerEl);
 
     // Won't update the current content
-    const content = composerStore.currentContent;
+    const content = composerPlugin.currentContent;
     expect(content).toBe("");
     await typeInComposerTopBar("tabouret", false);
-    expect(composerStore.currentContent).toBe(content);
+    expect(composerPlugin.currentContent).toBe(content);
   });
 
   test("Keep focus on the composer when clicked in readonly mode", async () => {
@@ -1051,13 +1050,13 @@ describe("Topbar - menu item resizing with viewport", () => {
 });
 
 test("The composer helper should be closed on toggle topbar context menu", async () => {
-  const { parent, fixture } = await mountSpreadsheet();
-  const composerStore = parent.env.getStore(CellComposerStore);
+  const { fixture, getPlugin } = await mountSpreadsheet();
+  const composerPlugin = getPlugin(CellComposerPlugin);
   await typeInComposerTopBar("=sum(");
-  expect(composerStore.editionMode).not.toBe("inactive");
+  expect(composerPlugin.editionMode()).not.toBe("inactive");
   expect(fixture.querySelectorAll(".o-composer-assistant")).toHaveLength(1);
   await simulateClick(".o-topbar-topleft .o-topbar-menu");
-  expect(composerStore.editionMode).toBe("inactive");
+  expect(composerPlugin.editionMode()).toBe("inactive");
   expect(fixture.querySelectorAll(".o-composer-assistant")).toHaveLength(0);
 });
 

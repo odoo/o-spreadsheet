@@ -1,5 +1,5 @@
 import { CommandResult, Zone } from "../../src";
-import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import {
   DEFAULT_CELL_HEIGHT,
   DEFAULT_CELL_WIDTH,
@@ -12,8 +12,8 @@ import { isDefined, range } from "../../src/helpers/misc";
 import { toZone, zoneToXc } from "../../src/helpers/zones";
 import { Model } from "../../src/model";
 import { ViewportsPluginInstance } from "../../src/owl_plugins/viewports_owl_plugin";
-import { DependencyContainer } from "../../src/store_engine/dependency_container";
 import { StateUpdateMessage } from "../../src/types/collaborative/transport_service";
+import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import {
   activateSheet,
   addColumns,
@@ -1591,9 +1591,9 @@ describe("multi sheet with different sizes", () => {
 });
 
 describe("shift viewport up/down", () => {
-  let container: DependencyContainer;
+  let getPlugin: OwlPluginGetter;
   beforeEach(() => {
-    ({ model, viewPlugin, container } = makeViewportsPlugin());
+    ({ model, viewPlugin, getPlugin } = makeViewportsPlugin());
   });
 
   test("basic move viewport", () => {
@@ -1849,7 +1849,7 @@ describe("shift viewport up/down", () => {
   );
 
   test("Ensure the cell is in the viewport when starting the edition of a cell", async () => {
-    const composerStore = container.get(CellComposerStore);
+    const composerPlugin = getPlugin(CellComposerPlugin);
     viewPlugin.resizeSheetView({ height: 100, width: 100 });
     setCellContent(model, "A1", "apple");
     selectCell(model, "A1");
@@ -1857,7 +1857,7 @@ describe("shift viewport up/down", () => {
     const { col, row } = model.getters.getActivePosition();
     viewPlugin.setViewportOffset({ offsetX: 0, offsetY: 200 });
     expect(viewPlugin.viewports().isVisibleInViewport({ sheetId, col, row })).toBeFalsy();
-    composerStore.startEdition();
+    composerPlugin.startEdition();
     expect(viewPlugin.viewports().isVisibleInViewport({ sheetId, col, row })).toBeTruthy();
   });
 });

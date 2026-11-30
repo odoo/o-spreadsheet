@@ -1,3 +1,4 @@
+import { types, useConfig } from "@odoo/owl";
 import { EnrichedToken } from "../../../formulas/composer_tokenizer";
 import { rangeTokenize } from "../../../formulas/range_tokenizer";
 import { Token } from "../../../formulas/tokenizer";
@@ -5,8 +6,7 @@ import { canonicalizeContent, localizeContent } from "../../../helpers/locale";
 import { setXcToFixedReferenceType } from "../../../helpers/references";
 import { AutoCompleteProviderDefinition } from "../../../registries/auto_completes/auto_complete_registry";
 import { Color, UID, UnboundedZone, Zone } from "../../../types/misc";
-import { Get } from "../../../types/store_engine";
-import { AbstractComposerStore } from "../composer/abstract_composer_store";
+import { AbstractComposerPlugin } from "../composer/abstract_composer_store";
 
 export interface StandaloneComposerArgs {
   onConfirm: (content: string) => void;
@@ -21,10 +21,15 @@ export interface StandaloneComposerArgs {
   getContextualColoredSymbolToken?: (token: Token) => Color;
 }
 
-export class StandaloneComposerStore extends AbstractComposerStore {
-  constructor(get: Get, private args: () => StandaloneComposerArgs) {
-    super(get);
-    this._currentContent = this.getComposerContent().text;
+export class StandaloneComposerPlugin extends AbstractComposerPlugin {
+  private args: () => StandaloneComposerArgs = useConfig(
+    "standaloneComposerArgs",
+    types.function()
+  );
+
+  setup() {
+    super.setup();
+    this._currentContent.set(this.getComposerContent().text);
   }
 
   protected getAutoCompleteProviders(): AutoCompleteProviderDefinition[] {
@@ -55,13 +60,16 @@ export class StandaloneComposerStore extends AbstractComposerStore {
     const content = rangeTokenize(this.args().content)
       .map((token) => {
         if (token.type === "REFERENCE") {
-          const range = this.getters.getRangeFromSheetXC(defaultRangeSheetId, token.value);
-          return this.getters.getRangeString(range, this.getters.getActiveSheetId());
+          const range = this.model().getters.getRangeFromSheetXC(defaultRangeSheetId, token.value);
+          return this.model().getters.getRangeString(
+            range,
+            this.model().getters.getActiveSheetId()
+          );
         }
         return token.value;
       })
       .join("");
-    return { text: localizeContent(content, this.getters.getLocale()) };
+    return { text: localizeContent(content, this.model().getters.getLocale()) };
   }
 
   stopEdition() {
@@ -91,6 +99,6 @@ export class StandaloneComposerStore extends AbstractComposerStore {
   }
 
   protected getCurrentCanonicalContent(): string {
-    return canonicalizeContent(this._currentContent, this.getters.getLocale());
+    return canonicalizeContent(this._currentContent(), this.model().getters.getLocale());
   }
 }

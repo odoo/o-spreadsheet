@@ -30,7 +30,7 @@ describe("Split text into columns", () => {
   beforeEach(() => {
     model = new Model({ sheets: [{ colNumber: 10, rowNumber: 10 }] });
     sheetId = model.getters.getActiveSheetId();
-    const { getPlugin } = makeOwlPluginManager([SplitToColumnsPlugin], { model });
+    const { getPlugin } = makeOwlPluginManager([], { model });
     plugin = getPlugin(SplitToColumnsPlugin);
   });
 

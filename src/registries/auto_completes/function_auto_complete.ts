@@ -63,7 +63,7 @@ autoCompleteProviders.add("functions_and_named_ranges", {
       start = tokenAtCursor.start;
     }
 
-    const tokens = this.composer.currentTokens;
+    const tokens = this.composer.currentTokens();
     let value = proposal.text;
     if (proposal.type === "function") {
       value += "(";

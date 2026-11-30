@@ -1,9 +1,10 @@
+import { PluginInstance } from "@odoo/owl";
 import { Model, UID } from "../../src";
 import { AutofillPlugin } from "../../src/components/autofill/autofill_owl_plugin";
 import { TableAutofillPlugin } from "../../src/components/autofill/table_autofill_plugin";
-import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import { DEFAULT_TABLE_CONFIG } from "../../src/helpers/table_presets";
-import { DependencyContainer } from "../../src/store_engine/dependency_container";
+import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import {
   copy,
   createTable,
@@ -20,14 +21,14 @@ import { makeOwlPluginManager } from "../test_helpers/owl_plugins_helpers";
 const TABLE_CONFIG_NO_HEADERS = { ...DEFAULT_TABLE_CONFIG, numberOfHeaders: 0, hasFilters: false };
 
 let model: Model;
-let container: DependencyContainer;
 let sheetId: UID;
+let getPlugin: OwlPluginGetter;
 
 describe("Table formula autofill ", () => {
   beforeEach(() => {
     model = new Model();
     sheetId = model.getters.getActiveSheetId();
-    ({ container } = makeOwlPluginManager([AutofillPlugin, TableAutofillPlugin], {
+    ({ getPlugin } = makeOwlPluginManager([AutofillPlugin, TableAutofillPlugin], {
       model,
     }));
   });
@@ -93,18 +94,20 @@ describe("Table formula autofill ", () => {
 });
 
 describe("Table autofill with composer", () => {
-  let composerStore: CellComposerStore;
+  let composerPlugin: PluginInstance<typeof CellComposerPlugin>;
 
   function editCell(model: Model, xc: string, content: string) {
     selectCell(model, xc);
-    composerStore.startEdition(content);
-    composerStore.stopEdition();
+    composerPlugin.startEdition(content);
+    composerPlugin.stopEdition();
   }
 
   beforeEach(() => {
     model = new Model();
-    ({ container } = makeOwlPluginManager([AutofillPlugin, TableAutofillPlugin], { model }));
-    composerStore = container.get(CellComposerStore);
+    ({ getPlugin } = makeOwlPluginManager([AutofillPlugin, TableAutofillPlugin], {
+      model,
+    }));
+    composerPlugin = getPlugin(CellComposerPlugin);
   });
 
   test("Editing a cell autofill the table column", () => {

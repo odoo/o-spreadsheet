@@ -1694,10 +1694,10 @@ describe("Integration tests", () => {
     });
     const composerFocusStore = env.getStore(ComposerFocusStore);
     expect(composerFocusStore.activeComposer.id).toBe("standaloneComposer");
-    expect(composerFocusStore.activeComposer.editionMode).toBe("selecting");
+    expect(composerFocusStore.activeComposer.editionMode()).toBe("selecting");
     activateSheet(model, "42");
     await nextTick();
     await nextTick();
-    expect(composerFocusStore.activeComposer.editionMode).toBe("inactive");
+    expect(composerFocusStore.activeComposer.editionMode()).toBe("inactive");
   });
 });

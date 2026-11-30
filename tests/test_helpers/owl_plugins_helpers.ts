@@ -1,16 +1,17 @@
 import {
   PluginConstructor,
   PluginInstance,
+  providePlugins,
   Scope,
   signal,
   useProps,
   useScope,
   xml,
 } from "@odoo/owl";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import { createGetPluginFunctionFromScope } from "../../src/components/os_component";
 import { types } from "../../src/components/props_validation";
 import { useSpreadsheetProviders } from "../../src/components/spreadsheet/spreadsheet_providers";
-import { providePluginsIfNotPresent } from "../../src/helpers/owl3_helpers";
 import { Model } from "../../src/model";
 import { App, Component } from "../../src/owl3_compatibility_layer";
 import { ViewportsPlugin } from "../../src/owl_plugins/viewports_owl_plugin";
@@ -56,7 +57,7 @@ class PluginParent extends Component {
       model: this.props.configPlugins.model,
       spreadsheetRef: signal.ref(),
     });
-    providePluginsIfNotPresent(this.props.providedPlugins, this.props.configPlugins);
+    providePlugins(this.props.providedPlugins, this.props.configPlugins);
 
     const scope = useScope();
     const getPlugin = createGetPluginFunctionFromScope(scope);
@@ -111,6 +112,16 @@ export function makeViewportsPlugin(model: Model = new Model()) {
   const { container, getPlugin } = makeOwlPluginManager([], { model });
   return {
     viewPlugin: getPlugin(ViewportsPlugin),
+    container,
+    model,
+    getPlugin,
+  };
+}
+
+export function makeComposerPlugin(model: Model = new Model()) {
+  const { container, getPlugin } = makeOwlPluginManager([], { model });
+  return {
+    composer: getPlugin(CellComposerPlugin),
     container,
     model,
     getPlugin,

@@ -1,6 +1,6 @@
 import { PluginInstance } from "@odoo/owl";
 import { Model } from "../../src";
-import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import { SelectionInputPlugin } from "../../src/components/selection_input/selection_input_plugin";
 import { toZone, zoneToXc } from "../../src/helpers/zones";
 import { HighlightPlugin } from "../../src/owl_plugins/highlight_plugin";
@@ -126,8 +126,8 @@ describe("selection input plugin", () => {
   });
 
   test("focused input should not change when selecting a zone for composer", () => {
-    const { plugin, model, container } = makeSelectionInputPlugin();
-    const composerStore = container.get(CellComposerStore);
+    const { plugin, model, getPlugin } = makeSelectionInputPlugin();
+    const composerStore = getPlugin(CellComposerPlugin);
     plugin.focusById(idOfRange(plugin, 0));
     composerStore.startEdition("=");
     selectCell(model, "C2");

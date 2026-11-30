@@ -1,3 +1,4 @@
+import { Signal } from "@odoo/owl";
 import { HtmlContent } from "../../components/composer/composer/composer";
 import { EnrichedToken } from "../../formulas/composer_tokenizer";
 import { Getters } from "../../types/getters";
@@ -30,21 +31,21 @@ export interface AutoCompleteProvider {
   canBeToggled?: boolean;
 }
 
-interface ComposerStoreInterface {
+interface ComposerPluginInterface {
   currentEditedCell?: CellPosition;
   changeComposerCursorSelection(start: number, end: number): void;
   replaceComposerCursorSelection(text: string): void;
   setCurrentContent(content: string): void;
   stopEdition(): void;
   currentContent: string;
-  currentTokens: EnrichedToken[];
+  currentTokens: Signal<EnrichedToken[]>;
 }
 
 /**
  * We declare the providers in the registry as an object (rather than a class)
  * to allow a type-safe way to declare the provider.
  * We still want to be able to use `this` for the getters and dispatch for simplicity.
- * Binding happens at runtime in the composer store.
+ * Binding happens at runtime in the composer plugin.
  */
 export interface AutoCompleteProviderDefinition {
   sequence?: number;
@@ -53,12 +54,12 @@ export interface AutoCompleteProviderDefinition {
   displayAllOnInitialContent?: boolean;
   maxDisplayedProposals?: number;
   getProposals(
-    this: { composer: ComposerStoreInterface; getters: Getters },
+    this: { composer: ComposerPluginInterface; getters: Getters },
     tokenAtCursor: EnrichedToken,
     content: string
   ): AutoCompleteProposal[] | Promise<AutoCompleteProposal[]> | undefined;
   selectProposal(
-    this: { composer: ComposerStoreInterface },
+    this: { composer: ComposerPluginInterface },
     tokenAtCursor: EnrichedToken,
     propsal: AutoCompleteProposal
   ): void;

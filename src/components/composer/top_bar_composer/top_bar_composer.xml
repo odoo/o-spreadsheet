@@ -13,8 +13,7 @@
           focus="this.focus"
           inputStyle="this.composerStyle"
           onComposerContentFocused.bind="this.onFocus"
-          composerStore="this.composerStore"
-          placeholder="this.composerStore.placeholder"
+          placeholder="this.composerPlugin.placeholder"
         />
         <span
           t-if="this.showFxIcon"

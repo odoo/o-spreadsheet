@@ -1,3 +1,4 @@
+import { usePlugin } from "@odoo/owl";
 import { DESKTOP_TOPBAR_TOOLBAR_HEIGHT } from "../../../constants";
 import { useStore } from "../../../store_engine/store_hooks";
 import { CSSProperties, ComposerFocusType } from "../../../types/misc";
@@ -5,7 +6,7 @@ import { Store } from "../../../types/store_engine";
 import { cssPropertiesToCss } from "../../helpers/css";
 import { OSComponent } from "../../os_component";
 import { ComposerSelection } from "../composer/abstract_composer_store";
-import { CellComposerStore } from "../composer/cell_composer_store";
+import { CellComposerPlugin } from "../composer/cell_composer_store";
 import { Composer } from "../composer/composer";
 import { ComposerFocusStore, ComposerInterface } from "../composer_focus_store";
 
@@ -16,21 +17,17 @@ export class TopBarComposer extends OSComponent {
   static components = { Composer };
 
   private composerFocusStore!: Store<ComposerFocusStore>;
-  private composerStore!: Store<CellComposerStore>;
+  private composerPlugin = usePlugin(CellComposerPlugin);
   private composerInterface!: ComposerInterface;
 
   setup() {
     this.composerFocusStore = useStore(ComposerFocusStore);
-    const composerStore = useStore(CellComposerStore);
-    this.composerStore = composerStore;
     this.composerInterface = {
       id: "topbarComposer",
-      get editionMode() {
-        return composerStore.editionMode;
-      },
-      startEdition: this.composerStore.startEdition,
-      setCurrentContent: this.composerStore.setCurrentContent,
-      stopEdition: this.composerStore.stopEdition,
+      editionMode: this.composerPlugin.editionMode.bind(this.composerPlugin),
+      startEdition: this.composerPlugin.startEdition.bind(this.composerPlugin),
+      setCurrentContent: this.composerPlugin.setCurrentContent.bind(this.composerPlugin),
+      stopEdition: this.composerPlugin.stopEdition.bind(this.composerPlugin),
     };
   }
 
@@ -43,8 +40,8 @@ export class TopBarComposer extends OSComponent {
   get showFxIcon(): boolean {
     return (
       this.focus === "inactive" &&
-      !this.composerStore.currentContent &&
-      !this.composerStore.placeholder
+      !this.composerPlugin.currentContent &&
+      !this.composerPlugin.placeholder
     );
   }
 

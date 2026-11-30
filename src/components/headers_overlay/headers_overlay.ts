@@ -256,7 +256,7 @@ abstract class AbstractResizer extends OSComponent {
       }
       return;
     }
-    if (this.composerFocusStore.activeComposer.editionMode === "editing") {
+    if (this.composerFocusStore.activeComposer.editionMode() === "editing") {
       this.model().selection.getBackToDefault();
     }
     this.startSelection(ev, index);

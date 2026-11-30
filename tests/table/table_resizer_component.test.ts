@@ -1,8 +1,8 @@
 import { Model, UID } from "../../src";
-import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import { DEFAULT_CELL_HEIGHT, DEFAULT_CELL_WIDTH } from "../../src/constants";
 import { toZone, zoneToXc } from "../../src/helpers/zones";
-import { SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
+import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import { createDynamicTable, createTable, setCellContent } from "../test_helpers/commands_helpers";
 import { clickAndDrag, triggerMouseEvent } from "../test_helpers/dom_helper";
 import { getCellRawContent } from "../test_helpers/getters_helpers";
@@ -34,9 +34,10 @@ describe("Table resizer component", () => {
   let model: Model;
   let sheetId: UID;
   let env: SpreadsheetActionEnv;
+  let getPlugin: OwlPluginGetter;
 
   beforeEach(async () => {
-    ({ env, model } = await mountSpreadsheet());
+    ({ env, model, getPlugin } = await mountSpreadsheet());
     sheetId = model.getters.getActiveSheetId();
   });
 
@@ -115,7 +116,7 @@ describe("Table resizer component", () => {
     await nextTick();
     expect(".o-table-resizer").toHaveCount(1);
     // start the edition and steal the selection from the grid
-    env.getStore(CellComposerStore).startEdition();
+    getPlugin(CellComposerPlugin).startEdition();
     await nextTick();
     expect(".o-table-resizer").toHaveCount(0);
   });

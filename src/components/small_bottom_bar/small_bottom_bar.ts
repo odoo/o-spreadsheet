@@ -7,7 +7,7 @@ import { Rect } from "../../types/rendering";
 import { Store } from "../../types/store_engine";
 import { Ripple } from "../animation/ripple";
 import { BottomBar } from "../bottom_bar/bottom_bar";
-import { CellComposerStore } from "../composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../composer/composer/cell_composer_store";
 import { Composer } from "../composer/composer/composer";
 import { ComposerFocusStore, ComposerInterface } from "../composer/composer_focus_store";
 import { cssPropertiesToCss } from "../helpers/css";
@@ -25,7 +25,7 @@ export class SmallBottomBar extends OSComponent {
   });
 
   private composerFocusStore!: Store<ComposerFocusStore>;
-  private composerStore!: Store<CellComposerStore>;
+  private composerPlugin = usePlugin(CellComposerPlugin);
   private viewPlugin = usePlugin(ViewportsPlugin);
   private composerInterface!: ComposerInterface;
   private composerRef = signal.ref();
@@ -36,16 +36,12 @@ export class SmallBottomBar extends OSComponent {
 
   setup(): void {
     this.composerFocusStore = useStore(ComposerFocusStore);
-    const composerStore = useStore(CellComposerStore);
-    this.composerStore = composerStore;
     this.composerInterface = {
       id: "bottombarComposer",
-      get editionMode() {
-        return composerStore.editionMode;
-      },
-      startEdition: this.composerStore.startEdition,
-      setCurrentContent: this.composerStore.setCurrentContent,
-      stopEdition: this.composerStore.stopEdition,
+      editionMode: this.composerPlugin.editionMode.bind(this.composerPlugin),
+      startEdition: this.composerPlugin.startEdition.bind(this.composerPlugin),
+      setCurrentContent: this.composerPlugin.setCurrentContent.bind(this.composerPlugin),
+      stopEdition: this.composerPlugin.stopEdition.bind(this.composerPlugin),
     };
 
     const autoFocusComposer = () => {
@@ -53,7 +49,7 @@ export class SmallBottomBar extends OSComponent {
         // we hide the grid composer on mobile so we need to autofocus this composer
         isMobileOS() &&
         !this.menuState.isOpen &&
-        this.composerStore.editionMode !== "inactive" &&
+        this.composerPlugin.editionMode() !== "inactive" &&
         this.composerFocusStore.activeComposer !== this.composerInterface
       ) {
         this.composerFocusStore.focusComposer(this.composerInterface, {
@@ -74,8 +70,8 @@ export class SmallBottomBar extends OSComponent {
   get showFxIcon(): boolean {
     return (
       this.focus === "inactive" &&
-      !this.composerStore.currentContent &&
-      !this.composerStore.placeholder
+      !this.composerPlugin.currentContent &&
+      !this.composerPlugin.placeholder
     );
   }
 
@@ -92,7 +88,6 @@ export class SmallBottomBar extends OSComponent {
         height,
       },
       focus: this.focus,
-      composerStore: this.composerStore,
       onComposerContentFocused: (selection) =>
         this.composerFocusStore.focusComposer(this.composerInterface, {
           focusMode: "contentFocus",
@@ -104,7 +99,7 @@ export class SmallBottomBar extends OSComponent {
         "max-height": `130px`,
       }),
       showAssistant: false, // Hide assistant in small composer as it gets cropped ATM
-      placeholder: this.composerStore.placeholder,
+      placeholder: this.composerPlugin.placeholder,
     };
   }
 
@@ -113,14 +108,14 @@ export class SmallBottomBar extends OSComponent {
   }
 
   insertSymbol(symbol: string): void {
-    this.composerStore.replaceComposerCursorSelection(symbol);
+    this.composerPlugin.replaceComposerCursorSelection(symbol);
     this.composerFocusStore.focusComposer(this.composerInterface, {
       focusMode: "contentFocus",
     });
   }
 
   toggleRibbon(): void {
-    this.composerStore.cancelEdition();
+    this.composerPlugin.cancelEdition();
     this.menuState.isOpen = !this.menuState.isOpen;
   }
 }

@@ -50,7 +50,7 @@ import { Currency, Model } from "../../src";
 
 import { ActionSpec, createAction, createActions } from "../../src/actions/action";
 import { FIRST_TABLE_IN_SELECTION } from "../../src/actions/menu_items_actions";
-import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import { ComposerFocusStore } from "../../src/components/composer/composer_focus_store";
 import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
 import { FONT_SIZES, POSSIBLE_FONTS } from "../../src/constants";
@@ -1281,11 +1281,11 @@ describe("Menu Item actions", () => {
     });
 
     test("cancel edition when setting a format", async () => {
-      const composerStore = env.getStore(CellComposerStore);
-      composerStore.startEdition("hello");
-      expect(composerStore.editionMode).toBe("editing");
+      const composerPlugin = env.getPlugin(CellComposerPlugin);
+      composerPlugin.startEdition("hello");
+      expect(composerPlugin.editionMode()).toBe("editing");
       await doAction(["format", "format_number", "format_number_percent"], env);
-      expect(composerStore.editionMode).toBe("inactive");
+      expect(composerPlugin.editionMode()).toBe("inactive");
       expect(getCellContent(model, "A1")).toBe("");
     });
 

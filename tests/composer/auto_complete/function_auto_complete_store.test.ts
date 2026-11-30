@@ -1,11 +1,10 @@
-import { CellComposerStore } from "../../../src/components/composer/composer/cell_composer_store";
 import { createNamedRange, selectCell, setCellContent } from "../../test_helpers/commands_helpers";
 import { nextTick } from "../../test_helpers/helpers";
-import { makeStore } from "../../test_helpers/stores";
+import { makeComposerPlugin } from "../../test_helpers/owl_plugins_helpers";
 
 describe("Function auto complete", () => {
   test("start with exact match, but with other proposals", async () => {
-    const { store: composer, model } = makeStore(CellComposerStore);
+    const { composer, model } = makeComposerPlugin();
     setCellContent(model, "A1", "=SUM");
     composer.startEdition();
     await nextTick();
@@ -18,7 +17,7 @@ describe("Function auto complete", () => {
   });
 
   test("function auto complete uses fuzzy search", async () => {
-    const { store: composer, model } = makeStore(CellComposerStore);
+    const { composer, model } = makeComposerPlugin();
     setCellContent(model, "A1", "=VOK");
     composer.startEdition();
     await nextTick();
@@ -30,7 +29,7 @@ describe("Function auto complete", () => {
   });
 
   test("reselect cell with existing content shows correct autocomplete proposals", async () => {
-    const { store: composer, model } = makeStore(CellComposerStore);
+    const { composer, model } = makeComposerPlugin();
     setCellContent(model, "A1", "=VLOOKUP");
     selectCell(model, "A1");
     composer.startEdition();
@@ -43,7 +42,7 @@ describe("Function auto complete", () => {
   });
 
   test("Function autocomplete also shows named ranges", async () => {
-    const { store: composer, model } = makeStore(CellComposerStore);
+    const { composer, model } = makeComposerPlugin();
     createNamedRange(model, "VLookupNamedRange", "B1:B10");
     setCellContent(model, "A1", "=VLOOKUP");
     composer.startEdition();
@@ -59,7 +58,7 @@ describe("Function auto complete", () => {
   });
 
   test("Autocomplete works if the named range has the same name as a formula", async () => {
-    const { store: composer, model } = makeStore(CellComposerStore);
+    const { composer, model } = makeComposerPlugin();
     createNamedRange(model, "VLOOKUP", "B1:B10");
     setCellContent(model, "A1", "=VLOOK");
     composer.startEdition();
@@ -85,7 +84,7 @@ describe("Function auto complete", () => {
   });
 
   test("Autocomplete is closed after selecting a named range from an empty content", async () => {
-    const { store: composer, model } = makeStore(CellComposerStore);
+    const { composer, model } = makeComposerPlugin();
     createNamedRange(model, "MyRange", "B1:B10");
 
     composer.startEdition("=MyRa");
@@ -96,11 +95,11 @@ describe("Function auto complete", () => {
     await nextTick();
     expect(composer.currentContent).toBe("=MyRange");
     expect(composer.autoCompleteProposals).toHaveLength(0);
-    expect(composer.editionMode).toBe("editing");
+    expect(composer.editionMode()).toBe("editing");
   });
 
   test("Autocomplete is closed after selecting a named range from a content that already has the named range", async () => {
-    const { store: composer, model } = makeStore(CellComposerStore);
+    const { composer, model } = makeComposerPlugin();
     createNamedRange(model, "MyRange", "B1:B10");
     setCellContent(model, "A1", "=MyRange");
 
@@ -112,6 +111,6 @@ describe("Function auto complete", () => {
     await nextTick();
     expect(composer.currentContent).toBe("=MyRange");
     expect(composer.autoCompleteProposals).toHaveLength(0);
-    expect(composer.editionMode).toBe("editing");
+    expect(composer.editionMode()).toBe("editing");
   });
 });
