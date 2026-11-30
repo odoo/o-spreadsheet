@@ -11,7 +11,7 @@ import { types } from "../../../props_validation";
 import { TextInput } from "../../../text_input/text_input";
 import { CogWheelMenu } from "../../components/cog_wheel_menu/cog_wheel_menu";
 import { Section } from "../../components/section/section";
-import { SidePanelStore } from "../../side_panel/side_panel_store";
+import { SidePanelStore } from "../../side_panel/side_panel_plugin";
 
 export class PivotTitleSection extends OSComponent {
   static template = "o-spreadsheet-PivotTitleSection";

@@ -44,7 +44,7 @@ import { PivotDimensionOrder } from "./components/side_panel/pivot/pivot_layout_
 import { PivotLayoutConfigurator } from "./components/side_panel/pivot/pivot_layout_configurator/pivot_layout_configurator";
 import { PivotSidePanelPlugin } from "./components/side_panel/pivot/pivot_side_panel/pivot_side_panel_plugin";
 import { PivotTitleSection } from "./components/side_panel/pivot/pivot_title_section/pivot_title_section";
-import { SidePanelStore } from "./components/side_panel/side_panel/side_panel_store";
+import { SidePanelStore } from "./components/side_panel/side_panel/side_panel_plugin";
 import { ValidationMessages } from "./components/validation_messages/validation_messages";
 import {
   DEFAULT_CELL_HEIGHT,

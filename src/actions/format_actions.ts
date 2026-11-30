@@ -1,4 +1,4 @@
-import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_store";
+import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_plugin";
 import {
   DEFAULT_CURRENCY,
   DEFAULT_FONT,

@@ -30,7 +30,7 @@ import { TextStyler } from "../chart/building_blocks/text_styler/text_styler";
 import { ChartTypePickerPopover } from "../chart/chart_type_picker_popover/chart_type_picker_popover";
 import { CogWheelMenu } from "../components/cog_wheel_menu/cog_wheel_menu";
 import { Section } from "../components/section/section";
-import { SidePanelStore } from "../side_panel/side_panel_store";
+import { SidePanelStore } from "../side_panel/side_panel_plugin";
 
 interface CarouselPanelState {
   popoverProps: PropsOf<Popover> | undefined;

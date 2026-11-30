@@ -1,5 +1,5 @@
 import { Action, createActions } from "../../actions/action";
-import { SidePanelStore } from "../../components/side_panel/side_panel/side_panel_store";
+import { SidePanelStore } from "../../components/side_panel/side_panel/side_panel_plugin";
 import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
 import { _t } from "../../translation";
 import { SpreadsheetActionEnv } from "../../types/spreadsheet_env";

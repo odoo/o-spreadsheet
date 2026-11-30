@@ -1,4 +1,4 @@
-import type { SidePanelState } from "../components/side_panel/side_panel/side_panel_store";
+import type { SidePanelState } from "../components/side_panel/side_panel/side_panel_plugin";
 import { Getters } from "../types/getters";
 import { SpreadsheetChildEnv } from "../types/spreadsheet_env";
 import { Registry } from "./registry";

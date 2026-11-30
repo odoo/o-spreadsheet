@@ -6,7 +6,7 @@ import { DataValidationPreview } from "./dv_preview/dv_preview";
 import { useProps } from "@odoo/owl";
 import { useStore } from "../../../store_engine/store_hooks";
 import { Store } from "../../../types/store_engine";
-import { SidePanelStore } from "../side_panel/side_panel_store";
+import { SidePanelStore } from "../side_panel/side_panel_plugin";
 
 export class DataValidationPanel extends OSComponent {
   static template = "o-spreadsheet-DataValidationPanel";

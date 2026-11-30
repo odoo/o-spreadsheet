@@ -1,4 +1,4 @@
-import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_store";
+import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_plugin";
 import { interactiveCut } from "../helpers/ui/cut_interactive";
 import { interactiveAddMerge } from "../helpers/ui/merge_interactive";
 import { handlePasteResult } from "../helpers/ui/paste_interactive";

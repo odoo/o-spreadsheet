@@ -15,7 +15,7 @@ import { OSComponent } from "../../../../os_component";
 import { types } from "../../../../props_validation";
 import { Select } from "../../../../select/select";
 import { measureDisplayTerms } from "../../../../translations_terms";
-import { SidePanelStore } from "../../../side_panel/side_panel_store";
+import { SidePanelStore } from "../../../side_panel/side_panel_plugin";
 import { PivotDimension } from "../pivot_dimension/pivot_dimension";
 
 export class PivotMeasureEditor extends OSComponent {

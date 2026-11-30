@@ -7,7 +7,7 @@ import { cssPropertiesToCss } from "../../helpers/css";
 import { startDnd } from "../../helpers/drag_and_drop";
 import { OSComponent } from "../../os_component";
 import { SidePanel } from "../side_panel/side_panel";
-import { SidePanelStore } from "../side_panel/side_panel_store";
+import { SidePanelStore } from "../side_panel/side_panel_plugin";
 
 export class SidePanels extends OSComponent {
   static template = "o-spreadsheet-SidePanels";

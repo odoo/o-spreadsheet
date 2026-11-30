@@ -11,7 +11,7 @@ import { SelectionInput } from "../../../selection_input/selection_input";
 import { ValidationMessages } from "../../../validation_messages/validation_messages";
 import { BadgeSelection } from "../../components/badge_selection/badge_selection";
 import { Section } from "../../components/section/section";
-import { SidePanelStore } from "../../side_panel/side_panel_store";
+import { SidePanelStore } from "../../side_panel/side_panel_plugin";
 import { CellIsRuleEditor } from "./cell_is_rule_editor";
 import { ConditionalFormattingEditorPlugin } from "./cf_editor_owl_plugin";
 import { ColorScaleRuleEditor } from "./color_scale_rule_editor";
