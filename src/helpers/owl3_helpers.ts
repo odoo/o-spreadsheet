@@ -22,11 +22,10 @@ export function providePluginsIfNotPresent(
   config: Object = {}
 ) {
   for (const pluginConstructor of pluginConstructors) {
-    try {
-      usePlugin(pluginConstructor);
-    } catch (e) {
-      providePlugins([pluginConstructor], config);
+    if (useScope().pluginManager?.getPluginById(pluginConstructor.id)) {
+      continue;
     }
+    providePlugins([pluginConstructor], config);
   }
 }
 
