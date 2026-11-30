@@ -6,7 +6,9 @@ import { positions } from "../../../helpers/zones";
 import { CellValue, CellValueType, EvaluatedCell, FormulaCell } from "../../../types/cells";
 import {
   Command,
+  CommandResult,
   CoreViewCommand,
+  EvaluateCellsCommand,
   invalidateDependenciesCommands,
   invalidateEvaluationCommands,
 } from "../../../types/commands";
@@ -175,6 +177,13 @@ export class EvaluationPlugin extends CoreViewPlugin {
   // ---------------------------------------------------------------------------
   // Command Handling
   // ---------------------------------------------------------------------------
+
+  allowDispatch(cmd: Command) {
+    if (cmd.type === "EVALUATE_CELLS") {
+      return this.checkEvaluateCells(cmd);
+    }
+    return CommandResult.Success;
+  }
 
   beforeHandle(cmd: Command) {
     this.forceEvaluation = false;
@@ -446,5 +455,11 @@ export class EvaluationPlugin extends CoreViewPlugin {
       return spreadingFormulaCell;
     }
     return undefined;
+  }
+
+  private checkEvaluateCells(cmd: EvaluateCellsCommand) {
+    return cmd.cellIds && cmd.cellIds.length === 0
+      ? CommandResult.NoChanges
+      : CommandResult.Success;
   }
 }
