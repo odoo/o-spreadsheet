@@ -7,6 +7,8 @@ import {
   CellValue,
   CellValueType,
   Command,
+  CommandResult,
+  EvaluateCellsCommand,
   EvaluatedCell,
   ExcelWorkbookData,
   Format,
@@ -174,6 +176,13 @@ export class EvaluationPlugin extends CoreViewPlugin {
   // ---------------------------------------------------------------------------
   // Command Handling
   // ---------------------------------------------------------------------------
+
+  allowDispatch(cmd: Command) {
+    if (cmd.type === "EVALUATE_CELLS") {
+      return this.checkEvaluateCells(cmd);
+    }
+    return CommandResult.Success;
+  }
 
   beforeHandle(cmd: Command) {
     if (
@@ -436,5 +445,11 @@ export class EvaluationPlugin extends CoreViewPlugin {
       return spreadingFormulaCell;
     }
     return undefined;
+  }
+
+  private checkEvaluateCells(cmd: EvaluateCellsCommand) {
+    return cmd.cellIds && cmd.cellIds.length === 0
+      ? CommandResult.NoChanges
+      : CommandResult.Success;
   }
 }
