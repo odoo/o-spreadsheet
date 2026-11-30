@@ -1,4 +1,4 @@
-import { providePlugins, Signal, usePlugin } from "@odoo/owl";
+import { PluginConstructor, providePlugins, Signal, usePlugin } from "@odoo/owl";
 import { providePluginsIfNotPresent, useMaybePlugin } from "../../helpers/owl3_helpers";
 import { Model } from "../../model";
 import { CellHoverOverlayPlugin } from "../../owl_plugins/cell_hover_overlay_owl_plugin";
@@ -24,6 +24,7 @@ import { TableResizePlugin } from "../../owl_plugins/table_resize_plugin";
 import { TrimWhitespacePlugin } from "../../owl_plugins/trim_whitespace_owl_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
+import { Registry } from "../../registries/registry";
 import { useStore, useStoreProvider } from "../../store_engine/store_hooks";
 import { globalStores } from "../../store_engine/store_registries";
 import { ModelStore } from "../../stores/model_store";
@@ -41,6 +42,10 @@ interface SpreadsheetProvidersConfig {
   model: Model;
   spreadsheetRef: Signal<HTMLElement | null>;
 }
+
+// FIXME owl3: we should move useSpreadsheetProviders to a component above Spreadsheet, and let integrators to
+// decide weither they instantiate Spreadsheet or this new component.
+export const additionalSpreadsheetProviders = new Registry<PluginConstructor>();
 
 /**
  * Provide every plugin and store container shared by all the components of a spreadsheet.
@@ -74,6 +79,7 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
       ZoomableChartPlugin,
       ViewportsPlugin,
       TopBarToolPlugin,
+      ...additionalSpreadsheetProviders.getAll(),
     ],
     {
       popoverContainerRectSignal: spreadsheetRectPlugin.rect,
