@@ -1,9 +1,10 @@
 import { Model, Spreadsheet } from "../../src";
-import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
 import { DEFAULT_CELL_HEIGHT, DEFAULT_CELL_WIDTH } from "../../src/constants";
 import { toZone } from "../../src/helpers/zones";
 import { SearchOptions } from "../../src/types/find_and_replace";
+import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import {
   createSheet,
   hideColumns,
@@ -92,10 +93,11 @@ describe("find and replace sidePanel component", () => {
   let fixture: HTMLElement;
   let parent: Spreadsheet;
   let model: Model;
+  let getPlugin: OwlPluginGetter;
 
   beforeEach(async () => {
     useJestFakeTimers();
-    ({ parent, model, fixture } = await mountSpreadsheet());
+    ({ parent, model, fixture, getPlugin } = await mountSpreadsheet());
     parent.env.getStore(SidePanelStore).open("FindAndReplace");
     await nextTick();
   });
@@ -489,10 +491,10 @@ describe("find and replace sidePanel component", () => {
     await inputSearchValue("hello");
     await nextTick();
     expect(model.getters.getSelectedZones()).toMatchObject([toZone("B1")]);
-    const composerStore = parent.env.getStore(CellComposerStore);
+    const composerPlugin = getPlugin(CellComposerPlugin);
     selectCell(model, "C11");
-    composerStore.startEdition("hello");
-    composerStore.stopEdition("down");
+    composerPlugin.startEdition("hello");
+    composerPlugin.stopEdition("down");
     expect(model.getters.getSelectedZones()).toMatchObject([toZone("C12")]);
   });
 

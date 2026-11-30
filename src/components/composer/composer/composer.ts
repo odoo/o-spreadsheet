@@ -1,14 +1,22 @@
-import { onMounted, onWillUnmount, proxy, signal, usePlugin, useProps } from "@odoo/owl";
+import {
+  onMounted,
+  onWillUnmount,
+  proxy,
+  signal,
+  useOnChange,
+  usePlugin,
+  useProps,
+} from "@odoo/owl";
 import { NEWLINE, SCROLLBAR_WIDTH } from "../../../constants";
 import { setColorAlpha } from "../../../helpers/color";
 import { debounce, deepEquals, isFormula } from "../../../helpers/misc";
-import { useLayoutEffect } from "../../../owl3_compatibility_layer";
 import { OSComponent } from "../../os_component";
 
 import { DEFAULT_TOKEN_COLOR } from "../../../constants";
 import { EnrichedToken } from "../../../formulas/composer_tokenizer";
 import { argTargeting } from "../../../functions/arguments";
 import { functionRegistry } from "../../../functions/function_registry";
+import { useEffectAfterPatch } from "../../../helpers/owl3_helpers";
 import { DOMFocusableElementPlugin } from "../../../owl_plugins/dom_focusable_element_plugin";
 import { SpreadsheetRectPlugin } from "../../../owl_plugins/spreadsheet_rect_plugin";
 import { AutoCompleteProposal } from "../../../registries/auto_completes/auto_complete_registry";
@@ -23,7 +31,7 @@ import { TextValueProvider } from "../autocomplete_dropdown/autocomplete_dropdow
 import { ContentEditableHelper } from "../content_editable_helper";
 import { FunctionDescriptionProvider } from "../formula_assistant/formula_assistant";
 import { SpeechBubble } from "../speech_bubble/speech_bubble";
-import { AbstractComposerStore, ComposerSelection } from "./abstract_composer_store";
+import { AbstractComposerPlugin, ComposerSelection } from "./abstract_composer_store";
 
 const functions = functionRegistry.content;
 
@@ -69,7 +77,6 @@ export class Composer extends OSComponent {
     onComposerContentFocused: types.function<(selection: ComposerSelection) => void>(),
     isDefaultFocus: types.boolean().optional(false),
     onInputContextMenu: types.function<(event: MouseEvent) => void>().optional(),
-    composerStore: types.Store<AbstractComposerStore>(),
     placeholder: types.string().optional(),
     inputMode: types.string().optional("text"),
     showAssistant: types.boolean().optional(true),
@@ -102,18 +109,19 @@ export class Composer extends OSComponent {
   private compositionActive: boolean = false;
   private spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
   private lastHoveredTokenIndex: number | undefined = undefined;
+  composerPlugin = usePlugin(AbstractComposerPlugin);
 
   private debouncedHover = debounce(
     (tokenIndex: number | undefined, composerContent: string, hoveredRect?: Rect) => {
       const selection = this.contentHelper.getCurrentSelection();
       // If the composer content changed since the hover event was triggered, the tokenIndex might not be valid
-      const currentContent = this.props.composerStore.currentContent;
+      const currentContent = this.composerPlugin.currentContent;
       if (selection.start !== selection.end || currentContent !== composerContent) {
         return;
       }
-      const currentHoveredContext = this.props.composerStore.hoveredTokens;
-      this.props.composerStore.hoverToken(tokenIndex);
-      if (!deepEquals(currentHoveredContext, this.props.composerStore.hoveredTokens)) {
+      const currentHoveredContext = this.composerPlugin.hoveredTokens();
+      this.composerPlugin.hoverToken(tokenIndex);
+      if (!deepEquals(currentHoveredContext, this.composerPlugin.hoveredTokens())) {
         this.composerState.hoveredRect = hoveredRect;
       }
     },
@@ -127,7 +135,7 @@ export class Composer extends OSComponent {
 
     const minWidth = Math.min(this.props.rect?.width || Infinity, ASSISTANT_WIDTH);
     assistantStyle["min-width"] = `${minWidth}px`;
-    const proposals = this.props.composerStore.autoCompleteProposals;
+    const proposals = this.composerPlugin.autoCompleteProposals;
     const proposalsHaveDescription = proposals?.some((proposal) => proposal.description);
     if (this.functionDescriptionState.showDescription || proposalsHaveDescription) {
       assistantStyle.width = `${ASSISTANT_WIDTH}px`;
@@ -214,33 +222,40 @@ export class Composer extends OSComponent {
     onWillUnmount(() => {
       this.debouncedHover.stopDebounce();
     });
-    useLayoutEffect(() => {
+    useEffectAfterPatch(() => {
+      const el = this.composerRef();
+      if (!el) {
+        return;
+      }
       this.processContent();
       if (
         document.activeElement === this.contentHelper.el &&
-        this.props.composerStore.editionMode === "inactive" &&
+        this.composerPlugin.editionMode() === "inactive" &&
         !this.props.isDefaultFocus
       ) {
         this.domFocusableElementPlugin.focus();
       }
     });
 
-    useLayoutEffect(
+    useOnChange(
+      () => [this.composerPlugin.editionMode() !== "inactive", this.composerRef()],
       () => {
+        const el = this.composerRef();
+        if (!el) {
+          return;
+        }
         this.processTokenAtCursor();
-      },
-      () => [this.props.composerStore.editionMode !== "inactive"]
+      }
     );
 
-    useLayoutEffect(
-      () => {
-        this.contentHelper.scrollSelectionIntoView();
-      },
-      () => [
-        this.props.composerStore.composerSelection.start,
-        this.props.composerStore.composerSelection.end,
-      ]
-    );
+    useEffectAfterPatch(() => {
+      const el = this.composerRef();
+      if (!el) {
+        return;
+      }
+      this.composerPlugin.composerSelection; // register to the composer selection signals
+      this.contentHelper.scrollSelectionIntoView();
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -248,31 +263,30 @@ export class Composer extends OSComponent {
   // ---------------------------------------------------------------------------
 
   private processArrowKeys(ev: KeyboardEvent) {
-    const tokenAtCursor = this.props.composerStore.tokenAtCursor;
+    const tokenAtCursor = this.composerPlugin.tokenAtCursor;
     if (
-      (this.props.composerStore.isSelectingRange ||
-        this.props.composerStore.editionMode === "inactive") &&
+      (this.composerPlugin.isSelectingRange || this.composerPlugin.editionMode() === "inactive") &&
       !(
         ["ArrowUp", "ArrowDown"].includes(ev.key) &&
-        this.props.composerStore.isAutoCompleteDisplayed &&
+        this.composerPlugin.isAutoCompleteDisplayed &&
         tokenAtCursor?.type !== "REFERENCE"
       )
     ) {
       this.functionDescriptionState.showDescription = false;
-      this.props.composerStore.hideHelp();
+      this.composerPlugin.hideHelp();
       // Prevent the default content editable behavior which moves the cursor
       ev.preventDefault();
       ev.stopPropagation();
       updateSelectionWithArrowKeys(ev, this.model().selection);
       return;
     }
-    const content = this.props.composerStore.currentContent;
+    const content = this.composerPlugin.currentContent;
     if (
       this.props.focus === "cellFocus" &&
-      !this.props.composerStore.isAutoCompleteDisplayed &&
+      !this.composerPlugin.isAutoCompleteDisplayed &&
       !isFormula(content)
     ) {
-      this.props.composerStore.stopEdition();
+      this.composerPlugin.stopEdition();
       return;
     }
     // All arrow keys are processed: up and down should move autocomplete, left
@@ -283,27 +297,22 @@ export class Composer extends OSComponent {
 
   private handleArrowKeysForAutocomplete(ev: KeyboardEvent) {
     // only for arrow up and down
-    if (
-      ["ArrowUp", "ArrowDown"].includes(ev.key) &&
-      this.props.composerStore.isAutoCompleteDisplayed
-    ) {
+    if (["ArrowUp", "ArrowDown"].includes(ev.key) && this.composerPlugin.isAutoCompleteDisplayed) {
       ev.preventDefault();
-      this.props.composerStore.moveAutoCompleteSelection(
-        ev.key === "ArrowDown" ? "next" : "previous"
-      );
+      this.composerPlugin.moveAutoCompleteSelection(ev.key === "ArrowDown" ? "next" : "previous");
     }
   }
 
   private processTabKey(ev: KeyboardEvent, direction: Direction) {
     ev.preventDefault();
     ev.stopPropagation();
-    this.props.composerStore.autoCompleteOrStop(direction, this.assistant.forcedClosed);
+    this.composerPlugin.autoCompleteOrStop(direction, this.assistant.forcedClosed);
   }
 
   private processEnterKey(ev: KeyboardEvent, direction: Direction) {
     ev.preventDefault();
     ev.stopPropagation();
-    this.props.composerStore.autoCompleteOrStop(direction, this.assistant.forcedClosed);
+    this.composerPlugin.autoCompleteOrStop(direction, this.assistant.forcedClosed);
   }
 
   private processNewLineEvent(ev: KeyboardEvent) {
@@ -314,32 +323,29 @@ export class Composer extends OSComponent {
     const start = Math.min(selection.start, selection.end);
     const end = Math.max(selection.start, selection.end);
 
-    this.props.composerStore.stopComposerRangeSelection();
-    this.props.composerStore.setCurrentContent(
-      content.slice(0, start) + NEWLINE + content.slice(end),
-      {
-        start: start + 1,
-        end: start + 1,
-      }
-    );
+    this.composerPlugin.stopComposerRangeSelection();
+    this.composerPlugin.setCurrentContent(content.slice(0, start) + NEWLINE + content.slice(end), {
+      start: start + 1,
+      end: start + 1,
+    });
     this.processContent();
   }
 
   private processEscapeKey(ev) {
-    this.props.composerStore.cancelEdition();
+    this.composerPlugin.cancelEdition();
     ev.stopPropagation();
     ev.preventDefault();
   }
 
   private processF4Key(ev: KeyboardEvent) {
     ev.stopPropagation();
-    this.props.composerStore.cycleReferences();
+    this.composerPlugin.cycleReferences();
     this.processContent();
   }
 
   private toggleEditionMode(ev: KeyboardEvent) {
     ev.stopPropagation();
-    this.props.composerStore.toggleEditionMode();
+    this.composerPlugin.toggleEditionMode();
     this.processContent();
   }
 
@@ -348,7 +354,7 @@ export class Composer extends OSComponent {
     ev.preventDefault();
     const locale = this.model().getters.getLocale();
     const selection = this.contentHelper.getCurrentSelection();
-    const currentContent = this.props.composerStore.currentContent;
+    const currentContent = this.composerPlugin.currentContent;
     const content =
       currentContent.slice(0, selection.start) +
       locale.decimalSeparator +
@@ -356,7 +362,7 @@ export class Composer extends OSComponent {
 
     // Update composer even by hand rather than dispatching an InputEvent because untrusted inputs
     // events aren't handled natively by contentEditable
-    this.props.composerStore.setCurrentContent(content, {
+    this.composerPlugin.setCurrentContent(content, {
       start: selection.start + 1,
       end: selection.start + 1,
     });
@@ -374,7 +380,7 @@ export class Composer extends OSComponent {
   }
 
   onKeydown(ev: KeyboardEvent) {
-    if (this.props.composerStore.editionMode === "inactive") {
+    if (this.composerPlugin.editionMode() === "inactive") {
       return;
     }
     if (ev.key.startsWith("Arrow")) {
@@ -392,7 +398,7 @@ export class Composer extends OSComponent {
   }
 
   onPaste(ev: ClipboardEvent) {
-    if (this.props.composerStore.editionMode !== "inactive") {
+    if (this.composerPlugin.editionMode() !== "inactive") {
       // let the browser clipboard work
       ev.stopPropagation();
     } else {
@@ -412,7 +418,7 @@ export class Composer extends OSComponent {
     }
     ev.stopPropagation();
     let content: string;
-    if (this.props.composerStore.editionMode === "inactive") {
+    if (this.composerPlugin.editionMode() === "inactive") {
       content = ev.data || "";
     } else {
       content = this.contentHelper.getText();
@@ -422,29 +428,29 @@ export class Composer extends OSComponent {
     }
 
     const selection = this.contentHelper.getCurrentSelection();
-    this.props.composerStore.stopComposerRangeSelection();
-    this.props.composerStore.setCurrentContent(content, selection);
+    this.composerPlugin.stopComposerRangeSelection();
+    this.composerPlugin.setCurrentContent(content, selection);
     this.processTokenAtCursor();
   }
 
   onKeyup(ev: KeyboardEvent) {
     if (this.contentHelper.el === document.activeElement) {
       if (
-        this.props.composerStore.isAutoCompleteDisplayed &&
+        this.composerPlugin.isAutoCompleteDisplayed &&
         ["ArrowUp", "ArrowDown"].includes(ev.key)
       ) {
         return;
       }
 
-      if (this.props.composerStore.isSelectingRange && ev.key?.startsWith("Arrow")) {
+      if (this.composerPlugin.isSelectingRange && ev.key?.startsWith("Arrow")) {
         return;
       }
 
-      const { start: oldStart, end: oldEnd } = this.props.composerStore.composerSelection;
+      const { start: oldStart, end: oldEnd } = this.composerPlugin.composerSelection;
       const { start, end } = this.contentHelper.getCurrentSelection();
 
       if (start !== oldStart || end !== oldEnd) {
-        this.props.composerStore.changeComposerCursorSelection(start, end);
+        this.composerPlugin.changeComposerCursorSelection(start, end);
       }
 
       this.processTokenAtCursor();
@@ -452,12 +458,12 @@ export class Composer extends OSComponent {
   }
 
   onBlur(ev: FocusEvent) {
-    if (this.props.composerStore.editionMode === "inactive") {
+    if (this.composerPlugin.editionMode() === "inactive") {
       return;
     }
     const target = ev.relatedTarget;
     if (!target || !(target instanceof HTMLElement)) {
-      this.props.composerStore.stopEdition();
+      this.composerPlugin.stopEdition();
       return;
     }
 
@@ -472,7 +478,7 @@ export class Composer extends OSComponent {
     if (target.classList.contains("o-composer")) {
       return;
     }
-    this.props.composerStore.stopEdition();
+    this.composerPlugin.stopEdition();
   }
 
   /**
@@ -502,7 +508,7 @@ export class Composer extends OSComponent {
     }
     const selection = this.contentHelper.getCurrentSelection();
     if (selection.start !== selection.end) {
-      this.props.composerStore.hoverToken(undefined);
+      this.composerPlugin.hoverToken(undefined);
     }
   }
 
@@ -511,10 +517,10 @@ export class Composer extends OSComponent {
       return;
     }
     const newSelection = this.contentHelper.getCurrentSelection();
-    const isCurrentlyInactive = this.props.composerStore.editionMode === "inactive";
+    const isCurrentlyInactive = this.composerPlugin.editionMode() === "inactive";
     this.props.onComposerContentFocused(newSelection);
     if (!isCurrentlyInactive) {
-      this.props.composerStore.changeComposerCursorSelection(newSelection.start, newSelection.end);
+      this.composerPlugin.changeComposerCursorSelection(newSelection.start, newSelection.end);
     }
     this.processTokenAtCursor();
   }
@@ -523,11 +529,11 @@ export class Composer extends OSComponent {
     if (this.model().getters.isReadonly()) {
       return;
     }
-    const composerContent = this.props.composerStore.currentContent;
+    const composerContent = this.composerPlugin.currentContent;
     const isValidFormula = isFormula(composerContent);
 
     if (isValidFormula) {
-      const tokens = this.props.composerStore.currentTokens;
+      const tokens = this.composerPlugin.currentTokens();
       const currentSelection = this.contentHelper.getCurrentSelection();
       if (currentSelection.start === currentSelection.end) {
         return;
@@ -547,26 +553,26 @@ export class Composer extends OSComponent {
         return;
       }
       if (token.type === "REFERENCE") {
-        this.props.composerStore.changeComposerCursorSelection(token.start, token.end);
+        this.composerPlugin.changeComposerCursorSelection(token.start, token.end);
       }
     }
   }
 
   onContextMenu(ev: MouseEvent) {
-    if (this.props.composerStore.editionMode === "inactive") {
+    if (this.composerPlugin.editionMode() === "inactive") {
       this.props.onInputContextMenu?.(ev);
     }
   }
 
   closeAssistant() {
-    if (!this.props.composerStore.canBeToggled) {
+    if (!this.composerPlugin.canBeToggled) {
       return;
     }
     this.assistant.forcedClosed = true;
   }
 
   openAssistant() {
-    if (!this.props.composerStore.canBeToggled) {
+    if (!this.composerPlugin.canBeToggled) {
       return;
     }
     this.assistant.forcedClosed = false;
@@ -598,7 +604,7 @@ export class Composer extends OSComponent {
     if (content.length !== 0 && content.length[0] !== 0) {
       if (this.props.focus !== "inactive") {
         // Put the cursor back where it was before the rendering
-        const { start, end } = this.props.composerStore.composerSelection;
+        const { start, end } = this.composerPlugin.composerSelection;
         this.contentHelper.selectRange(start, end);
       }
     }
@@ -610,7 +616,7 @@ export class Composer extends OSComponent {
    * Get the HTML content corresponding to the current composer token, divided by lines.
    */
   private getContentLines(): HtmlContent[][] {
-    const value = this.props.composerStore.currentContent;
+    const value = this.composerPlugin.currentContent;
     const isValidFormula = isFormula(value);
 
     if (value === "") {
@@ -622,33 +628,37 @@ export class Composer extends OSComponent {
   }
 
   private getHtmlContentFromTokens(): HtmlContent[] {
-    const tokens = this.props.composerStore.currentTokens;
+    const tokens = this.composerPlugin.currentTokens();
+    const hoveredTokens = new Set(this.composerPlugin.hoveredTokens());
+    const blurredTokens = this.composerPlugin.blurredTokens();
+    const linkedParenthesisTokens = this.composerPlugin.linkedParenthesisTokens();
+    const tokenColors = this.composerPlugin.tokenColors();
     const result: HtmlContent[] = [];
-    const { end, start } = this.props.composerStore.composerSelection;
+    const { end, start } = this.composerPlugin.composerSelection;
     for (let index = 0; index < tokens.length; index++) {
       const token = tokens[index];
-      let color = token.color || DEFAULT_TOKEN_COLOR;
-      if (token.isBlurred) {
+      let color = tokenColors.get(token) || DEFAULT_TOKEN_COLOR;
+      if (blurredTokens.has(token)) {
         color = setColorAlpha(color, 0.5);
       }
       const classes: string[] = [];
       if (
         token.type === "REFERENCE" &&
-        this.props.composerStore.tokenAtCursor === token &&
-        this.props.composerStore.editionMode === "selecting"
+        this.composerPlugin.tokenAtCursor === token &&
+        this.composerPlugin.editionMode() === "selecting"
       ) {
         classes.push("text-decoration-underline");
       }
 
-      if (end === start && token.isParenthesisLinkedToCursor) {
+      if (end === start && linkedParenthesisTokens.has(token)) {
         classes.push(highlightParenthesisClass);
       }
 
-      if (token.isInHoverContext) {
+      if (hoveredTokens.has(token)) {
         classes.push(highlightClass);
       }
 
-      if (this.props.composerStore.showSelectionIndicator && end === start && end === token.end) {
+      if (this.composerPlugin.showSelectionIndicator && end === start && end === token.end) {
         classes.push(selectionIndicatorClass);
       }
 
@@ -669,7 +679,7 @@ export class Composer extends OSComponent {
     // if the user keeps moving its mouse over the same token.
     if (this.lastHoveredTokenIndex !== tokenIndex) {
       this.lastHoveredTokenIndex = tokenIndex;
-      const composerContent = this.props.composerStore.currentContent;
+      const composerContent = this.composerPlugin.currentContent;
       this.debouncedHover(tokenIndex, composerContent, hoveredRect);
     }
   }
@@ -723,11 +733,11 @@ export class Composer extends OSComponent {
    * the autocomplete engine otherwise we initialize the formula assistant.
    */
   private processTokenAtCursor(): void {
-    const composerStore = this.props.composerStore;
+    const composerPlugin = this.composerPlugin;
     this.functionDescriptionState.showDescription = false;
-    const token = this.props.composerStore.tokenAtCursor;
+    const token = this.composerPlugin.tokenAtCursor;
 
-    if (isFormula(composerStore.currentContent) && token && token.type !== "SYMBOL") {
+    if (isFormula(composerPlugin.currentContent) && token && token.type !== "SYMBOL") {
       const tokenContext = token.functionContext;
       const parentFunction = tokenContext?.parent.toUpperCase();
       if (
@@ -742,9 +752,9 @@ export class Composer extends OSComponent {
         const nbrArgSupplied = tokenContext.args.length;
 
         this.functionDescriptionState.functionDescription = description;
-        const isParenthesisClosed = this.props.composerStore.currentTokens.some(
-          (t) => t.type === "RIGHT_PAREN" && t.parenthesesCode === token.parenthesesCode
-        );
+        const isParenthesisClosed = this.composerPlugin
+          .currentTokens()
+          .some((t) => t.type === "RIGHT_PAREN" && t.parenthesesCode === token.parenthesesCode);
 
         this.functionDescriptionState.argsToFocus = this.getArgsToFocus(
           isParenthesisClosed,
@@ -836,10 +846,10 @@ export class Composer extends OSComponent {
   }
 
   autoComplete(proposal: AutoCompleteProposal) {
-    if (!proposal?.text || (this.assistant.forcedClosed && this.props.composerStore.canBeToggled)) {
+    if (!proposal?.text || (this.assistant.forcedClosed && this.composerPlugin.canBeToggled)) {
       return;
     }
-    this.props.composerStore.insertAutoCompleteValue(proposal);
+    this.composerPlugin.insertAutoCompleteValue(proposal);
     this.processTokenAtCursor();
   }
 
@@ -847,7 +857,7 @@ export class Composer extends OSComponent {
     return !!(
       this.props.focus !== "inactive" &&
       this.composerState.hoveredRect &&
-      this.props.composerStore.hoveredContentEvaluation
+      this.composerPlugin.hoveredContentEvaluation()
     );
   }
 }

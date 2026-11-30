@@ -538,7 +538,7 @@ describe("figure plugin", () => {
 
   test("Selecting a figure cancels the edition of a cell", () => {
     const model = new Model();
-    const composerStore = makeTestComposerStore(model);
+    const composerPlugin = makeTestComposerStore(model);
     createFigure(model, {
       sheetId: model.getters.getActiveSheetId(),
       id: "someuuid",
@@ -548,17 +548,17 @@ describe("figure plugin", () => {
       width: 10,
       height: 10,
     });
-    composerStore.startEdition();
-    composerStore.setCurrentContent("hello");
-    expect(composerStore.editionMode).toBe("editing");
+    composerPlugin.startEdition();
+    composerPlugin.setCurrentContent("hello");
+    expect(composerPlugin.editionMode()).toBe("editing");
     selectFigure(model, "someuuid");
-    expect(composerStore.editionMode).toBe("inactive");
+    expect(composerPlugin.editionMode()).toBe("inactive");
     expect(model.getters.getActiveCell().value).toBe(null);
   });
 
   test("Selecting a figure cancels the edition of a cell in selecting mode", () => {
     const model = new Model();
-    const composerStore = makeTestComposerStore(model);
+    const composerPlugin = makeTestComposerStore(model);
     setCellContent(model, "A1", "=A1+");
     createFigure(model, {
       sheetId: model.getters.getActiveSheetId(),
@@ -570,10 +570,10 @@ describe("figure plugin", () => {
       width: 10,
       height: 10,
     });
-    composerStore.startEdition();
-    expect(composerStore.editionMode).toBe("selecting");
+    composerPlugin.startEdition();
+    expect(composerPlugin.editionMode()).toBe("selecting");
     selectFigure(model, "someuuid");
-    expect(composerStore.editionMode).toBe("inactive");
+    expect(composerPlugin.editionMode()).toBe("inactive");
   });
 
   test("cannot duplicate figure ids", () => {

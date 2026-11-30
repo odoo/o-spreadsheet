@@ -4,7 +4,7 @@ import { ComposerSelection } from "./composer/abstract_composer_store";
 
 export interface ComposerInterface {
   id: string; // for testing purposes only
-  editionMode: EditionMode;
+  editionMode: () => EditionMode;
   startEdition(content?: string, selection?: ComposerSelection): void;
   stopEdition(): void;
   setCurrentContent(content: string, selection?: ComposerSelection): void;
@@ -18,9 +18,7 @@ interface Args {
 
 const VOID_COMPOSER: ComposerInterface = {
   id: "void-composer",
-  get editionMode(): EditionMode {
-    return "inactive";
-  },
+  editionMode: () => "inactive",
   startEdition: () => {
     throw new Error("No composer is registered");
   },
@@ -40,7 +38,7 @@ export class ComposerFocusStore extends SpreadsheetStore {
   private _focusMode: ComposerFocusType = "inactive";
 
   get focusMode(): ComposerFocusType {
-    return this.activeComposer.editionMode === "inactive" ? "inactive" : this._focusMode;
+    return this.activeComposer.editionMode() === "inactive" ? "inactive" : this._focusMode;
   }
 
   focusComposer(listener: ComposerInterface, args: Args) {
@@ -79,7 +77,7 @@ export class ComposerFocusStore extends SpreadsheetStore {
     content?: string | undefined;
     selection?: ComposerSelection;
   }) {
-    if (this.activeComposer.editionMode === "inactive") {
+    if (this.activeComposer.editionMode() === "inactive") {
       this.activeComposer.startEdition(content, selection);
     } else if (content) {
       this.activeComposer.setCurrentContent(content, selection);

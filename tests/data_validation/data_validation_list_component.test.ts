@@ -1,5 +1,5 @@
 import { IsValueInListCriterion, Model, UID } from "../../src";
-import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
 import { SidePanels } from "../../src/components/side_panel/side_panels/side_panels";
 import {
@@ -11,7 +11,7 @@ import {
 import { computeTextFontSizeInPixels } from "../../src/helpers/text_helper";
 import { toZone } from "../../src/helpers/zones";
 
-import { SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
+import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import {
   addDataValidation,
   createTableWithFilter,
@@ -50,6 +50,7 @@ let model: Model;
 let fixture: HTMLElement;
 let sheetId: UID;
 let env: SpreadsheetActionEnv;
+let getPlugin: OwlPluginGetter;
 
 beforeEach(async () => {
   model = new Model();
@@ -58,7 +59,7 @@ beforeEach(async () => {
 
 test("Dropdown list is filled with cells values when created", async () => {
   const model = createModelFromGrid({ A1: "testing", A2: "2.4", B4: "3", B5: "3" });
-  ({ fixture } = await mountSpreadsheet({ model }));
+  ({ fixture, getPlugin } = await mountSpreadsheet({ model }));
   setSelection(model, ["A1", "A1:A2", "B4:B5"]);
   await simulateClick(".o-topbar-menu[data-id=insert]");
   await simulateClick(".o-menu-item[data-name='insert_dropdown']");
@@ -380,7 +381,7 @@ describe("autocomplete in composer", () => {
     });
 
     test("Autocomplete appears with data validation values", async () => {
-      ({ fixture, parent } = await mountComposerWrapper(model));
+      ({ fixture, parent, getPlugin } = await mountComposerWrapper(model));
       await typeInComposer("");
       const values = fixture.querySelectorAll<HTMLElement>(".o-autocomplete-value");
       expect(values).toHaveLength(3);
@@ -390,7 +391,7 @@ describe("autocomplete in composer", () => {
     });
 
     test("Data validation autocomplete is not shown when editing formula", async () => {
-      ({ fixture, parent } = await mountComposerWrapper(model));
+      ({ fixture, parent, getPlugin } = await mountComposerWrapper(model));
       await typeInComposer("=S");
       const values = fixture.querySelectorAll<HTMLElement>(".o-autocomplete-value");
       expect(values.length).toBeGreaterThan(3);
@@ -398,14 +399,14 @@ describe("autocomplete in composer", () => {
     });
 
     test("Data validation autocomplete is not shown with only =", async () => {
-      ({ fixture, parent } = await mountComposerWrapper(model));
+      ({ fixture, parent, getPlugin } = await mountComposerWrapper(model));
       await typeInComposer("=");
       const values = fixture.querySelectorAll<HTMLElement>(".o-autocomplete-value");
       expect(values.length).toBe(0);
     });
 
     test("Values displayed are filtered based on composer content", async () => {
-      ({ fixture, parent } = await mountComposerWrapper(model));
+      ({ fixture, parent, getPlugin } = await mountComposerWrapper(model));
       await typeInComposer("k");
       const values = fixture.querySelectorAll<HTMLElement>(".o-autocomplete-value");
       expect(values).toHaveLength(2);
@@ -415,21 +416,21 @@ describe("autocomplete in composer", () => {
 
     test("Values displayed are not filtered when the user opens the composer with a valid value", async () => {
       setCellContent(model, "A1", "hello");
-      ({ fixture, parent } = await mountComposerWrapper(model));
-      const composerStore = parent.env.getStore(CellComposerStore);
+      ({ fixture, parent, getPlugin } = await mountComposerWrapper(model));
+      const composerPlugin = getPlugin(CellComposerPlugin);
       await typeInComposer("");
-      expect(composerStore.currentContent).toBe("hello");
+      expect(composerPlugin.currentContent).toBe("hello");
       expect(fixture.querySelectorAll<HTMLElement>(".o-autocomplete-value")).toHaveLength(3);
     });
 
     test("Values displayed are filtered when the input has no match in valid values", async () => {
-      ({ fixture, parent } = await mountComposerWrapper(model));
+      ({ fixture, parent, getPlugin } = await mountComposerWrapper(model));
       await typeInComposer("this is not a valid value");
       expect(fixture.querySelectorAll<HTMLElement>(".o-autocomplete-value")).toHaveLength(0);
     });
 
     test("Can select values with arrows", async () => {
-      ({ fixture, parent } = await mountComposerWrapper(model, { focus: "cellFocus" }));
+      ({ fixture, parent, getPlugin } = await mountComposerWrapper(model, { focus: "cellFocus" }));
       await typeInComposer("hel");
       expect(fixture.querySelector(".o-autocomplete-value-focus")).toBeNull();
 
@@ -438,14 +439,14 @@ describe("autocomplete in composer", () => {
     });
 
     test("Enter overwrite composer content with selected value and stops edition", async () => {
-      ({ fixture, parent } = await mountComposerWrapper(model));
-      const composerStore = parent.env.getStore(CellComposerStore);
+      ({ fixture, parent, getPlugin } = await mountComposerWrapper(model));
+      const composerPlugin = getPlugin(CellComposerPlugin);
       await typeInComposer("hel");
       await keyDown({ key: "ArrowDown" });
       await keyDown({ key: "Enter" });
       expect(fixture.querySelector(".o-autocomplete-value")).toBeNull();
       expect(getCellContent(model, "A1")).toBe("hello");
-      expect(composerStore.editionMode).toBe("inactive");
+      expect(composerPlugin.editionMode()).toBe("inactive");
     });
   });
 
@@ -460,7 +461,7 @@ describe("autocomplete in composer", () => {
       displayStyle: "arrow",
     });
 
-    ({ fixture, parent } = await mountComposerWrapper(model));
+    ({ fixture, parent, getPlugin } = await mountComposerWrapper(model));
     await typeInComposer("");
     const values = fixture.querySelectorAll<HTMLElement>(".o-autocomplete-value");
     expect(values).toHaveLength(3);
@@ -479,7 +480,7 @@ describe("autocomplete in composer", () => {
       displayStyle: "arrow",
     });
 
-    ({ fixture, parent } = await mountComposerWrapper(model));
+    ({ fixture, parent, getPlugin } = await mountComposerWrapper(model));
     await typeInComposer("");
 
     const values = fixture.querySelectorAll<HTMLElement>(".o-autocomplete-value");
@@ -495,7 +496,7 @@ describe("autocomplete in composer", () => {
       displayStyle: "arrow",
     });
 
-    ({ fixture, parent } = await mountComposerWrapper(model));
+    ({ fixture, parent, getPlugin } = await mountComposerWrapper(model));
     await typeInComposer("");
 
     const values = fixture.querySelectorAll<HTMLElement>(".o-autocomplete-value");
@@ -514,7 +515,7 @@ describe("autocomplete in composer", () => {
       textColor: "#FFFF00",
       fillColor: "#000000",
     });
-    ({ fixture, parent } = await mountComposerWrapper(model));
+    ({ fixture, parent, getPlugin } = await mountComposerWrapper(model));
     await typeInComposer("");
     const values = fixture.querySelectorAll<HTMLElement>(".o-autocomplete-value span");
     expect(values).toHaveLength(1);
@@ -552,11 +553,11 @@ describe("Selection arrow icon in grid", () => {
 
   test("Clicking on the icon opens the composer with suggestions", async () => {
     setSelection(model, ["B2"]);
-    ({ fixture, env } = await mountSpreadsheet({ model }));
-    const composerStore = env.getStore(CellComposerStore);
+    ({ fixture, env, getPlugin } = await mountSpreadsheet({ model }));
+    const composerPlugin = getPlugin(CellComposerPlugin);
     await clickGridIcon(env, "A1");
-    expect(composerStore.editionMode).toBe("editing");
-    expect(composerStore.currentEditedCell).toEqual({ sheetId, col: 0, row: 0 });
+    expect(composerPlugin.editionMode()).toBe("editing");
+    expect(composerPlugin.currentEditedCell).toEqual({ sheetId, col: 0, row: 0 });
     const suggestions = fixture.querySelectorAll(".o-autocomplete-dropdown .o-autocomplete-value");
     expect(suggestions.length).toBe(3);
     expect(suggestions[0].textContent).toBe("ok");
@@ -565,21 +566,21 @@ describe("Selection arrow icon in grid", () => {
   });
 
   test("Clicking another cell hides autocomplete", async () => {
-    ({ fixture, env } = await mountSpreadsheet({ model }));
-    const composerStore = env.getStore(CellComposerStore);
-    const hideHelpSpy = jest.spyOn(composerStore, "hideHelp");
+    ({ fixture, env, getPlugin } = await mountSpreadsheet({ model }));
+    const composerPlugin = getPlugin(CellComposerPlugin);
+    const hideHelpSpy = jest.spyOn(composerPlugin, "hideHelp");
     await clickGridIcon(env, "A1");
-    expect(composerStore.editionMode).toBe("editing");
+    expect(composerPlugin.editionMode()).toBe("editing");
     expect(hideHelpSpy).not.toHaveBeenCalled();
 
     await gridMouseEvent(env, "pointerdown", "B2");
     await gridMouseEvent(env, "pointerup", "B2");
-    expect(composerStore.editionMode).toBe("inactive");
+    expect(composerPlugin.editionMode()).toBe("inactive");
   });
 
   test("Click-and-drag on grid icon does not hide autocomplete", async () => {
-    ({ fixture, env } = await mountSpreadsheet({ model }));
-    const composerStore = env.getStore(CellComposerStore);
+    ({ fixture, env, getPlugin } = await mountSpreadsheet({ model }));
+    const composerPlugin = getPlugin(CellComposerPlugin);
     const { x, y } = getGridIconEventPosition(env, "A1");
 
     triggerMouseEvent(".o-grid-overlay", "pointerdown", x, y);
@@ -599,8 +600,8 @@ describe("Selection arrow icon in grid", () => {
     );
     await nextTick();
 
-    expect(composerStore.editionMode).toBe("editing");
-    expect(composerStore.currentEditedCell).toEqual({ sheetId, col: 0, row: 0 });
+    expect(composerPlugin.editionMode()).toBe("editing");
+    expect(composerPlugin.currentEditedCell).toEqual({ sheetId, col: 0, row: 0 });
     expect(fixture.querySelectorAll(".o-autocomplete-value")).toHaveLength(3);
   });
 
@@ -664,7 +665,7 @@ describe("Selection arrow icon in grid", () => {
       fillColor: "#123456",
       textColor: "#654321",
     });
-    ({ fixture, env } = await mountSpreadsheet({ model }));
+    ({ fixture, env, getPlugin } = await mountSpreadsheet({ model }));
     await clickGridIcon(env, "A1");
     expect(getElComputedStyle(".o-grid-composer", "background")).toBeSameColorAs("#123456");
     expect(getElComputedStyle(".o-grid-composer", "color")).toBeSameColorAs("#654321");

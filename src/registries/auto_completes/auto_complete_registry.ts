@@ -1,3 +1,4 @@
+import { Signal } from "@odoo/owl";
 import { HtmlContent } from "../../components/composer/composer/composer";
 import { EnrichedToken } from "../../formulas/composer_tokenizer";
 import { Getters } from "../../types/getters";
@@ -37,7 +38,7 @@ interface ComposerStoreInterface {
   setCurrentContent(content: string): void;
   stopEdition(): void;
   currentContent: string;
-  currentTokens: EnrichedToken[];
+  currentTokens: Signal<EnrichedToken[]>;
 }
 
 /**

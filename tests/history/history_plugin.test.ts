@@ -226,15 +226,15 @@ describe("Model history", () => {
 
   test("undo steps are dropped at some point", () => {
     const model = new Model();
-    const composerStore = makeTestComposerStore(model);
+    const composerPlugin = makeTestComposerStore(model);
     expect(model.getters.canUndo()).toBe(false);
     for (let i = 0; i < MAX_HISTORY_STEPS; i++) {
-      composerStore.startEdition(String(i));
-      composerStore.stopEdition();
+      composerPlugin.startEdition(String(i));
+      composerPlugin.stopEdition();
       expect(getCellContent(model, "A1")).toBe(String(i));
     }
-    composerStore.startEdition("abc");
-    composerStore.stopEdition();
+    composerPlugin.startEdition("abc");
+    composerPlugin.stopEdition();
     expect(getCellContent(model, "A1")).toBe("abc");
     undo(model);
     expect(getCellContent(model, "A1")).toBe(String(MAX_HISTORY_STEPS - 1));

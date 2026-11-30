@@ -31,6 +31,7 @@ import { useStore, useStoreProvider } from "../../store_engine/store_hooks";
 import { globalStores } from "../../store_engine/store_registries";
 import { ModelStore } from "../../stores/model_store";
 import { AutoCompletePlugin } from "../composer/autocomplete_dropdown/autocomplete_dropdown_plugin";
+import { CellComposerPlugin } from "../composer/composer/cell_composer_store";
 import { ChartAnimationPlugin } from "../figures/chart/chartJs/chartjs_animation_owl_plugin";
 import { ZoomableChartPlugin } from "../figures/chart/chartJs/zoomable_chart/zoomable_chart_owl_plugin";
 import { DraggedFigurePlugin } from "../figures/figure_dnd_container/figure_dnd_owl_plugin";
@@ -99,7 +100,13 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
   stores.inject(ModelStore, model);
 
   // HighlightPlugin has to be declared after RendererPlugin to capture it.
-  providePlugins([DraggedFigurePlugin, HighlightPlugin, PaintFormatPlugin, ClientFocusPlugin]);
+  providePlugins([
+    DraggedFigurePlugin,
+    HighlightPlugin,
+    PaintFormatPlugin,
+    ClientFocusPlugin,
+    CellComposerPlugin,
+  ]);
 
   for (const store of globalStores.getAll()) {
     useStore(store);

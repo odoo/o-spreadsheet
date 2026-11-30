@@ -611,7 +611,7 @@ export class Grid extends OSComponent {
   focusDefaultElement() {
     if (
       !this.model().getters.getSelectedFigureIds().length &&
-      this.composerFocusStore.activeComposer.editionMode === "inactive"
+      this.composerFocusStore.activeComposer.editionMode() === "inactive"
     ) {
       this.domFocusableElementPlugin.focus();
     }
@@ -703,7 +703,7 @@ export class Grid extends OSComponent {
     zoomedMouseEvent: ZoomedMouseEvent<PointerEvent>
   ) {
     zoomedMouseEvent.ev.preventDefault();
-    if (this.composerFocusStore.activeComposer.editionMode === "editing") {
+    if (this.composerFocusStore.activeComposer.editionMode() === "editing") {
       this.composerFocusStore.activeComposer.stopEdition();
     }
     if (modifiers.expandZone) {
@@ -922,7 +922,7 @@ export class Grid extends OSComponent {
     }
 
     /* If we are currently editing a cell, let the default behavior */
-    if (this.composerFocusStore.activeComposer.editionMode !== "inactive") {
+    if (this.composerFocusStore.activeComposer.editionMode() !== "inactive") {
       return;
     }
     if (cut) {
@@ -1111,7 +1111,7 @@ export class Grid extends OSComponent {
   }
 
   get displaySelectionHandler() {
-    return this.isMobile && this.composerFocusStore.activeComposer.editionMode === "inactive";
+    return this.isMobile && this.composerFocusStore.activeComposer.editionMode() === "inactive";
   }
 
   get clientsToDisplay(): Required<Client>[] {

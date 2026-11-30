@@ -253,12 +253,12 @@ describe("Grid integration", () => {
   });
 
   test("composer content is set when clicking on merged cell (not top left)", async () => {
-    const composerStore = makeTestComposerStore(model);
+    const composerPlugin = makeTestComposerStore(model);
     merge(model, "C1:C8");
     setCellContent(model, "C1", "Hello");
     await nextTick();
     await clickCell(env, "C8");
-    expect(composerStore.currentContent).toBe("Hello");
+    expect(composerPlugin.currentContent).toBe("Hello");
   });
 
   test("Wheel events on error tooltip are scrolling the grid", async () => {

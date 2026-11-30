@@ -1,4 +1,4 @@
-import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import { SelectionInputStore } from "../../src/components/selection_input/selection_input_store";
 import { toZone, zoneToXc } from "../../src/helpers/zones";
 import { HighlightPlugin } from "../../src/owl_plugins/highlight_plugin";
@@ -19,6 +19,7 @@ import {
   setSelection,
 } from "../test_helpers/commands_helpers";
 import { flattenHighlightRange } from "../test_helpers/helpers";
+import { makeOwlPluginManager } from "../test_helpers/owl_plugins_helpers";
 import { makeStore } from "../test_helpers/stores";
 
 /** returns the highlighted zone by the selection input component */
@@ -109,10 +110,11 @@ describe("selection input plugin", () => {
   });
 
   test("focused input should not change when selecting a zone for composer", () => {
-    const { store, model, container } = makeStore(SelectionInputStore);
-    const composerStore = container.get(CellComposerStore);
+    const { container, model, getPlugin } = makeOwlPluginManager([]);
+    const store = container.get(SelectionInputStore);
+    const composerPlugin = getPlugin(CellComposerPlugin);
     store.focusById(idOfRange(store, 0));
-    composerStore.startEdition("=");
+    composerPlugin.startEdition("=");
     selectCell(model, "C2");
     expect(store.selectionInputs[0].xc).toBe("");
   });

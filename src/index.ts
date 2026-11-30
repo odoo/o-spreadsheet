@@ -107,7 +107,6 @@ import {
 } from "./helpers/zones";
 import { App, Component, EnvPlugin } from "./owl3_compatibility_layer";
 
-import { CellComposerStore } from "./components/composer/composer/cell_composer_store";
 import { ClickableCellSortIcon } from "./components/dashboard/clickable_cell_sort_icon/clickable_cell_sort_icon";
 import { ZoomableChartJsComponent } from "./components/figures/chart/chartJs/zoomable_chart/zoomable_chartjs";
 import { ChartMenu } from "./components/figures/chart/chart_menu/chart_menu";
@@ -166,6 +165,7 @@ import {
 import { migrationStepRegistry } from "./migrations/migration_steps";
 
 import { inverseCommandRegistry } from "./command_registry";
+import { CellComposerPlugin } from "./components/composer/composer/cell_composer_store";
 import { HighlightPlugin } from "./owl_plugins/highlight_plugin";
 import { ViewportsPlugin } from "./owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "./owl_plugins/zoom_plugin";
@@ -604,7 +604,6 @@ export const stores = {
   DependencyContainer,
   CellPopoverStore,
   ComposerFocusStore,
-  CellComposerStore,
   HoveredTableStore,
   ModelStore,
   SelectionInputStore,
@@ -638,6 +637,7 @@ export const owlPlugins = {
   HighlightPlugin,
   DelayedHoveredCellPlugin,
   FindAndReplacePlugin,
+  CellComposerPlugin,
 };
 
 export { getCaretDownSvg, getCaretUpSvg } from "./components/icons/icons";

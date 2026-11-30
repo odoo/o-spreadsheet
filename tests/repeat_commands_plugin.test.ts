@@ -485,10 +485,10 @@ describe("Repeat local commands", () => {
   });
 
   test("Repeat stop edition", () => {
-    const composerStore = makeTestComposerStore(model);
-    composerStore.startEdition();
-    composerStore.setCurrentContent("kikou");
-    composerStore.stopEdition();
+    const composerPlugin = makeTestComposerStore(model);
+    composerPlugin.startEdition();
+    composerPlugin.setCurrentContent("kikou");
+    composerPlugin.stopEdition();
     expect(getCellContent(model, "A1")).toEqual("kikou");
 
     setSelection(model, ["B1"]);

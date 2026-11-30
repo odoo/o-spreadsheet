@@ -1,10 +1,11 @@
-import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
+import { PluginInstance } from "@odoo/owl";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import { DEFAULT_TOKEN_COLOR, tokenColors } from "../../src/constants";
-import { colors } from "../../src/helpers/color";
+import { colors, setColorAlpha } from "../../src/helpers/color";
 import { toCartesian } from "../../src/helpers/coordinates";
 import { toZone } from "../../src/helpers/zones";
 import { Model } from "../../src/model";
-import { Store } from "../../src/types/store_engine";
+import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { MockClipboardData, getClipboardEvent } from "../test_helpers/clipboard";
 import {
   createNamedRange,
@@ -45,7 +46,8 @@ let model: Model;
 let composerEl: Element;
 let fixture: HTMLElement;
 let parent: ComposerWrapper;
-let composerStore: Store<CellComposerStore>;
+let composerPlugin: PluginInstance<typeof CellComposerPlugin>;
+let getPlugin: OwlPluginGetter;
 
 async function startComposition(text?: string): Promise<HTMLDivElement> {
   parent.startComposition(text);
@@ -88,8 +90,8 @@ async function moveToEnd(composerEl: Element) {
 }
 
 beforeEach(async () => {
-  ({ model, parent, fixture } = await mountComposerWrapper());
-  composerStore = parent.env.getStore(CellComposerStore);
+  ({ model, parent, fixture, getPlugin } = await mountComposerWrapper());
+  composerPlugin = getPlugin(CellComposerPlugin);
 });
 
 describe("ranges and highlights", () => {
@@ -174,7 +176,7 @@ describe("ranges and highlights", () => {
       focusNodeText: "+",
       focusOffset: 1,
     });
-    expect(composerStore.editionMode).toBe("selecting");
+    expect(composerPlugin.editionMode()).toBe("selecting");
     await keyDown({ key: "ArrowDown" });
     expect(composerEl.textContent).toBe("=A2+A2");
   });
@@ -263,8 +265,8 @@ describe("ranges and highlights", () => {
     composerEl = await typeInComposer("=");
     await keyDown({ key: "ArrowDown" });
     expect(composerEl.textContent).toBe("=B2");
-    expect(composerStore.highlights).toHaveLength(1);
-    expect(composerStore.highlights[0].range.zone).toMatchObject(toZone("B2:C3"));
+    expect(composerPlugin.highlights).toHaveLength(1);
+    expect(composerPlugin.highlights[0].range.zone).toMatchObject(toZone("B2:C3"));
     await keyDown({ key: "ArrowDown" });
     expect(composerEl.textContent).toBe("=C4");
   });
@@ -274,14 +276,14 @@ describe("ranges and highlights", () => {
     selectCell(model, "C1");
     composerEl = await typeInComposer("=B2:B10");
     expect(composerEl.textContent).toBe("=B2:B10");
-    expect(composerStore.highlights).toHaveLength(1);
-    expect(composerStore.highlights[0].range.zone).toMatchObject(toZone("B2:B10"));
+    expect(composerPlugin.highlights).toHaveLength(1);
+    expect(composerPlugin.highlights[0].range.zone).toMatchObject(toZone("B2:B10"));
     await keyDown({ key: "Escape" });
     await keyUp({ key: "Escape" });
     composerEl = await typeInComposer("=B2:B3");
     expect(composerEl.textContent).toBe("=B2:B3");
-    expect(composerStore.highlights).toHaveLength(1);
-    expect(composerStore.highlights[0].range.zone).toMatchObject(toZone("B2:B3"));
+    expect(composerPlugin.highlights).toHaveLength(1);
+    expect(composerPlugin.highlights[0].range.zone).toMatchObject(toZone("B2:B3"));
   });
 
   describe("change highlight position in the grid", () => {
@@ -336,7 +338,7 @@ describe("ranges and highlights", () => {
 
     test("Changing superimposed highlights gives priority to the token at cursor", async () => {
       composerEl = await typeInComposer("=SUM(B1,B1,B1)");
-      composerStore.changeComposerCursorSelection(9, 9);
+      composerPlugin.changeComposerCursorSelection(9, 9);
       startChangeHighlight(model, "B1");
       model.selection.selectZone(
         { cell: toCartesian("B4"), zone: toZone("B4") },
@@ -483,8 +485,8 @@ describe("ranges and highlights", () => {
 
       await nextTick();
       expect(composerEl.textContent).toBe("=SUM(C3#)");
-      expect(composerStore.highlights).toHaveLength(1);
-      expect(composerStore.highlights[0].range.zone).toMatchObject(toZone("C3:D4"));
+      expect(composerPlugin.highlights).toHaveLength(1);
+      expect(composerPlugin.highlights[0].range.zone).toMatchObject(toZone("C3:D4"));
     });
   });
 
@@ -510,7 +512,7 @@ describe("composer", () => {
     await nextTick();
     expect(composerEl.textContent).toBe("=C8");
     await keyDown({ key: "Enter" });
-    expect(composerStore.editionMode).toBe("inactive");
+    expect(composerPlugin.editionMode()).toBe("inactive");
     expect(getCellText(model, "A1")).toBe("=C8");
   });
 
@@ -520,7 +522,7 @@ describe("composer", () => {
     await nextTick();
     expect(composerEl.textContent).toBe("+C8");
     await keyDown({ key: "Enter" });
-    expect(composerStore.editionMode).toBe("inactive");
+    expect(composerPlugin.editionMode()).toBe("inactive");
     expect(getCellText(model, "A1")).toBe("=C8");
   });
 
@@ -559,14 +561,14 @@ describe("composer", () => {
 
   test("keyup event triggered after edition end", async () => {
     await startComposition("d");
-    expect(composerStore.editionMode).toBe("editing");
+    expect(composerPlugin.editionMode()).toBe("editing");
     // Enter is pressed really fast while another character is pressed such that
     // the character keyup event happens after the Enter
     await keyDown({ key: "Enter" });
     await keyUp({ key: "Enter" });
     await keyUp({ key: "d" });
     await nextTick();
-    expect(composerStore.editionMode).toBe("inactive");
+    expect(composerPlugin.editionMode()).toBe("inactive");
   });
 
   test("edit link cell changes the label", async () => {
@@ -591,7 +593,7 @@ describe("composer", () => {
           const content = formula + matchingValue;
           await startComposition();
           composerEl = await typeInComposer(content);
-          expect(composerStore.editionMode).toBe("selecting");
+          expect(composerPlugin.editionMode()).toBe("selecting");
           expect(composerEl.textContent).toBe(content);
           expect(composerEl.querySelector(".selector-flag")).toBeTruthy();
           expect(getInputSelection()).toEqual({
@@ -609,7 +611,7 @@ describe("composer", () => {
           const content = formula + mismatchingValue;
           composerEl = await startComposition();
           await typeInComposer(content);
-          expect(composerStore.editionMode).not.toBe("selecting");
+          expect(composerPlugin.editionMode()).not.toBe("selecting");
           expect(composerEl.textContent).toBe(content);
           expect(composerEl.querySelector(".selector-flag")).toBeNull();
         }
@@ -622,7 +624,7 @@ describe("composer", () => {
           const newContent = content + "   ";
           await startComposition();
           composerEl = await typeInComposer(newContent);
-          expect(composerStore.editionMode).toBe("selecting");
+          expect(composerPlugin.editionMode()).toBe("selecting");
           expect(composerEl.textContent).toBe(newContent);
           expect(composerEl.querySelector(".selector-flag")).toBeTruthy();
           expect(getInputSelection()).toEqual({
@@ -640,7 +642,7 @@ describe("composer", () => {
           const content = formula + mismatchingValue;
           composerEl = await startComposition();
           await typeInComposer(content + "   ");
-          expect(composerStore.editionMode).not.toBe("selecting");
+          expect(composerPlugin.editionMode()).not.toBe("selecting");
           expect(composerEl.textContent).toBe(content + "   ");
           expect(composerEl.querySelector(".selector-flag")).toBeNull();
         }
@@ -652,7 +654,7 @@ describe("composer", () => {
           const content = formula + "'" + matchingValue;
           composerEl = await startComposition();
           await typeInComposer(content);
-          expect(composerStore.editionMode).not.toBe("selecting");
+          expect(composerPlugin.editionMode()).not.toBe("selecting");
           expect(composerEl.textContent).toBe(content);
         }
       );
@@ -664,7 +666,7 @@ describe("composer", () => {
           await typeInComposer(matchingValue);
           await moveToStart();
           composerEl = await typeInComposer(formula + ",", false);
-          expect(composerStore.editionMode).toBe("selecting");
+          expect(composerPlugin.editionMode()).toBe("selecting");
           expect(composerEl.textContent).toBe(formula + "," + matchingValue);
           expect(composerEl.querySelector(".selector-flag")).toBeTruthy();
           expect(getInputSelection()).toEqual({
@@ -683,7 +685,7 @@ describe("composer", () => {
           await typeInComposer(mismatchingValue);
           await moveToStart();
           await typeInComposer(formula + ",", false);
-          expect(composerStore.editionMode).not.toBe("selecting");
+          expect(composerPlugin.editionMode()).not.toBe("selecting");
           expect(composerEl.textContent).toBe(formula + "," + mismatchingValue);
         }
       );
@@ -696,7 +698,7 @@ describe("composer", () => {
           await moveToStart();
           const formulaInput = formula + ",  ";
           composerEl = await typeInComposer(formulaInput, false);
-          expect(composerStore.editionMode).toBe("selecting");
+          expect(composerPlugin.editionMode()).toBe("selecting");
           expect(composerEl.textContent).toBe(formulaInput + matchingValue);
           expect(composerEl.querySelector(".selector-flag")).toBeTruthy();
           expect(getInputSelection()).toEqual({
@@ -715,7 +717,7 @@ describe("composer", () => {
           await typeInComposer(mismatchingValue);
           await moveToStart();
           await typeInComposer(formula + ",  ", false);
-          expect(composerStore.editionMode).not.toBe("selecting");
+          expect(composerPlugin.editionMode()).not.toBe("selecting");
           expect(composerEl.textContent).toBe(formula + ",  " + mismatchingValue);
           expect(composerEl.querySelector(".selector-flag")).toBeNull();
         }
@@ -728,7 +730,7 @@ describe("composer", () => {
           await typeInComposer("   " + matchingValue);
           await moveToStart();
           composerEl = await typeInComposer(formula + ",", false);
-          expect(composerStore.editionMode).toBe("selecting");
+          expect(composerPlugin.editionMode()).toBe("selecting");
           expect(composerEl.textContent).toBe(formula + ",   " + matchingValue);
           expect(composerEl.querySelector(".selector-flag")).toBeTruthy();
           expect(getInputSelection()).toEqual({
@@ -747,7 +749,7 @@ describe("composer", () => {
           await typeInComposer("   " + mismatchingValue);
           await moveToStart();
           composerEl = await typeInComposer(formula + ",", false);
-          expect(composerStore.editionMode).not.toBe("selecting");
+          expect(composerPlugin.editionMode()).not.toBe("selecting");
           expect(composerEl.querySelector(".selector-flag")).toBeNull();
           expect(composerEl.textContent).toBe(formula + ",   " + mismatchingValue);
         }
@@ -759,7 +761,7 @@ describe("composer", () => {
       async (value) => {
         await startComposition();
         composerEl = await typeInComposer(value);
-        expect(composerStore.editionMode).not.toBe("selecting");
+        expect(composerPlugin.editionMode()).not.toBe("selecting");
         expect(composerEl.querySelector(".selector-flag")).toBeNull();
         expect(composerEl.textContent).toBe(value);
       }
@@ -768,7 +770,7 @@ describe("composer", () => {
     test("typing '='--> activate 'waitingForRangeSelection' mode", async () => {
       await startComposition();
       composerEl = await typeInComposer("=");
-      expect(composerStore.editionMode).toBe("selecting");
+      expect(composerPlugin.editionMode()).toBe("selecting");
       expect(composerEl.textContent).toBe("=");
       expect(composerEl.querySelector(".selector-flag")).toBeTruthy();
       expect(getInputSelection()).toEqual({
@@ -782,7 +784,7 @@ describe("composer", () => {
     test("typing '+'--> activate 'waitingForRangeSelection' mode", async () => {
       await startComposition();
       composerEl = await typeInComposer("+");
-      expect(composerStore.editionMode).toBe("selecting");
+      expect(composerPlugin.editionMode()).toBe("selecting");
       expect(composerEl.textContent).toBe("+");
       expect(composerEl.querySelector(".selector-flag")).toBeTruthy();
       expect(getInputSelection()).toEqual({
@@ -797,7 +799,7 @@ describe("composer", () => {
       composerEl = await startComposition();
       const content = "=   ";
       await typeInComposer(content);
-      expect(composerStore.editionMode).toBe("selecting");
+      expect(composerPlugin.editionMode()).toBe("selecting");
       expect(composerEl.textContent).toBe("=   ");
       expect(composerEl.querySelector(".selector-flag")).toBeTruthy();
       expect(getInputSelection()).toEqual({
@@ -813,12 +815,12 @@ describe("composer", () => {
     composerEl = await startComposition("=");
     await simulateClick(composerEl);
     expect(composerEl.querySelector(".selector-flag")).toBeNull();
-    expect(composerStore.showSelectionIndicator).toBeFalsy();
+    expect(composerPlugin.showSelectionIndicator).toBeFalsy();
   });
 
   test("Home key sets cursor at the beginning", async () => {
     composerEl = await typeInComposer("Hello");
-    expect(composerStore.composerSelection).toEqual({ start: 5, end: 5 });
+    expect(composerPlugin.composerSelection).toEqual({ start: 5, end: 5 });
     await keyDown({ key: "Home" });
     const selection = document.getSelection()!;
     const range = selection.getRangeAt(0);
@@ -826,12 +828,12 @@ describe("composer", () => {
     range.setStart(textNode, 0);
     range.setEnd(textNode, 0);
     await keyUp({ key: "Home" });
-    expect(composerStore.composerSelection).toEqual({ start: 0, end: 0 });
+    expect(composerPlugin.composerSelection).toEqual({ start: 0, end: 0 });
   });
 
   test("End key sets cursor at the end", async () => {
     composerEl = await typeInComposer("Hello");
-    composerStore.changeComposerCursorSelection(0, 0);
+    composerPlugin.changeComposerCursorSelection(0, 0);
     await nextTick();
     await keyDown({ key: "End" });
     const selection = document.getSelection()!;
@@ -840,7 +842,7 @@ describe("composer", () => {
     range.setStart(textNode, 5);
     range.setEnd(textNode, 5);
     await keyUp({ key: "End" });
-    expect(composerStore.composerSelection).toEqual({ start: 5, end: 5 });
+    expect(composerPlugin.composerSelection).toEqual({ start: 5, end: 5 });
   });
 
   test("Move cursor while in edit mode with non empty cell", async () => {
@@ -849,8 +851,8 @@ describe("composer", () => {
     await nextTick();
     await simulateClick("div.o-composer");
     await moveToEnd(composerEl);
-    expect(composerStore.editionMode).toBe("editing");
-    expect(composerStore.composerSelection).toEqual({ start: 5, end: 5 });
+    expect(composerPlugin.editionMode()).toBe("editing");
+    expect(composerPlugin.composerSelection).toEqual({ start: 5, end: 5 });
     for (const _ in [1, 2, 3]) {
       await keyDown({ key: "ArrowLeft" });
     }
@@ -860,7 +862,7 @@ describe("composer", () => {
     range.setStart(textNode, 2);
     range.setEnd(textNode, 2);
     await keyUp({ key: "ArrowLeft" });
-    expect(composerStore.composerSelection).toEqual({ start: 2, end: 2 });
+    expect(composerPlugin.composerSelection).toEqual({ start: 2, end: 2 });
     for (const _ in [1, 2]) {
       await keyDown({ key: "ArrowRight" });
     }
@@ -868,15 +870,15 @@ describe("composer", () => {
     range.setEnd(textNode, 4);
     await keyUp({ key: "ArrowRight" });
 
-    expect(composerStore.composerSelection).toEqual({ start: 4, end: 4 });
+    expect(composerPlugin.composerSelection).toEqual({ start: 4, end: 4 });
   });
 
   test("Move cursor while in edit mode with empty cell", async () => {
     composerEl = await typeInComposer("Hello");
-    expect(composerStore.editionMode).toBe("editing");
-    expect(composerStore.composerSelection).toEqual({ start: 5, end: 5 });
+    expect(composerPlugin.editionMode()).toBe("editing");
+    expect(composerPlugin.composerSelection).toEqual({ start: 5, end: 5 });
     await keyDown({ key: "ArrowLeft" });
-    expect(composerStore.editionMode).toBe("inactive");
+    expect(composerPlugin.editionMode()).toBe("inactive");
   });
 
   test("Select a left-to-right range with the keyboard in a non empty cell", async () => {
@@ -885,7 +887,7 @@ describe("composer", () => {
     await simulateClick("div.o-composer");
     composerEl = fixture.querySelector<HTMLElement>("div.o-composer")!;
     await moveToEnd(composerEl);
-    composerStore.changeComposerCursorSelection(0, 0);
+    composerPlugin.changeComposerCursorSelection(0, 0);
     await nextTick();
     await keyDown({ key: "ArrowRight", shiftKey: true });
     const selection = document.getSelection()!;
@@ -894,17 +896,17 @@ describe("composer", () => {
     range.setStart(textNode, 0);
     range.setEnd(textNode, 1);
     await keyUp({ key: "ArrowRight", shiftKey: true });
-    expect(composerStore.composerSelection).toEqual({ start: 0, end: 1 });
+    expect(composerPlugin.composerSelection).toEqual({ start: 0, end: 1 });
   });
 
   test("Select a left-to-right range with the keyboard in an empty cell", async () => {
     composerEl = await typeInComposer("Hello");
-    expect(composerStore.editionMode).toBe("editing");
-    composerStore.changeComposerCursorSelection(0, 0);
+    expect(composerPlugin.editionMode()).toBe("editing");
+    composerPlugin.changeComposerCursorSelection(0, 0);
     await nextTick();
     await keyDown({ key: "ArrowRight", shiftKey: true });
     await keyUp({ key: "ArrowRight", shiftKey: true });
-    expect(composerStore.editionMode).toBe("inactive");
+    expect(composerPlugin.editionMode()).toBe("inactive");
   });
 
   test("Can select a right-to-left range that spans multiple span elements", async () => {
@@ -913,10 +915,10 @@ describe("composer", () => {
     await simulateClick("div.o-composer");
     composerEl = fixture.querySelector<HTMLElement>("div.o-composer")!;
 
-    composerStore.changeComposerCursorSelection(5, 5);
+    composerPlugin.changeComposerCursorSelection(5, 5);
     await nextTick();
 
-    composerStore.changeComposerCursorSelection(5, 2);
+    composerPlugin.changeComposerCursorSelection(5, 2);
     await nextTick();
     const selection = document.getSelection()!;
     await nextTick();
@@ -927,9 +929,9 @@ describe("composer", () => {
 
   test("clicking on the composer while in selecting mode should put the composer in edition mode", async () => {
     composerEl = await typeInComposer("=");
-    expect(composerStore.editionMode).toBe("selecting");
+    expect(composerPlugin.editionMode()).toBe("selecting");
     await click(composerEl);
-    expect(composerStore.editionMode).toBe("editing");
+    expect(composerPlugin.editionMode()).toBe("editing");
   });
 
   test("type '=', stop editing with enter, click on the modified cell --> the edition mode should be inactive", async () => {
@@ -937,20 +939,20 @@ describe("composer", () => {
     selectCell(model, "C8");
     await nextTick();
     composerEl = await typeInComposer("=");
-    expect(composerStore.editionMode).toBe("selecting");
+    expect(composerPlugin.editionMode()).toBe("selecting");
 
     // stop editing with enter
     await keyDown({ key: "Enter" });
     expect(getCellText(model, "C8")).toBe("=");
     expect(getEvaluatedCell(model, "C8").value).toBe("#BAD_EXPR");
     expect(getSelectionAnchorCellXc(model)).toBe("C9");
-    expect(composerStore.editionMode).toBe("inactive");
+    expect(composerPlugin.editionMode()).toBe("inactive");
 
     // click on the modified cell C8
     selectCell(model, "C8");
     await nextTick();
     expect(getSelectionAnchorCellXc(model)).toBe("C8");
-    expect(composerStore.editionMode).toBe("inactive");
+    expect(composerPlugin.editionMode()).toBe("inactive");
   });
 
   test("Add a character changing the edition mode to 'selecting' correctly renders the composer", async () => {
@@ -963,39 +965,39 @@ describe("composer", () => {
   test("Hitting 'Tab' without the autocomplete open should move the cursor to the next cell", async () => {
     await startComposition("test");
     await keyDown({ key: "Tab" });
-    expect(composerStore.editionMode).toBe("inactive");
+    expect(composerPlugin.editionMode()).toBe("inactive");
   });
 
   describe("F4 shorcut will loop through reference combinations", () => {
     test("f4 shortcut on cell symbol", async () => {
       composerEl = await typeInComposer("=A1");
-      composerStore.changeComposerCursorSelection(1, 1);
+      composerPlugin.changeComposerCursorSelection(1, 1);
       await keyDown({ key: "F4" });
-      expect(composerStore.currentContent).toBe("=$A$1");
+      expect(composerPlugin.currentContent).toBe("=$A$1");
       await keyDown({ key: "F4" });
-      expect(composerStore.currentContent).toBe("=A$1");
+      expect(composerPlugin.currentContent).toBe("=A$1");
       await keyDown({ key: "F4" });
-      expect(composerStore.currentContent).toBe("=$A1");
+      expect(composerPlugin.currentContent).toBe("=$A1");
       await keyDown({ key: "F4" });
-      expect(composerStore.currentContent).toBe("=A1");
+      expect(composerPlugin.currentContent).toBe("=A1");
     });
   });
 
   test("Can go to a new line in the composer with alt + enter or ctrl + enter", async () => {
     composerEl = await typeInComposer("A");
-    expect(composerStore.composerSelection).toEqual({ start: 1, end: 1 });
+    expect(composerPlugin.composerSelection).toEqual({ start: 1, end: 1 });
 
     await keyDown({ key: "Enter", altKey: true });
-    expect(composerStore.composerSelection).toEqual({ start: 2, end: 2 });
-    expect(composerStore.currentContent).toEqual("A\n");
+    expect(composerPlugin.composerSelection).toEqual({ start: 2, end: 2 });
+    expect(composerPlugin.currentContent).toEqual("A\n");
 
     await keyDown({ key: "Enter", ctrlKey: true });
-    expect(composerStore.composerSelection).toEqual({ start: 3, end: 3 });
-    expect(composerStore.currentContent).toEqual("A\n\n");
+    expect(composerPlugin.composerSelection).toEqual({ start: 3, end: 3 });
+    expect(composerPlugin.currentContent).toEqual("A\n\n");
 
     await typeInComposer("C");
-    expect(composerStore.composerSelection).toEqual({ start: 4, end: 4 });
-    expect(composerStore.currentContent).toEqual("A\n\nC");
+    expect(composerPlugin.composerSelection).toEqual({ start: 4, end: 4 });
+    expect(composerPlugin.currentContent).toEqual("A\n\nC");
 
     await keyDown({ key: "Enter" });
     expect(getCellContent(model, "A1")).toEqual("A\n\nC");
@@ -1005,14 +1007,14 @@ describe("composer", () => {
     "Hitting %s + enter replace current selection with a new line",
     async (key) => {
       await typeInComposer("Azerty");
-      expect(composerStore.currentContent).toEqual("Azerty");
-      expect(composerStore.composerSelection).toEqual({ start: 6, end: 6 });
+      expect(composerPlugin.currentContent).toEqual("Azerty");
+      expect(composerPlugin.composerSelection).toEqual({ start: 6, end: 6 });
 
-      composerStore.changeComposerCursorSelection(4, 6);
+      composerPlugin.changeComposerCursorSelection(4, 6);
       await nextTick();
       await keyDown({ key: "Enter", bubbles: true, [`${key}Key`]: true });
-      expect(composerStore.currentContent).toEqual("Azer\n");
-      expect(composerStore.composerSelection).toEqual({ start: 5, end: 5 });
+      expect(composerPlugin.currentContent).toEqual("Azer\n");
+      expect(composerPlugin.composerSelection).toEqual({ start: 5, end: 5 });
     }
   );
 
@@ -1020,7 +1022,7 @@ describe("composer", () => {
     updateLocale(model, FR_LOCALE);
     setCellContent(model, "A1", "1.2");
     await startComposition();
-    expect(composerStore.currentContent).toEqual("1,2");
+    expect(composerPlugin.currentContent).toEqual("1,2");
   });
 
   test("Numpad decimal have a different behaviour depending on the locale", async () => {
@@ -1028,33 +1030,35 @@ describe("composer", () => {
     await keyDown({ code: "NumpadDecimal", key: "." });
     await keyUp({ code: "NumpadDecimal", key: "." });
     await nextTick();
-    expect(composerStore.currentContent).toBe("5.");
+    expect(composerPlugin.currentContent).toBe("5.");
 
     updateLocale(model, FR_LOCALE);
     await keyDown({ code: "NumpadDecimal", key: "." });
     await keyUp({ code: "NumpadDecimal", key: "." });
     await nextTick();
-    expect(composerStore.currentContent).toBe("5.,");
+    expect(composerPlugin.currentContent).toBe("5.,");
   });
 
   test("Pressing F2 will toggle edition mode on ranges", async () => {
     await startComposition("=G4+F9");
-    expect(composerStore.editionMode).toBe("editing");
+    expect(composerPlugin.editionMode()).toBe("editing");
     await keyDown({ key: "F2" });
-    expect(composerStore.editionMode).toBe("selecting");
+    expect(composerPlugin.editionMode()).toBe("selecting");
     await keyDown({ key: "ArrowDown" });
-    expect(composerStore.currentContent).toEqual("=G4+F10");
+    expect(composerPlugin.currentContent).toEqual("=G4+F10");
     await keyDown({ key: "F2" });
-    expect(composerStore.editionMode).toBe("editing");
+    expect(composerPlugin.editionMode()).toBe("editing");
     await keyDown({ key: "F2" });
-    expect(composerStore.editionMode).toBe("selecting");
+    expect(composerPlugin.editionMode()).toBe("selecting");
     await keyDown({ key: "ArrowRight" });
-    expect(composerStore.currentContent).toEqual("=G4+G10");
+    expect(composerPlugin.currentContent).toEqual("=G4+G10");
   });
 
   test("Composer assistant can be hidden", async () => {
-    ({ fixture, parent } = await mountComposerWrapper(undefined, { showAssistant: false }));
-    composerStore = parent.env.getStore(CellComposerStore);
+    ({ fixture, parent, getPlugin } = await mountComposerWrapper(undefined, {
+      showAssistant: false,
+    }));
+    composerPlugin = getPlugin(CellComposerPlugin);
     await startComposition("=s");
     expect(fixture.querySelector(".o-composer-assistant-container")).toBeNull();
   });
@@ -1133,17 +1137,18 @@ describe("composer formula color", () => {
   });
 });
 
-function getBlurredState(composerStore: Store<CellComposerStore>) {
+function getBlurredState(composerPlugin: PluginInstance<typeof CellComposerPlugin>) {
   const result: { isBlurred: boolean; value: string }[] = [];
 
-  let blurredState = !!composerStore.currentTokens[0].isBlurred;
+  const blurredTokens = composerPlugin.blurredTokens();
+  let blurredState = blurredTokens.has(composerPlugin.currentTokens()[0]);
   let value = "";
 
-  for (const token of composerStore.currentTokens) {
-    if (!!token.isBlurred !== blurredState) {
+  for (const token of composerPlugin.currentTokens()) {
+    if (blurredTokens.has(token) !== blurredState) {
       result.push({ isBlurred: blurredState, value });
       value = token.value;
-      blurredState = !!token.isBlurred;
+      blurredState = blurredTokens.has(token);
     } else {
       value += token.value;
     }
@@ -1174,7 +1179,7 @@ describe("Composer blurs formula parts not affected by cursor position.", () => 
       "= SUM( COS ( A1 ) ) + ABS ( 42 + (3*2) ) ",
     ])('type "%s" --> lighten all', async (str: string) => {
       await typeInComposer(str);
-      expect(getBlurredState(composerStore)).toEqual([{ isBlurred: false, value: str }]);
+      expect(getBlurredState(composerPlugin)).toEqual([{ isBlurred: false, value: str }]);
     });
 
     firstPart = "= ";
@@ -1189,7 +1194,7 @@ describe("Composer blurs formula parts not affected by cursor position.", () => 
       "SUM( COS ( A1 ) ",
     ])(`type "${firstPart}%s" --> lighten all elements in SUM`, async (str: string) => {
       await typeInComposer(firstPart + str);
-      expect(getBlurredState(composerStore)).toEqual([
+      expect(getBlurredState(composerPlugin)).toEqual([
         { isBlurred: true, value: firstPart },
         { isBlurred: false, value: str },
       ]);
@@ -1200,7 +1205,7 @@ describe("Composer blurs formula parts not affected by cursor position.", () => 
       `type "${firstPart}%s" --> lighten all elements in COS`,
       async (str: string) => {
         await typeInComposer(firstPart + str);
-        expect(getBlurredState(composerStore)).toEqual([
+        expect(getBlurredState(composerPlugin)).toEqual([
           { isBlurred: true, value: firstPart },
           { isBlurred: false, value: str },
         ]);
@@ -1224,7 +1229,7 @@ describe("Composer blurs formula parts not affected by cursor position.", () => 
       "ABS ( 42 + (3*2) ",
     ])(`type "${firstPart}%s" --> lighten all elements in ABS`, async (str: string) => {
       await typeInComposer(firstPart + str);
-      expect(getBlurredState(composerStore)).toEqual([
+      expect(getBlurredState(composerPlugin)).toEqual([
         { isBlurred: true, value: firstPart },
         { isBlurred: false, value: str },
       ]);
@@ -1246,8 +1251,8 @@ describe("Composer blurs formula parts not affected by cursor position.", () => 
       'type "= SUM( COS ( A1 ) ) + ABS ( 42 + (3*2) ) " and move cursor after "%s" --> lighten all',
       async (str: string) => {
         await typeInComposer("= SUM( COS ( A1 ) ) + ABS ( 42 + (3*2) ) ");
-        composerStore.changeComposerCursorSelection(str.length, str.length);
-        expect(getBlurredState(composerStore)).toEqual([
+        composerPlugin.changeComposerCursorSelection(str.length, str.length);
+        expect(getBlurredState(composerPlugin)).toEqual([
           { isBlurred: false, value: "= SUM( COS ( A1 ) ) + ABS ( 42 + (3*2) ) " },
         ]);
       }
@@ -1265,8 +1270,8 @@ describe("Composer blurs formula parts not affected by cursor position.", () => 
       'type "= SUM( COS ( A1 ) ) + ABS ( 42 + (3*2) ) " and move cursor after "%s" --> lighten all elements in "SUM"',
       async (str: string) => {
         await typeInComposer("= SUM( COS ( A1 ) ) + ABS ( 42 + (3*2) ) ");
-        composerStore.changeComposerCursorSelection(str.length, str.length);
-        expect(getBlurredState(composerStore)).toEqual([
+        composerPlugin.changeComposerCursorSelection(str.length, str.length);
+        expect(getBlurredState(composerPlugin)).toEqual([
           { isBlurred: true, value: "= " },
           { isBlurred: false, value: "SUM( COS ( A1 ) )" },
           { isBlurred: true, value: " + ABS ( 42 + (3*2) ) " },
@@ -1287,8 +1292,8 @@ describe("Composer blurs formula parts not affected by cursor position.", () => 
       'type "= SUM( COS ( A1 ) ) + ABS ( 42 + (3*2) ) " and move cursor after "%s" --> lighten all elements in "COS"',
       async (str: string) => {
         await typeInComposer("= SUM( COS ( A1 ) ) + ABS ( 42 + (3*2) ) ");
-        composerStore.changeComposerCursorSelection(str.length, str.length);
-        expect(getBlurredState(composerStore)).toEqual([
+        composerPlugin.changeComposerCursorSelection(str.length, str.length);
+        expect(getBlurredState(composerPlugin)).toEqual([
           { isBlurred: true, value: "= SUM( " },
           { isBlurred: false, value: "COS ( A1 )" },
           { isBlurred: true, value: " ) + ABS ( 42 + (3*2) ) " },
@@ -1318,8 +1323,8 @@ describe("Composer blurs formula parts not affected by cursor position.", () => 
       'type "= SUM( COS ( A1 ) ) + ABS ( 42 + (3*2) ) " and move cursor after "%s" --> lighten all elements in "ABS"',
       async (str: string) => {
         await typeInComposer("= SUM( COS ( A1 ) ) + ABS ( 42 + (3*2) ) ");
-        composerStore.changeComposerCursorSelection(str.length, str.length);
-        expect(getBlurredState(composerStore)).toEqual([
+        composerPlugin.changeComposerCursorSelection(str.length, str.length);
+        expect(getBlurredState(composerPlugin)).toEqual([
           { isBlurred: true, value: "= SUM( COS ( A1 ) ) + " },
           { isBlurred: false, value: "ABS ( 42 + (3*2) )" },
           { isBlurred: true, value: " " },
@@ -1331,8 +1336,8 @@ describe("Composer blurs formula parts not affected by cursor position.", () => 
   test("Do nothing when selectionStart !== selectionEnd", async () => {
     const str = "= SUM( COS ( A";
     await typeInComposer("= SUM( COS ( A1 ) ) + ABS ( 42 + (3*2) ) ");
-    composerStore.changeComposerCursorSelection(str.length, str.length + 1);
-    expect(getBlurredState(composerStore)).toEqual([
+    composerPlugin.changeComposerCursorSelection(str.length, str.length + 1);
+    expect(getBlurredState(composerPlugin)).toEqual([
       { isBlurred: false, value: "= SUM( COS ( A1 ) ) + ABS ( 42 + (3*2) ) " },
     ]);
   });
@@ -1340,7 +1345,7 @@ describe("Composer blurs formula parts not affected by cursor position.", () => 
   test("blurred tokens have reduced color alpha", async () => {
     const str = "=SUM(COS(";
     await typeInComposer(str);
-    composerStore.changeComposerCursorSelection(str.length, str.length);
+    composerPlugin.changeComposerCursorSelection(str.length, str.length);
     await nextTick();
     const spans = [...fixture.querySelectorAll<HTMLElement>("div.o-composer span")].map((el) => ({
       value: el.textContent || "",
@@ -1373,8 +1378,8 @@ describe("Composer blurs formula parts not affected by cursor position.", () => 
       'type "=SUM(COS(A1)) ))) + ABS(42+(3*2)) " and move cursor after "%s" --> lighten all',
       async (str: string) => {
         await typeInComposer("=SUM(COS(A1)) ))) + ABS(42+(3*2)) ");
-        composerStore.changeComposerCursorSelection(str.length, str.length);
-        expect(getBlurredState(composerStore)).toEqual([
+        composerPlugin.changeComposerCursorSelection(str.length, str.length);
+        expect(getBlurredState(composerPlugin)).toEqual([
           { isBlurred: false, value: "=SUM(COS(A1)) ))) + ABS(42+(3*2)) " },
         ]);
       }
@@ -1390,8 +1395,8 @@ describe("Composer blurs formula parts not affected by cursor position.", () => 
       'type "=SUM(COS(A1)) ))) + ABS(42+(3*2)) " and move cursor after "%s" --> lighten all elements in "SUM"',
       async (str: string) => {
         await typeInComposer("=SUM(COS(A1)) ))) + ABS(42+(3*2)) ");
-        composerStore.changeComposerCursorSelection(str.length, str.length);
-        expect(getBlurredState(composerStore)).toEqual([
+        composerPlugin.changeComposerCursorSelection(str.length, str.length);
+        expect(getBlurredState(composerPlugin)).toEqual([
           { isBlurred: true, value: "=" },
           { isBlurred: false, value: "SUM(COS(A1))" },
           { isBlurred: true, value: " ))) + ABS(42+(3*2)) " },
@@ -1403,8 +1408,8 @@ describe("Composer blurs formula parts not affected by cursor position.", () => 
       'type "=SUM(COS(A1)) ))) + ABS(42+(3*2)) " and move cursor after "%s" --> lighten all elements in "COS"',
       async (str: string) => {
         await typeInComposer("=SUM(COS(A1)) ))) + ABS(42+(3*2)) ");
-        composerStore.changeComposerCursorSelection(str.length, str.length);
-        expect(getBlurredState(composerStore)).toEqual([
+        composerPlugin.changeComposerCursorSelection(str.length, str.length);
+        expect(getBlurredState(composerPlugin)).toEqual([
           { isBlurred: true, value: "=SUM(" },
           { isBlurred: false, value: "COS(A1)" },
           { isBlurred: true, value: ") ))) + ABS(42+(3*2)) " },
@@ -1429,8 +1434,8 @@ describe("Composer blurs formula parts not affected by cursor position.", () => 
       'type "=SUM(COS(A1)) ))) + ABS(42+(3*2)) " and move cursor after "%s" --> lighten all elements in "ABS"',
       async (str: string) => {
         await typeInComposer("=SUM(COS(A1)) ))) + ABS(42+(3*2)) ");
-        composerStore.changeComposerCursorSelection(str.length, str.length);
-        expect(getBlurredState(composerStore)).toEqual([
+        composerPlugin.changeComposerCursorSelection(str.length, str.length);
+        expect(getBlurredState(composerPlugin)).toEqual([
           { isBlurred: true, value: "=SUM(COS(A1)) ))) + " },
           { isBlurred: false, value: "ABS(42+(3*2))" },
           { isBlurred: true, value: " " },
@@ -1438,85 +1443,120 @@ describe("Composer blurs formula parts not affected by cursor position.", () => 
       }
     );
   });
+
+  test("blurred tokens are faded in the rendered composer", async () => {
+    const composerEl = await typeInComposer("= SUM( COS ( A1 ) ) + ABS ( 42 + (3*2) ) ");
+    const str = "= SUM( COS (";
+    composerPlugin.changeComposerCursorSelection(str.length, str.length);
+    await nextTick();
+
+    const contentColors = getComposerColors(composerEl);
+    expect(contentColors["COS"]).toBeSameColorAs(tokenColors.FUNCTION);
+    expect(contentColors["SUM"]).toBeSameColorAs(setColorAlpha(tokenColors.FUNCTION, 0.5));
+  });
 });
 
 describe("composer set background on matching parenthesis ", () => {
   test('type "=SUM(" --> left parenthesis should not have background', async () => {
     await typeInComposer("=SUM(");
-    expect(composerStore.tokenAtCursor?.isParenthesisLinkedToCursor).toBe(false);
+    expect(composerPlugin.linkedParenthesisTokens().has(composerPlugin.tokenAtCursor!)).toBe(false);
   });
 
   test('type "=SUM()" --> left and right parenthesis should have background', async () => {
     await typeInComposer("=SUM()");
     expect(
-      composerStore.currentTokens
+      composerPlugin
+        .currentTokens()
         .filter((t) => ["RIGHT_PAREN", "LEFT_PAREN"].includes(t.type))
-        .every((t) => t.isParenthesisLinkedToCursor === true)
+        .every((t) => composerPlugin.linkedParenthesisTokens().has(t))
     ).toBe(true);
   });
 
   test('type "=SUM( COS(42) )" --> left and right parenthesis of "SUM" should have background', async () => {
     await typeInComposer("=SUM( COS(42) )");
     expect(
-      composerStore.currentTokens
+      composerPlugin
+        .currentTokens()
         .filter((t) => ["RIGHT_PAREN", "LEFT_PAREN"].includes(t.type) && t.parenthesesCode === "1")
-        .every((t) => t.isParenthesisLinkedToCursor === true)
+        .every((t) => composerPlugin.linkedParenthesisTokens().has(t))
     ).toBe(true);
 
     expect(
-      composerStore.currentTokens
+      composerPlugin
+        .currentTokens()
         .filter((t) => ["RIGHT_PAREN", "LEFT_PAREN"].includes(t.type) && t.parenthesesCode !== "1")
-        .every((t) => t.isParenthesisLinkedToCursor === false)
+        .every((t) => !composerPlugin.linkedParenthesisTokens().has(t))
     ).toBe(true);
   });
 
   test('type "=SUM( COS(42) ) + SIN(24)" and move cursor on left "COS" parenthesis --> only left and right parenthesis of "COS" should have background', async () => {
     await typeInComposer("=SUM( COS(42) ) + SIN(24)");
     const str = "=SUM( COS(";
-    composerStore.changeComposerCursorSelection(str.length, str.length);
+    composerPlugin.changeComposerCursorSelection(str.length, str.length);
 
     expect(
-      composerStore.currentTokens
+      composerPlugin
+        .currentTokens()
         .filter(
           (t) => ["RIGHT_PAREN", "LEFT_PAREN"].includes(t.type) && t.parenthesesCode === "1:1"
         )
-        .every((t) => t.isParenthesisLinkedToCursor === true)
+        .every((t) => composerPlugin.linkedParenthesisTokens().has(t))
     ).toBe(true);
 
     expect(
-      composerStore.currentTokens
+      composerPlugin
+        .currentTokens()
         .filter(
           (t) => ["RIGHT_PAREN", "LEFT_PAREN"].includes(t.type) && t.parenthesesCode !== "1:1"
         )
-        .every((t) => t.isParenthesisLinkedToCursor === false)
+        .every((t) => !composerPlugin.linkedParenthesisTokens().has(t))
     ).toBe(true);
   });
 
   test('type "=SUM( COS(42) ) + SIN(24)" and move cursor on right "COS" parenthesis --> only left and right parenthesis of "COS" should have background', async () => {
     await typeInComposer("=SUM( COS(42) ) + SIN(24)");
     const str = "=SUM( COS(42)";
-    composerStore.changeComposerCursorSelection(str.length, str.length);
+    composerPlugin.changeComposerCursorSelection(str.length, str.length);
 
     expect(
-      composerStore.currentTokens
+      composerPlugin
+        .currentTokens()
         .filter(
           (t) => ["RIGHT_PAREN", "LEFT_PAREN"].includes(t.type) && t.parenthesesCode === "1:1"
         )
-        .every((t) => t.isParenthesisLinkedToCursor === true)
+        .every((t) => composerPlugin.linkedParenthesisTokens().has(t))
     ).toBe(true);
 
     expect(
-      composerStore.currentTokens
+      composerPlugin
+        .currentTokens()
         .filter(
           (t) => ["RIGHT_PAREN", "LEFT_PAREN"].includes(t.type) && t.parenthesesCode !== "1:1"
         )
-        .every((t) => t.isParenthesisLinkedToCursor === false)
+        .every((t) => !composerPlugin.linkedParenthesisTokens().has(t))
     ).toBe(true);
   });
 
   test('type "=SUM(42, 24))))" --> right parenthesis should not have background', async () => {
     await typeInComposer("=SUM(42, 24))))");
-    expect(composerStore.tokenAtCursor?.isParenthesisLinkedToCursor).toBe(false);
+    expect(composerPlugin.linkedParenthesisTokens().has(composerPlugin.tokenAtCursor!)).toBe(false);
+  });
+
+  function getHighlightedParenthesis(composerEl: Element) {
+    return Array.from(composerEl.querySelectorAll("span"))
+      .filter((span) => span.classList.contains("highlight-parenthesis-flag"))
+      .map((span) => span.textContent);
+  }
+
+  test("matching parenthesis are highlighted in the rendered composer", async () => {
+    const composerEl = await typeInComposer("=SUM( COS(42) )");
+    await nextTick();
+    expect(getHighlightedParenthesis(composerEl)).toEqual(["(", ")"]);
+
+    const str = "=SUM";
+    composerPlugin.changeComposerCursorSelection(str.length, str.length);
+    await nextTick();
+    expect(getHighlightedParenthesis(composerEl)).toEqual([]);
   });
 });
 
@@ -1524,62 +1564,62 @@ describe("composer highlights color", () => {
   test("colors start with first color", async () => {
     setCellContent(model, "A1", "=a1+a2");
     await startComposition();
-    expect(composerStore.highlights.length).toBe(2);
-    expect(composerStore.highlights[0].color).toBe(colors[0]);
-    expect(composerStore.highlights[1].color).toBe(colors[1]);
+    expect(composerPlugin.highlights.length).toBe(2);
+    expect(composerPlugin.highlights[0].color).toBe(colors[0]);
+    expect(composerPlugin.highlights[1].color).toBe(colors[1]);
   });
 
   test("colors start with first color using +", async () => {
     setCellContent(model, "A1", "+a1+a2");
     await startComposition();
-    expect(composerStore.highlights.length).toBe(2);
-    expect(composerStore.highlights[0].color).toBe(colors[0]);
-    expect(composerStore.highlights[1].color).toBe(colors[1]);
+    expect(composerPlugin.highlights.length).toBe(2);
+    expect(composerPlugin.highlights[0].color).toBe(colors[0]);
+    expect(composerPlugin.highlights[1].color).toBe(colors[1]);
   });
 
   test("colors always start with first color", async () => {
     setCellContent(model, "A1", "=b1+b2");
     setCellContent(model, "A2", "=b1+b3");
     await startComposition();
-    expect(composerStore.highlights.length).toBe(2);
-    expect(composerStore.highlights[0].color).toBe(colors[0]);
-    expect(composerStore.highlights[1].color).toBe(colors[1]);
+    expect(composerPlugin.highlights.length).toBe(2);
+    expect(composerPlugin.highlights[0].color).toBe(colors[0]);
+    expect(composerPlugin.highlights[1].color).toBe(colors[1]);
     await keyDown({ key: "Enter" });
 
     await startComposition();
-    expect(composerStore.highlights.length).toBe(2);
-    expect(composerStore.highlights[0].color).toBe(colors[0]);
-    expect(composerStore.highlights[1].color).toBe(colors[1]);
+    expect(composerPlugin.highlights.length).toBe(2);
+    expect(composerPlugin.highlights[0].color).toBe(colors[0]);
+    expect(composerPlugin.highlights[1].color).toBe(colors[1]);
   });
 
   test("duplicate highlights when there are several same ranges", async () => {
     setCellContent(model, "A1", "=a1+a1");
     await startComposition();
-    expect(composerStore.highlights.length).toBe(2);
-    expect(composerStore.highlights[0].color).toBe(colors[0]);
-    expect(composerStore.highlights[1].color).toBe(colors[0]);
+    expect(composerPlugin.highlights.length).toBe(2);
+    expect(composerPlugin.highlights[0].color).toBe(colors[0]);
+    expect(composerPlugin.highlights[1].color).toBe(colors[0]);
   });
 
   test("highlight range", async () => {
     setCellContent(model, "A1", "=sum(a1:a10)");
     composerEl = await startComposition();
-    expect(composerStore.highlights.length).toBe(1);
-    expect(composerStore.highlights[0].color).toBe(colors[0]);
+    expect(composerPlugin.highlights.length).toBe(1);
+    expect(composerPlugin.highlights[0].color).toBe(colors[0]);
     expect(composerEl.textContent).toBe("=sum(A1:A10)");
   });
 
   test("highlight range using +", async () => {
     setCellContent(model, "A1", "+sum(A1:A10)");
     composerEl = await startComposition();
-    expect(composerStore.highlights.length).toBe(1);
-    expect(composerStore.highlights[0].color).toBe(colors[0]);
+    expect(composerPlugin.highlights.length).toBe(1);
+    expect(composerPlugin.highlights[0].color).toBe(colors[0]);
     expect(composerEl.textContent).toBe("+sum(A1:A10)");
   });
 
   test("highlight 'reverse' ranges", async () => {
     setCellContent(model, "A1", "=sum(B3:a1)");
     await startComposition();
-    expect(composerStore.highlights[0].range.zone).toEqual({
+    expect(composerPlugin.highlights[0].range.zone).toEqual({
       left: 0,
       right: 1,
       top: 0,
@@ -1590,7 +1630,7 @@ describe("composer highlights color", () => {
   test("Do not highlight invalid ref", async () => {
     setCellContent(model, "A1", "=A1A");
     composerEl = await startComposition();
-    expect(composerStore.highlights.length).toBe(0);
+    expect(composerPlugin.highlights.length).toBe(0);
     expect(composerEl.textContent).toBe("=A1A");
   });
 
@@ -1598,7 +1638,7 @@ describe("composer highlights color", () => {
     createSheet(model, { sheetId: "42" });
     setCellContent(model, "A1", "=B1+Sheet2!A1");
     await startComposition();
-    const highlights = composerStore.highlights;
+    const highlights = composerPlugin.highlights;
     expect(highlights).toHaveLength(2);
     expect(highlights[0].range.sheetId).toBe(model.getters.getActiveSheetId());
     expect(highlights[0].range.zone).toEqual({ left: 1, right: 1, top: 0, bottom: 0 });
@@ -1610,7 +1650,7 @@ describe("composer highlights color", () => {
     createSheet(model, { sheetId: "42" });
     setCellContent(model, "A1", "+B1+Sheet2!A1");
     await startComposition();
-    const highlights = composerStore.highlights;
+    const highlights = composerPlugin.highlights;
     expect(highlights).toHaveLength(2);
     expect(highlights[0].range.sheetId).toBe(model.getters.getActiveSheetId());
     expect(highlights[0].range.zone).toEqual({ left: 1, right: 1, top: 0, bottom: 0 });
@@ -1623,8 +1663,8 @@ describe("composer highlights color", () => {
     createNamedRange(model, "MyRange2", "A1:A2");
     setCellContent(model, "A1", "=MyRange + B2 + MyRange2");
     await startComposition();
-    expect(composerStore.highlights.length).toBe(3);
-    expect(composerStore.highlights).toMatchObject([
+    expect(composerPlugin.highlights.length).toBe(3);
+    expect(composerPlugin.highlights).toMatchObject([
       { range: { zone: toZone("A1:B2") }, color: colors[0], interactive: false },
       { range: { zone: toZone("B2") }, color: colors[1], interactive: true },
       { range: { zone: toZone("A1:A2") }, color: colors[2], interactive: false },
@@ -1670,7 +1710,7 @@ describe("Copy/paste in composer", () => {
     const clipboardEvent = getClipboardEvent("paste", clipboardData);
     composerEl.dispatchEvent(clipboardEvent);
     await nextTick();
-    expect(composerStore.editionMode).not.toBe("inactive");
+    expect(composerPlugin.editionMode()).not.toBe("inactive");
     expect(fixture.querySelectorAll("div.o-composer")).toHaveLength(1);
     expect(pasteFn).not.toHaveBeenCalled();
     fixture.removeEventListener("paste", parentPasteFn);
@@ -1682,7 +1722,7 @@ describe("Copy/paste in composer", () => {
     composerEl.dispatchEvent(pasteEvent);
     await nextTick();
     expect(pasteEvent.defaultPrevented).toBeTruthy();
-    expect(composerStore.editionMode).toBe("inactive");
+    expect(composerPlugin.editionMode()).toBe("inactive");
   });
 });
 
@@ -1692,15 +1732,15 @@ describe("Double click selection in composer", () => {
     // mock the real situation
     // first, A30 will be selected if we double click on the A30 part
     // this step is done in `onClick` before `onDblClick`
-    composerStore.changeComposerCursorSelection(8, 11);
+    composerPlugin.changeComposerCursorSelection(8, 11);
     await nextTick();
-    expect(composerStore.composerSelection).toEqual({
+    expect(composerPlugin.composerSelection).toEqual({
       start: 8,
       end: 11,
     });
     triggerMouseEvent(composerEl, "dblclick");
     await nextTick();
-    expect(composerStore.composerSelection).toEqual({
+    expect(composerPlugin.composerSelection).toEqual({
       start: 5,
       end: 11,
     });
@@ -1709,15 +1749,15 @@ describe("Double click selection in composer", () => {
   test("Double click at the end of content will not select anything", async () => {
     const content = "=SUM(A1:A30)";
     const composerEl = await typeInComposer(content);
-    composerStore.changeComposerCursorSelection(content.length - 1, content.length - 1);
+    composerPlugin.changeComposerCursorSelection(content.length - 1, content.length - 1);
     await nextTick();
-    expect(composerStore.composerSelection).toEqual({
+    expect(composerPlugin.composerSelection).toEqual({
       start: content.length - 1,
       end: content.length - 1,
     });
     triggerMouseEvent(composerEl, "dblclick");
     await nextTick();
-    expect(composerStore.composerSelection).toEqual({
+    expect(composerPlugin.composerSelection).toEqual({
       start: content.length - 1,
       end: content.length - 1,
     });
@@ -1725,15 +1765,15 @@ describe("Double click selection in composer", () => {
 
   test("Double click on normal text won't select the whole text", async () => {
     const composerEl = await typeInComposer("A1:A30");
-    composerStore.changeComposerCursorSelection(3, 6);
+    composerPlugin.changeComposerCursorSelection(3, 6);
     await nextTick();
-    expect(composerStore.composerSelection).toEqual({
+    expect(composerPlugin.composerSelection).toEqual({
       start: 3,
       end: 6,
     });
     triggerMouseEvent(composerEl, "dblclick");
     await nextTick();
-    expect(composerStore.composerSelection).toEqual({
+    expect(composerPlugin.composerSelection).toEqual({
       start: 3,
       end: 6,
     });
@@ -1741,15 +1781,15 @@ describe("Double click selection in composer", () => {
 
   test("Double quoted STRING token after = sign will be selected word by word after double click", async () => {
     const composerEl = await typeInComposer('="Doule quoted string"');
-    composerStore.changeComposerCursorSelection(8, 14); // select word "quoted"
+    composerPlugin.changeComposerCursorSelection(8, 14); // select word "quoted"
     await nextTick();
-    expect(composerStore.composerSelection).toEqual({
+    expect(composerPlugin.composerSelection).toEqual({
       start: 8,
       end: 14,
     });
     triggerMouseEvent(composerEl, "dblclick");
     await nextTick();
-    expect(composerStore.composerSelection).toEqual({
+    expect(composerPlugin.composerSelection).toEqual({
       start: 8,
       end: 14,
     });
@@ -1757,15 +1797,15 @@ describe("Double click selection in composer", () => {
 
   test("Double click on function parameters does not produce a traceback", async () => {
     const composerEl = await typeInComposer("=A1+A2+A3");
-    composerStore.changeComposerCursorSelection(1, 6);
+    composerPlugin.changeComposerCursorSelection(1, 6);
     await nextTick();
-    expect(composerStore.composerSelection).toEqual({
+    expect(composerPlugin.composerSelection).toEqual({
       start: 1,
       end: 6,
     });
     triggerMouseEvent(composerEl, "dblclick");
     await nextTick();
-    expect(composerStore.composerSelection).toEqual({
+    expect(composerPlugin.composerSelection).toEqual({
       start: 1,
       end: 6,
     });

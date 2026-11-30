@@ -1,4 +1,4 @@
-import { CellComposerStore } from "../components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../components/composer/composer/cell_composer_store";
 import { tokenColors } from "../constants";
 import { EnrichedToken } from "../formulas/composer_tokenizer";
 import {
@@ -72,7 +72,7 @@ export function createAutocompleteArgumentsProvider(formulaName: string, args: A
  * Must be bound to the autocomplete provider.
  */
 export function insertTokenAtArgStartingPosition(
-  this: { composer: CellComposerStore },
+  this: { composer: CellComposerPlugin },
   tokenAtCursor: EnrichedToken,
   proposal: AutoCompleteProposal
 ) {
