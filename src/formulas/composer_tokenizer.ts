@@ -1,5 +1,4 @@
 import { Locale } from "../types/locale";
-import { Color } from "../types/misc";
 import { AST, parseTokens } from "./parser";
 import { rangeTokenize } from "./range_tokenizer";
 import { Token } from "./tokenizer";
@@ -33,9 +32,6 @@ interface FunctionContext {
  * - start, end and length of each token
  * - parenthesesCode (a code indicating the position of the token in the parentheses tree)
  * - functionContext (only for tokens surrounded by a function)
- * - color (the base color of the token, without fading modification)
- * - isBlurred (indicates whether the text should be highlighted or not, useful to know if the token matches the same formula as the cursor token)
- * - isParenthesisLinkedToCursor (Useful for highlighting tokens related to the current token, such as matching parentheses)
  */
 
 export interface EnrichedToken extends Token {
@@ -44,10 +40,6 @@ export interface EnrichedToken extends Token {
   length: number;
   parenthesesCode?: string;
   functionContext?: FunctionContext;
-  color?: Color;
-  isBlurred?: boolean;
-  isParenthesisLinkedToCursor?: boolean;
-  isInHoverContext?: boolean;
 }
 
 /**

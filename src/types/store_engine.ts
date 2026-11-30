@@ -1,3 +1,5 @@
+import { ReactiveValue } from "@odoo/owl";
+
 /**
  * An injectable store constructor
  */
@@ -34,7 +36,11 @@ export type Get = <T extends StoreConstructor>(
  */
 export type SkipFirst<T extends any[]> = T extends [any, ...infer U] ? U : never;
 export type OmitFunctions<T> = {
-  [K in keyof T as T[K] extends Function ? never : K]: T[K];
+  [K in keyof T as T[K] extends ReactiveValue<any, any>
+    ? K
+    : T[K] extends Function
+    ? never
+    : K]: T[K];
 };
 
 export type FunctionKeys<T> = { [K in keyof T]: T[K] extends Function ? K : never }[keyof T];
@@ -63,6 +69,8 @@ export type CQS<T> = {
  * Force any function to never return anything, effectively
  * making it write-only.
  */
-export type NeverReturns<T> = T extends (...args: any[]) => any
+export type NeverReturns<T> = T extends ReactiveValue<any, any>
+  ? T
+  : T extends (...args: any[]) => any
   ? (...args: Parameters<T>) => void
   : T;

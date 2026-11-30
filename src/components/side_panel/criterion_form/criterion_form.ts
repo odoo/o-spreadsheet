@@ -25,7 +25,7 @@ export abstract class CriterionForm<
 
   setup() {
     const composerFocusStore = useStore(ComposerFocusStore);
-    if (composerFocusStore.activeComposer.editionMode !== "inactive") {
+    if (composerFocusStore.activeComposer.editionMode() !== "inactive") {
       composerFocusStore.activeComposer.stopEdition();
     }
   }

@@ -1,8 +1,8 @@
-import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
+import { PluginInstance } from "@odoo/owl";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
 import { Model } from "../../src/model";
-import { SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
-import { Store } from "../../src/types/store_engine";
+import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import {
   addEqualCf,
   setCellContent,
@@ -25,8 +25,9 @@ import {
 
 let model: Model;
 let fixture: HTMLElement;
-let composerStore: Store<CellComposerStore>;
+let composerPlugin: PluginInstance<typeof CellComposerPlugin>;
 let env: SpreadsheetActionEnv;
+let getPlugin: OwlPluginGetter;
 
 export async function hoverComposerContent(content: string) {
   const spans = fixture.querySelectorAll(".o-composer span");
@@ -65,9 +66,9 @@ describe("Composer hover", () => {
   let parent: ComposerWrapper;
 
   beforeEach(async () => {
-    ({ model, parent, fixture, env } = await mountComposerWrapper());
+    ({ model, parent, fixture, env, getPlugin } = await mountComposerWrapper());
     useJestFakeTimers();
-    composerStore = parent.env.getStore(CellComposerStore);
+    composerPlugin = getPlugin(CellComposerPlugin);
   });
 
   afterEach(() => {
@@ -86,7 +87,7 @@ describe("Composer hover", () => {
     setCellContent(model, "B1", "56");
     await typeInComposer("=B1");
     await hoverComposerContent("=");
-    expect(composerStore.hoveredContentEvaluation).toEqual("56");
+    expect(composerPlugin.hoveredContentEvaluation()).toEqual("56");
     expect(".o-speech-bubble").toHaveText("56");
   });
 
@@ -283,7 +284,7 @@ describe("Composer hover", () => {
 
   test("Hovering elements do nothing if the selection start and end are different", async () => {
     await typeInComposer("=12");
-    composerStore.changeComposerCursorSelection(0, 2);
+    composerPlugin.changeComposerCursorSelection(0, 2);
     await nextTick();
     await hoverComposerContent("=");
     expect(".o-speech-bubble").toHaveCount(0);
@@ -373,10 +374,10 @@ describe("Composer hover", () => {
     await typeInComposer("=SUM(1,2)");
     const spans = fixture.querySelectorAll(".o-composer span");
     const hoveredSpan = Array.from(spans).find((s) => s.textContent === "2")!;
-    const hoverTokenSpy = jest.spyOn(composerStore, "hoverToken");
+    const hoverTokenSpy = jest.spyOn(composerPlugin, "hoverToken");
 
     triggerMouseEvent(hoveredSpan, "mousemove");
-    composerStore.setCurrentContent("=4");
+    composerPlugin.setCurrentContent("=4");
     await nextTick();
 
     jest.runAllTimers();
@@ -387,8 +388,8 @@ describe("Composer hover", () => {
 
 describe("Composer hover integration test", () => {
   beforeEach(async () => {
-    ({ model, fixture, env } = await mountSpreadsheet());
-    composerStore = env.getStore(CellComposerStore);
+    ({ model, fixture, env, getPlugin } = await mountSpreadsheet());
+    composerPlugin = getPlugin(CellComposerPlugin);
     useJestFakeTimers();
   });
 

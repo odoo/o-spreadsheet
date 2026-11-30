@@ -1,7 +1,8 @@
 import { onMounted, usePlugin, useProps } from "@odoo/owl";
 import { Token } from "../../../formulas/tokenizer";
+import { provideAndUsePlugin } from "../../../helpers/owl3_helpers";
 import { SpreadsheetRectPlugin } from "../../../owl_plugins/spreadsheet_rect_plugin";
-import { useLocalStore, useStore } from "../../../store_engine/store_hooks";
+import { useStore } from "../../../store_engine/store_hooks";
 import { Color, ComposerFocusType } from "../../../types/misc";
 import { Store } from "../../../types/store_engine";
 import { cssPropertiesToCss } from "../../helpers/css";
@@ -10,7 +11,7 @@ import { types } from "../../props_validation";
 import { ComposerSelection } from "../composer/abstract_composer_store";
 import { Composer } from "../composer/composer";
 import { ComposerFocusStore, ComposerInterface } from "../composer_focus_store";
-import { StandaloneComposerStore } from "./standalone_composer_store";
+import { StandaloneComposerPlugin } from "./standalone_composer_store";
 
 export class StandaloneComposer extends OSComponent {
   static template = "o-spreadsheet-StandaloneComposer";
@@ -31,34 +32,32 @@ export class StandaloneComposer extends OSComponent {
   });
 
   private composerFocusStore!: Store<ComposerFocusStore>;
-  private standaloneComposerStore!: Store<StandaloneComposerStore>;
   private composerInterface!: ComposerInterface;
   spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
 
   setup() {
     this.composerFocusStore = useStore(ComposerFocusStore);
-    const standaloneComposerStore = useLocalStore(StandaloneComposerStore, () => ({
-      onConfirm: this.props.onConfirm,
-      content: this.props.composerContent,
-      defaultStatic: this.props.defaultStatic ?? false,
-      contextualAutocomplete: this.props.contextualAutocomplete,
-      defaultRangeSheetId: this.props.defaultRangeSheetId,
-      getContextualColoredSymbolToken: this.props.getContextualColoredSymbolToken,
-    }));
-    this.standaloneComposerStore = standaloneComposerStore;
+    const standaloneComposerPlugin = provideAndUsePlugin(StandaloneComposerPlugin, {
+      standaloneComposerArgs: () => ({
+        onConfirm: this.props.onConfirm,
+        content: this.props.composerContent,
+        defaultStatic: this.props.defaultStatic ?? false,
+        contextualAutocomplete: this.props.contextualAutocomplete,
+        defaultRangeSheetId: this.props.defaultRangeSheetId,
+        getContextualColoredSymbolToken: this.props.getContextualColoredSymbolToken,
+      }),
+    });
     this.composerInterface = {
       id: "standaloneComposer",
-      get editionMode() {
-        return standaloneComposerStore.editionMode;
-      },
-      startEdition: this.standaloneComposerStore.startEdition,
-      setCurrentContent: this.standaloneComposerStore.setCurrentContent,
-      stopEdition: this.standaloneComposerStore.stopEdition,
+      editionMode: standaloneComposerPlugin.editionMode.bind(standaloneComposerPlugin),
+      startEdition: standaloneComposerPlugin.startEdition.bind(standaloneComposerPlugin),
+      setCurrentContent: standaloneComposerPlugin.setCurrentContent.bind(standaloneComposerPlugin),
+      stopEdition: standaloneComposerPlugin.stopEdition.bind(standaloneComposerPlugin),
     };
     onMounted(() => {
       if (this.props.autofocus && this.focus === "inactive") {
         this.composerFocusStore.focusComposer(this.composerInterface, {});
-        this.composerFocusStore.activeComposer.editionMode;
+        this.composerFocusStore.activeComposer.editionMode();
       }
     });
   }

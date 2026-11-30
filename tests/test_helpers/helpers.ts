@@ -1,11 +1,11 @@
-import { PluginInstance, proxy, useProps, xml } from "@odoo/owl";
+import { PluginInstance, proxy, usePlugin, useProps, xml } from "@odoo/owl";
 import { type ChartConfiguration } from "chart.js";
 import { setImmediate as realSetImmediate } from "timers";
 import format from "xml-formatter";
 import { functionCache } from "../../src";
 import { Action } from "../../src/actions/action";
 import { ComposerSelection } from "../../src/components/composer/composer/abstract_composer_store";
-import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import { Composer } from "../../src/components/composer/composer/composer";
 import { getCurrentSelection } from "../../src/components/helpers/dom_helpers";
 import { OSComponent } from "../../src/components/os_component";
@@ -58,12 +58,10 @@ import { HighlightPlugin } from "../../src/owl_plugins/highlight_plugin";
 import { NotificationPlugin } from "../../src/owl_plugins/notification_owl_plugin";
 import { EvaluationPluginConstructor } from "../../src/plugins/evaluation_plugin";
 import { topbarMenuRegistry } from "../../src/registries/menus/topbar_menu_registry";
-import { useStore } from "../../src/store_engine/store_hooks";
 import { GeoChartRegion } from "../../src/types/chart/geo_chart";
 import { Image } from "../../src/types/image";
 import { ModelExternalConfig } from "../../src/types/model";
 import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
-import { Store } from "../../src/types/store_engine";
 import { NotificationCallbacks } from "../../src/types/stores/notification_store_methods";
 import { XLSXExport } from "../../src/types/xlsx";
 import { isXLSXExportXMLFile } from "../../src/xlsx/helpers/xlsx_helper";
@@ -81,7 +79,7 @@ import { EN_LOCALE } from "./constants";
 import { click, DOMTarget, getTarget, getTextNodes, keyDown, keyUp } from "./dom_helper";
 import { getCellContent, getEvaluatedCell } from "./getters_helpers";
 import { mountComponent } from "./mount";
-import { makeStoreWithModel } from "./stores";
+import { makeOwlPluginManager } from "./owl_plugins_helpers";
 
 export { makeSpreadsheetActionTestEnv, mountComponent, mountSpreadsheet } from "./mount";
 
@@ -966,11 +964,10 @@ export class ComposerWrapper extends OSComponent {
   `;
   protected props = useProps() as unknown as ComposerWrapperProps;
   state = proxy({ focusComposer: <ComposerFocusType>"inactive" });
-  composerStore!: Store<CellComposerStore>;
+  composerPlugin = usePlugin(CellComposerPlugin);
 
   setup() {
     this.state.focusComposer = this.props.focusComposer;
-    this.composerStore = useStore(CellComposerStore);
   }
 
   get composerProps(): PropsOf<Composer> {
@@ -981,15 +978,14 @@ export class ComposerWrapper extends OSComponent {
         this.setEdition({ selection });
       },
       focus: this.state.focusComposer,
-      composerStore: this.composerStore,
     };
   }
 
   setEdition({ text, selection }: { text?: string; selection?: ComposerSelection }) {
-    if (this.composerStore.editionMode === "inactive") {
-      this.composerStore.startEdition(text, selection);
+    if (this.composerPlugin.editionMode() === "inactive") {
+      this.composerPlugin.startEdition(text, selection);
     } else if (text) {
-      this.composerStore.setCurrentContent(text, selection);
+      this.composerPlugin.setCurrentContent(text, selection);
     }
   }
 
@@ -1008,13 +1004,14 @@ export async function mountComposerWrapper(
   model: Model;
   fixture: HTMLElement;
   env: SpreadsheetActionEnv;
+  getPlugin: OwlPluginGetter;
 }> {
-  const { parent, fixture, env } = await mountComponent(ComposerWrapper, {
+  const { parent, fixture, env, getPlugin } = await mountComponent(ComposerWrapper, {
     props: { composerProps, focusComposer },
     model,
   });
 
-  return { parent: parent as ComposerWrapper, model, fixture, env };
+  return { parent: parent as ComposerWrapper, model, fixture, env, getPlugin };
 }
 
 export function toCellPosition(sheetId: UID, xc: string): CellPosition {
@@ -1054,17 +1051,18 @@ export function getFingerprint(
   return plugin.colors().get({ sheetId, col, row });
 }
 
-export function makeTestComposerStore(
+export function makeTestComposerPlugin(
   model: Model,
   notificationMethods?: Partial<NotificationCallbacks>
-): CellComposerStore {
-  const { store: composerStore, getPlugin } = makeStoreWithModel(model, CellComposerStore);
+): PluginInstance<typeof CellComposerPlugin> {
+  const { getPlugin } = makeOwlPluginManager([], { model });
+  const composerPlugin = getPlugin(CellComposerPlugin);
   mockNotificationMethods(getPlugin, {
     raiseError: notificationMethods?.raiseError || (() => {}),
     notifyUser: notificationMethods?.notifyUser || (() => {}),
     askConfirmation: notificationMethods?.askConfirmation || (() => {}),
   });
-  return composerStore;
+  return composerPlugin;
 }
 
 export function mockNotificationMethods(

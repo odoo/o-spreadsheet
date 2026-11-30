@@ -62,9 +62,7 @@ function setupTestStores(container: DependencyContainer) {
   composerFocusStore.focusComposer(
     {
       id: "mockTestComposer",
-      get editionMode(): EditionMode {
-        return "inactive";
-      },
+      editionMode: (): EditionMode => "inactive",
       startEdition: () => {},
       stopEdition: () => {},
       setCurrentContent: () => {},

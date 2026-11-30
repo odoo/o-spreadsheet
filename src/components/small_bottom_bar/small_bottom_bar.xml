@@ -18,7 +18,7 @@
             class="align-items-center d-flex justify-content-center o-selection-button"
             title="confirm edition"
             t-if="this.focus !== 'inactive'"
-            t-on-click="() => this.composerStore.stopEdition()">
+            t-on-click="() => this.composerPlugin.stopEdition()">
             <span class="d-flex">
               <t t-call="o-spreadsheet-Icon.CHECK"/>
             </span>

@@ -1,15 +1,14 @@
-import { CellComposerStore } from "../../../src/components/composer/composer/cell_composer_store";
-import { StandaloneComposerStore } from "../../../src/components/composer/standalone_composer/standalone_composer_store";
+import { StandaloneComposerPlugin } from "../../../src/components/composer/standalone_composer/standalone_composer_store";
 import { PIVOT_TOKEN_COLOR } from "../../../src/constants";
 import { createMeasureAutoComplete } from "../../../src/registries/auto_completes/pivot_dimension_auto_complete";
 import { createModelFromGrid, nextTick } from "../../test_helpers/helpers";
+import { makeComposerPlugin, makeOwlPluginManager } from "../../test_helpers/owl_plugins_helpers";
 import { addPivot, createModelWithPivot, updatePivot } from "../../test_helpers/pivot_helpers";
-import { makeStoreWithModel } from "../../test_helpers/stores";
 
 describe("spreadsheet pivot auto complete", () => {
   test("PIVOT.VALUE.* autocomplete pivot id", async () => {
     const model = createModelWithPivot("A1:I5");
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     addPivot(
       model,
       "A1:A4",
@@ -60,7 +59,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     for (const func of ["PIVOT", "PIVOT.HEADER", "PIVOT.VALUE"]) {
       // id as a number
       composer.startEdition(`=${func}(1`);
@@ -86,7 +85,7 @@ describe("spreadsheet pivot auto complete", () => {
         { id: "__count:sum", fieldName: "__count", aggregator: "sum" },
       ],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition("=PIVOT.VALUE(1,");
     await nextTick();
     expect(composer.autoCompleteProposals).toEqual([
@@ -116,7 +115,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE("1",');
     await nextTick();
     expect(composer.autoCompleteProposals.map((p) => p.text)).toEqual(['"Expected Revenue:sum"']);
@@ -124,7 +123,7 @@ describe("spreadsheet pivot auto complete", () => {
 
   test("PIVOT.VALUE measure with pivot id that does not exist", async () => {
     const model = createModelWithPivot("A1:I5");
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition(`=PIVOT.VALUE(9999,`);
     await nextTick();
     expect(composer.isAutoCompleteDisplayed).toBe(false);
@@ -132,7 +131,7 @@ describe("spreadsheet pivot auto complete", () => {
 
   test("PIVOT.VALUE measure without any pivot id", async () => {
     const model = createModelWithPivot("A1:I5");
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition(`=PIVOT.VALUE(,`);
     await nextTick();
     expect(composer.isAutoCompleteDisplayed).toBe(false);
@@ -145,7 +144,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue",');
     await nextTick();
     expect(composer.autoCompleteProposals).toEqual([
@@ -169,7 +168,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE("1","Expected Revenue",');
     await nextTick();
     expect(composer.autoCompleteProposals.map((p) => p.text)).toEqual(['"Stage"']);
@@ -182,7 +181,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Stage" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue",');
     await nextTick();
     expect(composer.autoCompleteProposals).toEqual([
@@ -206,7 +205,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Created on", granularity: "day" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue",');
     await nextTick();
     expect(composer.autoCompleteProposals).toEqual([
@@ -230,7 +229,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Stage" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue","sta');
     await nextTick();
     expect(composer.autoCompleteProposals.map((p) => p.text)).toEqual(['"Stage"']);
@@ -243,7 +242,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Created on", granularity: "month_number" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue", ');
     await nextTick();
     expect(composer.autoCompleteProposals.map((p) => p.text)).toEqual([
@@ -259,7 +258,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Stage" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue",');
     await nextTick();
     expect(composer.autoCompleteProposals.map((p) => p.text)).toEqual([
@@ -275,7 +274,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Stage" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue","Stage",1,');
     await nextTick();
     expect(composer.autoCompleteProposals.map((p) => p.text)).toEqual([
@@ -290,7 +289,7 @@ describe("spreadsheet pivot auto complete", () => {
       columns: [],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition(
       '=PIVOT.VALUE(1,"Expected Revenue", ,"Won","Created on:month_number", 11)'
     );
@@ -307,7 +306,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Stage" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue","Stage",');
     await nextTick();
     expect(composer.autoCompleteProposals).toEqual([
@@ -337,7 +336,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Stage" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition(`=PIVOT.VALUE(1,"Expected Revenue","Stage",${searchTerm}`);
     await nextTick();
     expect(composer.autoCompleteProposals).toEqual([
@@ -357,7 +356,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Created on", granularity: "month_number" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue","Created on:month_number",');
     await nextTick();
     expect(composer.autoCompleteProposals).toEqual([
@@ -449,7 +448,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Created on", granularity: "quarter_number" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue","Created on:quarter_number",');
     await nextTick();
     expect(composer.autoCompleteProposals).toEqual([
@@ -493,7 +492,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Created on", granularity: "day_of_month" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue","Created on:day_of_month",');
     await nextTick();
     expect(composer.autoCompleteProposals).toHaveLength(31);
@@ -524,7 +523,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Created on", granularity: "iso_week_number" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue","Created on:iso_week_number",');
     await nextTick();
     expect(composer.autoCompleteProposals).toHaveLength(54);
@@ -555,7 +554,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Created on", granularity: "day_of_week" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue","Created on:day_of_week",');
     await nextTick();
     expect(composer.autoCompleteProposals).toHaveLength(7);
@@ -586,7 +585,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Created on", granularity: "hour_number" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue","Created on:hour_number",');
     await nextTick();
     expect(composer.autoCompleteProposals).toHaveLength(24);
@@ -617,7 +616,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Created on", granularity: "minute_number" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue","Created on:minute_number",');
     await nextTick();
     expect(composer.autoCompleteProposals).toHaveLength(60);
@@ -648,7 +647,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Created on", granularity: "second_number" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue","Created on:second_number",');
     await nextTick();
     expect(composer.autoCompleteProposals).toHaveLength(60);
@@ -679,7 +678,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Created on", granularity: "month_number" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue","Created on:month_number",11,');
     await nextTick();
     expect(composer.autoCompleteProposals.map((p) => p.text)).toEqual(['"Stage"']);
@@ -692,7 +691,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [{ fieldName: "Stage" }],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.VALUE(1,"Expected Revenue","not a dimension",');
     await nextTick();
     expect(composer.isAutoCompleteDisplayed).toBe(false);
@@ -705,7 +704,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition("=PIVOT.HEADER(1,");
     await nextTick();
     expect(composer.autoCompleteProposals.map((p) => p.text)).toEqual(['"Stage"']);
@@ -722,7 +721,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.HEADER(1,"sta');
     await nextTick();
     expect(composer.autoCompleteProposals.map((p) => p.text)).toEqual(['"Stage"']);
@@ -739,7 +738,7 @@ describe("spreadsheet pivot auto complete", () => {
       rows: [],
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
-    const { store: composer } = makeStoreWithModel(model, CellComposerStore);
+    const { composer } = makeComposerPlugin(model);
     composer.startEdition('=PIVOT.HEADER(1,"Stage",');
     await nextTick();
     expect(composer.autoCompleteProposals.map((p) => p.text)).toEqual(['"New"', '"Won"']);
@@ -765,15 +764,18 @@ describe("spreadsheet pivot auto complete", () => {
       ],
     });
     const pivot = model.getters.getPivot("1");
-    const { store: composer } = makeStoreWithModel(model, StandaloneComposerStore, () => ({
-      content: "=1+E",
-      defaultRangeSheetId: model.getters.getActiveSheetId(),
-      onConfirm: () => {},
-      contextualAutocomplete: createMeasureAutoComplete(
-        pivot.definition,
-        pivot.getMeasure("Stage:count")
-      ),
-    }));
+    const { getPlugin } = makeOwlPluginManager([StandaloneComposerPlugin], {
+      standaloneComposerArgs: () => ({
+        content: "=1+E",
+        defaultRangeSheetId: model.getters.getActiveSheetId(),
+        onConfirm: () => {},
+        contextualAutocomplete: createMeasureAutoComplete(
+          pivot.definition,
+          pivot.getMeasure("Stage:count")
+        ),
+      }),
+    });
+    const composer = getPlugin(StandaloneComposerPlugin);
     composer.startEdition();
     await nextTick();
     expect(composer.autoCompleteProposals).toEqual([
@@ -798,15 +800,18 @@ describe("spreadsheet pivot auto complete", () => {
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
     const pivot = model.getters.getPivot("1");
-    const { store: composer } = makeStoreWithModel(model, StandaloneComposerStore, () => ({
-      content: "=1+S",
-      defaultRangeSheetId: model.getters.getActiveSheetId(),
-      onConfirm: () => {},
-      contextualAutocomplete: createMeasureAutoComplete(
-        pivot.definition,
-        pivot.getMeasure("Expected Revenue:sum")
-      ),
-    }));
+    const { getPlugin } = makeOwlPluginManager([StandaloneComposerPlugin], {
+      standaloneComposerArgs: () => ({
+        content: "=1+S",
+        defaultRangeSheetId: model.getters.getActiveSheetId(),
+        onConfirm: () => {},
+        contextualAutocomplete: createMeasureAutoComplete(
+          pivot.definition,
+          pivot.getMeasure("Expected Revenue:sum")
+        ),
+      }),
+    });
+    const composer = getPlugin(StandaloneComposerPlugin);
     composer.startEdition();
     await nextTick();
     expect(composer.autoCompleteProposals).toEqual([
@@ -831,15 +836,18 @@ describe("spreadsheet pivot auto complete", () => {
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
     const pivot = model.getters.getPivot("1");
-    const { store: composer } = makeStoreWithModel(model, StandaloneComposerStore, () => ({
-      content: "=",
-      defaultRangeSheetId: model.getters.getActiveSheetId(),
-      onConfirm: () => {},
-      contextualAutocomplete: createMeasureAutoComplete(
-        pivot.definition,
-        pivot.getMeasure("Expected Revenue:sum")
-      ),
-    }));
+    const { getPlugin } = makeOwlPluginManager([StandaloneComposerPlugin], {
+      standaloneComposerArgs: () => ({
+        content: "=",
+        defaultRangeSheetId: model.getters.getActiveSheetId(),
+        onConfirm: () => {},
+        contextualAutocomplete: createMeasureAutoComplete(
+          pivot.definition,
+          pivot.getMeasure("Expected Revenue:sum")
+        ),
+      }),
+    });
+    const composer = getPlugin(StandaloneComposerPlugin);
     composer.startEdition();
     await nextTick();
     expect(composer.autoCompleteProposals).toEqual([
@@ -864,15 +872,18 @@ describe("spreadsheet pivot auto complete", () => {
       measures: [{ id: "Expected Revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
     });
     const pivot = model.getters.getPivot("1");
-    const { store: composer } = makeStoreWithModel(model, StandaloneComposerStore, () => ({
-      content: "=0",
-      defaultRangeSheetId: model.getters.getActiveSheetId(),
-      onConfirm: () => {},
-      contextualAutocomplete: createMeasureAutoComplete(
-        pivot.definition,
-        pivot.getMeasure("Expected Revenue:sum")
-      ),
-    }));
+    const { getPlugin } = makeOwlPluginManager([StandaloneComposerPlugin], {
+      standaloneComposerArgs: () => ({
+        content: "=0",
+        defaultRangeSheetId: model.getters.getActiveSheetId(),
+        onConfirm: () => {},
+        contextualAutocomplete: createMeasureAutoComplete(
+          pivot.definition,
+          pivot.getMeasure("Expected Revenue:sum")
+        ),
+      }),
+    });
+    const composer = getPlugin(StandaloneComposerPlugin);
     composer.startEdition();
     composer.setCurrentContent("="); // simulate a backspace to delete the "0"
     await nextTick();
@@ -908,15 +919,18 @@ describe("spreadsheet pivot auto complete", () => {
         ],
       });
       const pivot = model.getters.getPivot("1");
-      const { store: composer } = makeStoreWithModel(model, StandaloneComposerStore, () => ({
-        content: "",
-        defaultRangeSheetId: model.getters.getActiveSheetId(),
-        onConfirm: () => {},
-        contextualAutocomplete: createMeasureAutoComplete(
-          pivot.definition,
-          pivot.getMeasure("a:count")
-        ),
-      }));
+      const { getPlugin } = makeOwlPluginManager([StandaloneComposerPlugin], {
+        standaloneComposerArgs: () => ({
+          content: "",
+          defaultRangeSheetId: model.getters.getActiveSheetId(),
+          onConfirm: () => {},
+          contextualAutocomplete: createMeasureAutoComplete(
+            pivot.definition,
+            pivot.getMeasure("a:count")
+          ),
+        }),
+      });
+      const composer = getPlugin(StandaloneComposerPlugin);
       composer.startEdition();
       composer.setCurrentContent(content);
       await nextTick();

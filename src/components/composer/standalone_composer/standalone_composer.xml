@@ -9,7 +9,6 @@
         focus="this.focus"
         inputStyle="this.composerStyle"
         onComposerContentFocused.bind="this.onFocus"
-        composerStore="this.standaloneComposerStore"
         placeholder="this.props.placeholder"
         delimitation="this.spreadsheetRectPlugin.rect()"
       />

@@ -1,10 +1,11 @@
+import { PluginInstance } from "@odoo/owl";
 import { registries } from "../../src";
-import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import { DEFAULT_CELL_HEIGHT, DEFAULT_CELL_WIDTH } from "../../src/constants";
 import { functionRegistry } from "../../src/functions/function_registry";
 import { Model } from "../../src/model";
 import { autoCompleteProviders } from "../../src/registries/auto_completes/auto_complete_registry";
-import { Store } from "../../src/types/store_engine";
+import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { addDataValidation, selectCell } from "../test_helpers/commands_helpers";
 import {
   click,
@@ -31,7 +32,8 @@ let model: Model;
 let composerEl: Element;
 let fixture: HTMLElement;
 let parent: ComposerWrapper;
-let composerStore: Store<CellComposerStore>;
+let getPlugin: OwlPluginGetter;
+let composerPlugin: PluginInstance<typeof CellComposerPlugin>;
 
 async function typeInComposer(text: string, fromScratch: boolean = true) {
   if (fromScratch) {
@@ -69,12 +71,12 @@ beforeEach(() => {
 
 describe("Functions autocomplete", () => {
   beforeEach(async () => {
-    ({ model, fixture, parent } = await mountComposerWrapper());
+    ({ model, fixture, parent, getPlugin } = await mountComposerWrapper());
     // start composition
     parent.startComposition();
     await nextTick();
     composerEl = fixture.querySelector("div.o-composer")!;
-    composerStore = parent.env.getStore(CellComposerStore);
+    composerPlugin = getPlugin(CellComposerPlugin);
   });
 
   describe("autocomplete", () => {
@@ -283,20 +285,20 @@ describe("Functions autocomplete", () => {
         (el) => el.parentElement?.parentElement
       );
 
-      expect(composerStore.autoCompleteProposals).toHaveLength(2);
-      expect(composerStore.showSelectionIndicator).toBe(true);
+      expect(composerPlugin.autoCompleteProposals).toHaveLength(2);
+      expect(composerPlugin.showSelectionIndicator).toBe(true);
       expect(proposals[0]?.classList).not.toContain("o-autocomplete-value-focus");
       expect(proposals[1]?.classList).not.toContain("o-autocomplete-value-focus");
 
       await keyDown({ key: "ArrowDown" });
       expect(proposals[0]?.classList).toContain("o-autocomplete-value-focus");
       expect(proposals[1]?.classList).not.toContain("o-autocomplete-value-focus");
-      expect(composerStore.currentContent).toBe("=SUM(");
+      expect(composerPlugin.currentContent).toBe("=SUM(");
 
       await keyDown({ key: "ArrowUp" });
       expect(proposals[0]?.classList).not.toContain("o-autocomplete-value-focus");
       expect(proposals[1]?.classList).toContain("o-autocomplete-value-focus");
-      expect(composerStore.currentContent).toBe("=SUM(");
+      expect(composerPlugin.currentContent).toBe("=SUM(");
     });
 
     test("key left or right selects adjacent cell instead of a proposal", async () => {
@@ -307,18 +309,18 @@ describe("Functions autocomplete", () => {
         selectProposal() {},
       });
       await typeInComposer("=SUM(");
-      expect(composerStore.autoCompleteProposals).toHaveLength(1);
-      expect(composerStore.showSelectionIndicator).toBe(true);
+      expect(composerPlugin.autoCompleteProposals).toHaveLength(1);
+      expect(composerPlugin.showSelectionIndicator).toBe(true);
       expect(
         fixture.querySelector(".o-autocomplete-value")?.parentElement?.classList
       ).not.toContain("o-autocomplete-value-focus");
       await keyDown({ key: "ArrowRight" });
-      expect(composerStore.currentContent).toBe("=SUM(B1");
+      expect(composerPlugin.currentContent).toBe("=SUM(B1");
       expect(fixture.querySelector(".o-autocomplete-value")).toBeNull();
 
       // now that a reference is selected, arrow up/down should select cells, not select a proposal
       await keyDown({ key: "ArrowDown" });
-      expect(composerStore.currentContent).toBe("=SUM(B2");
+      expect(composerPlugin.currentContent).toBe("=SUM(B2");
     });
 
     test("autocomplete should not appear when typing '=S', stop the edition, and editing back", async () => {
@@ -354,14 +356,14 @@ describe("Functions autocomplete", () => {
       // Enter should CONFIRM as-typed (no autocomplete) and stop edition
       await keyDown({ key: "Enter" });
       expect(getCellText(model, "A1")).toBe("=SU");
-      expect(composerStore.editionMode).toBe("inactive");
+      expect(composerPlugin.editionMode()).toBe("inactive");
 
       // show it again
       await typeInComposer("=SU");
       await click(fixture, "[data-icon='help_f']");
       expect(fixture.querySelectorAll(".o-autocomplete-value")).toHaveLength(1);
       await keyDown({ key: "Enter" });
-      expect(composerStore.currentContent).toBe("=SUM(");
+      expect(composerPlugin.currentContent).toBe("=SUM(");
     });
 
     test("after force-closing assistant, plain text in another cell still confirms", async () => {
@@ -374,7 +376,7 @@ describe("Functions autocomplete", () => {
       await typeInComposer("hello");
       await keyDown({ key: "Enter" });
       expect(getCellText(model, "A2")).toBe("hello");
-      expect(parent.env.getStore(CellComposerStore).editionMode).toBe("inactive");
+      expect(parent.env.getStore(CellComposerPlugin).editionMode()).toBe("inactive");
     });
 
     test("autocomplete proposal can be automatically expanded", async () => {
@@ -501,12 +503,12 @@ describe("Data validation autocomplete", () => {
 
 describe("Autocomplete parenthesis", () => {
   beforeEach(async () => {
-    ({ model, fixture, parent } = await mountComposerWrapper());
+    ({ model, fixture, parent, getPlugin } = await mountComposerWrapper());
     // start composition
     parent.startComposition();
     await nextTick();
     composerEl = fixture.querySelector("div.o-composer")!;
-    composerStore = parent.env.getStore(CellComposerStore);
+    composerPlugin = getPlugin(CellComposerPlugin);
   });
 
   test("=sum(1,2 + enter adds closing parenthesis", async () => {
@@ -551,22 +553,22 @@ describe("Autocomplete parenthesis", () => {
     selectCell(model, "A1");
     //edit A1
     parent.setEdition({});
-    composerStore.changeComposerCursorSelection(1, 4);
+    composerPlugin.changeComposerCursorSelection(1, 4);
     await nextTick();
 
     await typeInComposer("if", false);
-    expect(composerStore.currentContent).toBe("=if(1,2)");
+    expect(composerPlugin.currentContent).toBe("=if(1,2)");
   });
 
   test("=S( + edit S with autocomplete does not add left parenthesis", async () => {
     composerEl = await typeInComposer("=S(");
     // go behind the letter "S"
-    composerStore.changeComposerCursorSelection(2, 2);
+    composerPlugin.changeComposerCursorSelection(2, 2);
     await nextTick();
     // show autocomplete
     await typeInComposer("U", false);
-    expect(composerStore.currentContent).toBe("=SU(");
-    expect(composerStore.composerSelection).toEqual({ start: 3, end: 3 });
+    expect(composerPlugin.currentContent).toBe("=SU(");
+    expect(composerPlugin.composerSelection).toEqual({ start: 3, end: 3 });
     expect(document.activeElement).toBe(composerEl);
     expect(fixture.querySelectorAll(".o-autocomplete-value")).toHaveLength(1);
     // select the SUM function
@@ -579,7 +581,7 @@ describe("Autocomplete parenthesis", () => {
       focusNodeText: "(",
       focusOffset: 1,
     });
-    expect(composerStore.composerSelection).toEqual({ start: 5, end: 5 });
+    expect(composerPlugin.composerSelection).toEqual({ start: 5, end: 5 });
   });
 
   test("=sum(sum(1,2 + enter add 2 closing parenthesis", async () => {
@@ -603,7 +605,7 @@ describe("Autocomplete parenthesis", () => {
   test("=s + tab should allow to select a ref", async () => {
     await typeInComposer("=s");
     await keyDown({ key: "Tab" });
-    expect(composerStore.editionMode).toBe("selecting");
+    expect(composerPlugin.editionMode()).toBe("selecting");
   });
 });
 
@@ -761,13 +763,13 @@ test("aucomplete supports values with similar names", async () => {
     },
     selectProposal() {},
   });
-  ({ fixture, parent } = await mountComposerWrapper());
+  ({ fixture, parent, getPlugin } = await mountComposerWrapper());
   // start composition
   parent.startComposition();
   await nextTick();
   composerEl = fixture.querySelector("div.o-composer")!;
 
-  composerStore = parent.env.getStore(CellComposerStore);
+  composerPlugin = getPlugin(CellComposerPlugin);
   await typeInComposer("=s");
   expect(fixture.querySelectorAll(".o-autocomplete-value")).toHaveLength(2);
 });

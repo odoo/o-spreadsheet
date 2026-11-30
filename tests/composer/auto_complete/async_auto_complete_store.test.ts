@@ -1,8 +1,7 @@
-import { CellComposerStore } from "../../../src/components/composer/composer/cell_composer_store";
 import { autoCompleteProviders } from "../../../src/registries/auto_completes/auto_complete_registry";
 import { registerCleanup } from "../../setup/jest.setup";
 import { nextTick, useJestFakeTimers } from "../../test_helpers/helpers";
-import { makeStore } from "../../test_helpers/stores";
+import { makeComposerPlugin } from "../../test_helpers/owl_plugins_helpers";
 
 describe("Async auto complete", () => {
   test("only the latest async auto-complete is taken into account", async () => {
@@ -18,7 +17,7 @@ describe("Async auto complete", () => {
       selectProposal() {},
     });
     registerCleanup(() => autoCompleteProviders.remove("async_test"));
-    const { store: composer } = makeStore(CellComposerStore);
+    const { composer } = makeComposerPlugin();
     composer.startEdition();
     // first auto-complete will resolve in 100ms (after the next one)
     composer.setCurrentContent("=a");

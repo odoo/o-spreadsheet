@@ -146,9 +146,7 @@ describe("split to columns sidePanel component", () => {
     composerFocusStore.focusComposer(
       {
         id: "testComposer",
-        get editionMode(): EditionMode {
-          return "editing";
-        },
+        editionMode: (): EditionMode => "editing",
         startEdition: () => {},
         stopEdition: () => {},
         setCurrentContent: () => {},

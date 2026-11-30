@@ -15,7 +15,7 @@ import { cssPropertiesToCss, getTextDecoration } from "../../helpers/css";
 import { isMobileOS } from "../../helpers/dom_helpers";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
-import { CellComposerStore } from "../composer/cell_composer_store";
+import { CellComposerPlugin } from "../composer/cell_composer_store";
 import { Composer } from "../composer/composer";
 import { ComposerFocusStore, ComposerInterface } from "../composer_focus_store";
 
@@ -44,7 +44,7 @@ export class GridComposer extends OSComponent {
     sheetId: this.model().getters.getActiveSheetId(),
   };
 
-  private composerStore!: Store<CellComposerStore>;
+  private composerPlugin = usePlugin(CellComposerPlugin);
   composerFocusStore!: Store<ComposerFocusStore>;
   private viewPlugin = usePlugin(ViewportsPlugin);
 
@@ -55,17 +55,13 @@ export class GridComposer extends OSComponent {
   }
 
   setup() {
-    const composerStore = useStore(CellComposerStore);
-    this.composerStore = composerStore;
     this.composerFocusStore = useStore(ComposerFocusStore);
     this.composerInterface = {
       id: "gridComposer",
-      get editionMode() {
-        return composerStore.editionMode;
-      },
-      startEdition: this.composerStore.startEdition,
-      setCurrentContent: this.composerStore.setCurrentContent,
-      stopEdition: this.composerStore.stopEdition,
+      editionMode: this.composerPlugin.editionMode.bind(this.composerPlugin),
+      startEdition: this.composerPlugin.startEdition.bind(this.composerPlugin),
+      setCurrentContent: this.composerPlugin.setCurrentContent.bind(this.composerPlugin),
+      stopEdition: this.composerPlugin.stopEdition.bind(this.composerPlugin),
     };
     this.composerFocusStore.focusComposer(this.composerInterface, { focusMode: "inactive" });
     onWillUpdateProps(() => {
@@ -79,7 +75,7 @@ export class GridComposer extends OSComponent {
   }
 
   get cellReference(): string {
-    const { col, row, sheetId } = this.composerStore.currentEditedCell;
+    const { col, row, sheetId } = this.composerPlugin.currentEditedCell;
     const prefixSheet = sheetId !== this.model().getters.getActiveSheetId();
     return getFullReference(
       prefixSheet ? this.model().getters.getSheetName(sheetId) : undefined,
@@ -124,17 +120,16 @@ export class GridComposer extends OSComponent {
           content,
         }),
       onInputContextMenu: this.props.onInputContextMenu,
-      composerStore: this.composerStore,
       inputStyle: `max-height: ${maxHeight}px;`,
-      inputMode: this.composerStore.editionMode === "inactive" ? "none" : undefined,
+      inputMode: this.composerPlugin.editionMode() === "inactive" ? "none" : undefined,
     };
   }
 
   get containerStyle(): string {
-    if (this.composerStore.editionMode === "inactive" || isMobileOS()) {
+    if (this.composerPlugin.editionMode() === "inactive" || isMobileOS()) {
       return `z-index: -1000; opacity: 0;`; // opacity 0 for safari on ios
     }
-    const _isFormula = isFormula(this.composerStore.currentContent);
+    const _isFormula = isFormula(this.composerPlugin.currentContent);
     const cell = this.model().getters.getActiveCell();
     const position = this.model().getters.getActivePosition();
     const style = this.model().getters.getCellComputedStyle(position);
@@ -195,14 +190,14 @@ export class GridComposer extends OSComponent {
   }
 
   private updateComponentPosition() {
-    const isEditing = this.composerFocusStore.activeComposer.editionMode !== "inactive";
+    const isEditing = this.composerFocusStore.activeComposer.editionMode() !== "inactive";
     if (!isEditing && this.composerFocusStore.activeComposer !== this.composerInterface) {
       this.composerFocusStore.focusComposer(this.composerInterface, { focusMode: "inactive" });
     }
 
     let shouldRecomputeRect = !deepEquals(
       this.currentEditedCell,
-      this.composerStore.currentEditedCell
+      this.composerPlugin.currentEditedCell
     );
 
     if (this.isEditing !== isEditing) {
@@ -211,7 +206,7 @@ export class GridComposer extends OSComponent {
         this.rect = this.defaultRect;
         return;
       }
-      this.currentEditedCell = this.composerStore.currentEditedCell;
+      this.currentEditedCell = this.composerPlugin.currentEditedCell;
       shouldRecomputeRect = true;
     }
 
@@ -223,7 +218,7 @@ export class GridComposer extends OSComponent {
   }
 
   private updateCellReferenceVisibility() {
-    if (this.composerStore.editionMode === "inactive") {
+    if (this.composerPlugin.editionMode() === "inactive") {
       this.isCellReferenceVisible = false;
       return;
     }
@@ -233,7 +228,7 @@ export class GridComposer extends OSComponent {
     const sheetId = this.model().getters.getActiveSheetId();
     const zone = positionToZone(this.model().getters.getSelection().anchor.cell);
     const rect = this.viewPlugin.viewports().getVisibleRect(sheetId, zone);
-    if (!deepEquals(rect, this.rect) || sheetId !== this.composerStore.currentEditedCell.sheetId) {
+    if (!deepEquals(rect, this.rect) || sheetId !== this.composerPlugin.currentEditedCell.sheetId) {
       this.isCellReferenceVisible = true;
     }
   }

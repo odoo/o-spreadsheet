@@ -32,7 +32,7 @@ import {
   getSelectionAnchorCellXc,
   getStyle,
 } from "../test_helpers/getters_helpers";
-import { getMergeCellMap, makeTestComposerStore, XCToMergeCellMap } from "../test_helpers/helpers";
+import { getMergeCellMap, makeTestComposerPlugin, XCToMergeCellMap } from "../test_helpers/helpers";
 
 function getCellsXC(model: Model): string[] {
   return model.getters.getCells(model.getters.getActiveSheetId()).map((cell) => {
@@ -126,14 +126,14 @@ describe("merges", () => {
     const model = new Model({
       sheets: [{ colNumber: 10, rowNumber: 10, cells: { B2: "b2" }, merges: ["B2:C3"] }],
     });
-    const composerStore = makeTestComposerStore(model);
+    const composerPlugin = makeTestComposerPlugin(model);
 
     selectCell(model, "C3");
     expect(getSelectionAnchorCellXc(model)).toBe("C3");
-    composerStore.startEdition();
-    expect(composerStore.currentContent).toBe("b2");
-    composerStore.setCurrentContent("new value");
-    composerStore.stopEdition();
+    composerPlugin.startEdition();
+    expect(composerPlugin.currentContent).toBe("b2");
+    composerPlugin.setCurrentContent("new value");
+    composerPlugin.stopEdition();
     expect(getCellContent(model, "B2")).toBe("new value");
   });
 

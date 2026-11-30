@@ -1,10 +1,11 @@
+import { PluginInstance } from "@odoo/owl";
 import { DEFAULT_LOCALE, setTranslationMethod } from "../../src";
-import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import { arg } from "../../src/functions/arguments";
 import { functionRegistry } from "../../src/functions/function_registry";
 import type { Model } from "../../src/model";
 import { _t } from "../../src/translation";
-import { Store } from "../../src/types/store_engine";
+import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { registerCleanup } from "../setup/jest.setup";
 import { updateLocale } from "../test_helpers/commands_helpers";
 import { click, getTextNodes, keyDown, keyUp } from "../test_helpers/dom_helper";
@@ -22,7 +23,8 @@ let composerEl: Element;
 let fixture: HTMLElement;
 let parent: ComposerWrapper;
 let model: Model;
-let composerStore: Store<CellComposerStore>;
+let composerPlugin: PluginInstance<typeof CellComposerPlugin>;
+let getPlugin: OwlPluginGetter;
 
 const queryFormulaArgName =
   ".o-formula-assistant-arg .o-formula-assistant-focus span:first-child span:first-child";
@@ -50,12 +52,12 @@ async function typeInComposer(text: string, fromScratch: boolean = true) {
 }
 
 beforeEach(async () => {
-  ({ fixture, parent, model } = await mountComposerWrapper());
+  ({ fixture, parent, model, getPlugin } = await mountComposerWrapper());
   // start composition
   parent.startComposition();
   await nextTick();
   composerEl = fixture.querySelector("div.o-composer")!;
-  composerStore = parent.env.getStore(CellComposerStore);
+  composerPlugin = getPlugin(CellComposerPlugin);
 });
 
 describe("formula assistant", () => {
@@ -272,14 +274,14 @@ describe("formula assistant", () => {
       expect(fixture.querySelectorAll(".o-formula-assistant")).toHaveLength(1);
       await keyDown({ key: "ArrowRight" });
       await keyUp({ key: "ArrowRight" });
-      expect(composerStore.currentContent).toBe("=FUNC1(1,B1");
+      expect(composerPlugin.currentContent).toBe("=FUNC1(1,B1");
       expect(fixture.querySelectorAll(".o-formula-assistant")).toHaveLength(0);
     });
 
     test("use arrowKey during 'editing' mode in a function should display formula assistant", async () => {
       await typeInComposer("=FUNC1(1");
       expect(fixture.querySelectorAll(".o-formula-assistant")).toHaveLength(1);
-      expect(composerStore.editionMode).toBe("editing");
+      expect(composerPlugin.editionMode()).toBe("editing");
     });
 
     test("can close and open the formula assistant", async () => {

@@ -1,4 +1,4 @@
-import { CellComposerStore } from "../../components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../components/composer/composer/cell_composer_store";
 import { tokenColors } from "../../constants";
 import { CompiledFormula } from "../../formulas/compiler";
 import { EnrichedToken } from "../../formulas/composer_tokenizer";
@@ -69,7 +69,7 @@ export function makeMeasureProposal(measure: PivotMeasure) {
  * Must be bound to the autocomplete provider.
  */
 export function insertTokenAfterArgSeparator(
-  this: { composer: CellComposerStore },
+  this: { composer: CellComposerPlugin },
   tokenAtCursor: EnrichedToken,
   proposal: AutoCompleteProposal
 ) {
@@ -91,7 +91,7 @@ export function insertTokenAfterArgSeparator(
  * @param {AutoCompleteProposal} proposal
  */
 export function insertTokenAfterLeftParenthesis(
-  this: { composer: CellComposerStore },
+  this: { composer: CellComposerPlugin },
   tokenAtCursor: EnrichedToken,
   proposal: AutoCompleteProposal
 ) {

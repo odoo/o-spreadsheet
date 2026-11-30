@@ -1,8 +1,8 @@
 <templates>
   <t t-name="o-spreadsheet-Composer">
     <div class="o-composer-container w-100 h-100" t-ref="this.containerRef">
-      <t t-set="autoCompleteProposals" t-value="this.props.composerStore.autoCompleteProposals"/>
-      <t t-set="canBeToggled" t-value="this.props.composerStore.canBeToggled"/>
+      <t t-set="autoCompleteProposals" t-value="this.composerPlugin.autoCompleteProposals"/>
+      <t t-set="canBeToggled" t-value="this.composerPlugin.canBeToggled"/>
       <t
         t-set="assistantIsAvailable"
         t-value="this.props.showAssistant and (autoCompleteProposals.length or this.functionDescriptionState.showDescription)"
@@ -76,15 +76,15 @@
           <TextValueProvider
             t-if="autoCompleteProposals.length"
             proposals="autoCompleteProposals"
-            selectedIndex="this.props.composerStore.autoCompleteSelectedIndex"
+            selectedIndex="this.composerPlugin.autoCompleteSelectedIndex"
             onValueSelected.bind="this.autoComplete"
-            onValueHovered.bind="this.props.composerStore.selectAutoCompleteIndex"
+            onValueHovered="(index) => this.composerPlugin.selectAutoCompleteIndex(index)"
           />
         </div>
       </div>
       <SpeechBubble
         t-if="this.displaySpeechBubble"
-        content="this.props.composerStore.hoveredContentEvaluation"
+        content="this.composerPlugin.hoveredContentEvaluation()"
         anchorRect="this.composerState.hoveredRect"
       />
     </div>

@@ -1,4 +1,4 @@
-import { usePlugin } from "@odoo/owl";
+import { onWillDestroy, signal, usePlugin } from "@odoo/owl";
 import { DEFAULT_TOKEN_COLOR, tokenColors } from "../../../constants";
 import { composerTokenize, EnrichedToken } from "../../../formulas/composer_tokenizer";
 import { AST, iterateAstNodes, parseTokens } from "../../../formulas/parser";
@@ -17,6 +17,7 @@ import { isSheetNameEqual } from "../../../helpers/sheet";
 import { getZoneArea, isEqual, positionToZone, zoneToDimension } from "../../../helpers/zones";
 import { HighlightPlugin } from "../../../owl_plugins/highlight_plugin";
 import { NotificationPlugin } from "../../../owl_plugins/notification_owl_plugin";
+import { OwlPluginWithModel } from "../../../owl_plugins/owl_plugin_with_model";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
 import {
   AutoCompleteProposal,
@@ -24,7 +25,6 @@ import {
   AutoCompleteProviderDefinition,
   autoCompleteProviders,
 } from "../../../registries/auto_completes/auto_complete_registry";
-import { SpreadsheetStore } from "../../../stores/spreadsheet_store";
 import { _t } from "../../../translation";
 import { Command } from "../../../types/commands";
 import { EvaluationError } from "../../../types/errors";
@@ -41,7 +41,6 @@ import {
   Zone,
 } from "../../../types/misc";
 import { Range, RangePart } from "../../../types/range";
-import { Get } from "../../../types/store_engine";
 import { AutoCompletePlugin } from "../autocomplete_dropdown/autocomplete_dropdown_plugin";
 
 export interface ComposerSelection {
@@ -54,79 +53,77 @@ interface TypedRange {
   range: Range;
 }
 
-export abstract class AbstractComposerStore extends SpreadsheetStore {
-  mutators = [
-    "startEdition",
-    "setCurrentContent",
-    "stopEdition",
-    "stopComposerRangeSelection",
-    "cancelEdition",
-    "cycleReferences",
-    "hideHelp",
-    "autoCompleteOrStop",
-    "insertAutoCompleteValue",
-    "moveAutoCompleteSelection",
-    "selectAutoCompleteIndex",
-    "toggleEditionMode",
-    "changeComposerCursorSelection",
-    "replaceComposerCursorSelection",
-    "hoverToken",
-  ] as const;
-  protected col: HeaderIndex = 0;
-  protected row: HeaderIndex = 0;
-  editionMode: EditionMode = "inactive";
-  sheetId: UID = "";
-  protected _currentContent: string = "";
-  currentTokens: EnrichedToken[] = [];
-  protected selectionStart: number = 0;
-  protected selectionEnd: number = 0;
-  protected initialContent: string | undefined = "";
-  private colorIndexByRange: { [xc: string]: number } = {};
+/**
+ * Base class used for the composer plugin. Not a real abstract class, as abstract classes cannot be used in `usePlugin`.
+ */
+export class AbstractComposerPlugin extends OwlPluginWithModel {
+  static id = "ComposerPlugin";
+  protected col = signal<HeaderIndex>(0);
+  protected row = signal<HeaderIndex>(0);
+  editionMode = signal<EditionMode>("inactive");
+  sheetId = signal<UID>("");
+  protected _currentContent = signal<string>("");
+  currentTokens = signal<EnrichedToken[]>([]);
+  protected selectionStart = signal<number>(0);
+  protected selectionEnd = signal<number>(0);
+  protected initialContent = signal<string | undefined>("");
+  private colorIndexByRange = signal<{ [xc: string]: number }>({});
   private autoCompletePlugin = usePlugin(AutoCompletePlugin);
-  private hasSelectedAProposal: boolean = false;
+  private hasSelectedAProposal = signal<boolean>(false);
 
-  hoveredTokens: EnrichedToken[] = [];
-  hoveredContentEvaluation: string = "";
+  hoveredTokens = signal<EnrichedToken[]>([]);
+  hoveredContentEvaluation = signal<string>("");
+  blurredTokens = signal<Set<EnrichedToken>>(new Set());
+  linkedParenthesisTokens = signal<Set<EnrichedToken>>(new Set());
+  tokenColors = signal<Map<EnrichedToken, Color>>(new Map());
 
   private autoCompleteKeepLast = new KeepLast<AutoCompleteProvider | undefined>();
   protected notificationPlugin = usePlugin(NotificationPlugin);
   private highlightPlugin = usePlugin(HighlightPlugin);
   private viewPlugin = usePlugin(ViewportsPlugin);
 
-  constructor(get: Get) {
-    super(get);
+  setup() {
+    super.setup();
     this.highlightPlugin.register(this);
-    this.onDispose(() => {
+    onWillDestroy(() => {
       this.highlightPlugin.unRegister(this);
       this._cancelEdition();
     });
   }
-  protected abstract confirmEdition(content: string): void;
-  protected abstract getComposerContent(
+  protected confirmEdition(content: string): void {
+    throw new Error("Implement this method in the subclass");
+  }
+  protected getComposerContent(
     position: CellPosition,
     selection?: ComposerSelection
-  ): { text: string; adjustedSelection?: ComposerSelection };
+  ): { text: string; adjustedSelection?: ComposerSelection } {
+    throw new Error("Implement this method in the subclass");
+  }
   // We need to use different canonicalize method in the standalone composer and the cell composer where dates should not be converted (they are not canonicals on UPDATE_CELL)
-  protected abstract getCurrentCanonicalContent(): string;
+  protected getCurrentCanonicalContent(): string {
+    throw new Error("Implement this method in the subclass");
+  }
 
-  abstract stopEdition(direction?: Direction): void;
+  stopEdition(direction?: Direction): void {
+    throw new Error("Implement this method in the subclass");
+  }
 
   private handleEvent(event: SelectionEvent) {
-    const sheetId = this.getters.getActiveSheetId();
+    const sheetId = this.model().getters.getActiveSheetId();
     let unboundedZone: UnboundedZone;
     if (event.options.unbounded) {
-      unboundedZone = this.getters.getUnboundedZone(sheetId, event.anchor.zone);
+      unboundedZone = this.model().getters.getUnboundedZone(sheetId, event.anchor.zone);
     } else {
       unboundedZone = event.anchor.zone;
     }
     switch (event.mode) {
       case "newAnchor":
-        if (this.editionMode === "selecting") {
+        if (this.editionMode() === "selecting") {
           this.insertSelectedRange(unboundedZone);
         }
         break;
       default:
-        if (this.editionMode === "selecting") {
+        if (this.editionMode() === "selecting") {
           this.replaceSelectedRange(unboundedZone);
         } else {
           this.updateComposerRange(event.previousAnchor.zone, unboundedZone);
@@ -136,11 +133,11 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
   }
 
   changeComposerCursorSelection(start: number, end: number) {
-    if (!this.isSelectionValid(this._currentContent.length, start, end)) {
+    if (!this.isSelectionValid(this._currentContent().length, start, end)) {
       return;
     }
-    this.selectionStart = start;
-    this.selectionEnd = end;
+    this.selectionStart.set(start);
+    this.selectionEnd.set(end);
     this.stopComposerRangeSelection();
     this.computeFormulaCursorContext();
     this.computeParenthesisRelatedToCursor();
@@ -149,16 +146,16 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
 
   stopComposerRangeSelection() {
     if (this.isSelectingRange) {
-      this.editionMode = "editing";
+      this.editionMode.set("editing");
     }
   }
 
   startEdition(text?: string, selection?: ComposerSelection) {
-    const { col, row, sheetId } = this.getters.getActivePosition();
-    this.model.dispatch("SELECT_FIGURE", { figureId: null });
+    const { col, row, sheetId } = this.model().getters.getActivePosition();
+    this.model().dispatch("SELECT_FIGURE", { figureId: null });
     this.viewPlugin.scrollToCell(sheetId, col, row);
 
-    if (this.editionMode !== "inactive" && text) {
+    if (this.editionMode() !== "inactive" && text) {
       this.setContent(text, selection);
     } else {
       this._startEdition(text, selection);
@@ -201,9 +198,9 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
         const { left, top } = cmd.zone;
         // changing the highlight can conflit with the 'selecting' mode
         if (this.isSelectingRange) {
-          this.editionMode = "editing";
+          this.editionMode.set("editing");
         }
-        this.model.selection.resetAnchor(this, {
+        this.model().selection.resetAnchor(this, {
           cell: { col: left, row: top },
           zone: cmd.zone,
         });
@@ -216,21 +213,21 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
   // ---------------------------------------------------------------------------
 
   get currentContent(): string {
-    if (this.editionMode === "inactive") {
-      return this.getComposerContent(this.getters.getActivePosition()).text;
+    if (this.editionMode() === "inactive") {
+      return this.getComposerContent(this.model().getters.getActivePosition()).text;
     }
-    return this._currentContent;
+    return this._currentContent();
   }
 
   get composerSelection(): ComposerSelection {
     return {
-      start: this.selectionStart,
-      end: this.selectionEnd,
+      start: this.selectionStart(),
+      end: this.selectionEnd(),
     };
   }
 
   get isSelectingRange(): boolean {
-    return this.editionMode === "selecting";
+    return this.editionMode() === "selecting";
   }
 
   get showSelectionIndicator(): boolean {
@@ -241,12 +238,12 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
    * Return the (enriched) token just before the cursor.
    */
   get tokenAtCursor(): EnrichedToken | undefined {
-    const start = Math.min(this.selectionStart, this.selectionEnd);
-    const end = Math.max(this.selectionStart, this.selectionEnd);
+    const start = Math.min(this.selectionStart(), this.selectionEnd());
+    const end = Math.max(this.selectionStart(), this.selectionEnd());
     if (start === end && end === 0) {
       return undefined;
     } else {
-      return this.currentTokens.find((t) => t.start <= start && t.end >= end);
+      return this.currentTokens().find((t) => t.start <= start && t.end >= end);
     }
   }
 
@@ -267,8 +264,8 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
   }
 
   cycleReferences() {
-    const locale = this.getters.getLocale();
-    const updated = cycleFixedReference(this.composerSelection, this._currentContent, locale);
+    const locale = this.model().getters.getLocale();
+    const updated = cycleFixedReference(this.composerSelection, this._currentContent(), locale);
     if (updated === undefined) {
       return;
     }
@@ -277,42 +274,45 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
   }
 
   toggleEditionMode() {
-    if (this.editionMode === "inactive") {
+    if (this.editionMode() === "inactive") {
       return;
     }
-    const start = Math.min(this.selectionStart, this.selectionEnd);
-    const end = Math.max(this.selectionStart, this.selectionEnd);
-    const refToken = [...this.currentTokens]
+    const start = Math.min(this.selectionStart(), this.selectionEnd());
+    const end = Math.max(this.selectionStart(), this.selectionEnd());
+    const refToken = [...this.currentTokens()]
       .reverse()
       .find((tk) => tk.end >= start && end >= tk.start && tk.type === "REFERENCE");
 
-    if (this.editionMode === "editing" && refToken) {
-      const currentSheetId = this.getters.getActiveSheetId();
+    if (this.editionMode() === "editing" && refToken) {
+      const currentSheetId = this.model().getters.getActiveSheetId();
       const { sheetName, xc } = splitReference(refToken.value);
-      const sheetId = this.getters.getSheetIdByName(sheetName);
+      const sheetId = this.model().getters.getSheetIdByName(sheetName);
       if (sheetId && sheetId !== currentSheetId) {
-        this.model.dispatch("ACTIVATE_SHEET", { sheetIdFrom: currentSheetId, sheetIdTo: sheetId });
+        this.model().dispatch("ACTIVATE_SHEET", {
+          sheetIdFrom: currentSheetId,
+          sheetIdTo: sheetId,
+        });
       }
       // move cursor to the right part of the token
-      this.selectionStart = this.selectionEnd = refToken.end;
-      const zone = this.getFullySpreadRange(this.sheetId, xc).zone;
+      this.selectionStart.set(refToken.end);
+      this.selectionEnd.set(refToken.end);
+      const zone = this.getFullySpreadRange(this.sheetId(), xc).zone;
       this.captureSelection(zone);
-      this.editionMode = "selecting";
+      this.editionMode.set("selecting");
     } else {
-      this.editionMode = "editing";
+      this.editionMode.set("editing");
     }
   }
 
   hoverToken(tokenIndex: number | undefined) {
-    this.currentTokens.forEach((t) => (t.isInHoverContext = undefined));
-    const tokens = [...this.currentTokens];
+    const tokens = [...this.currentTokens()];
     if (tokenIndex === undefined || ["ARG_SEPARATOR", "SPACE"].includes(tokens[tokenIndex].type)) {
-      this.hoveredContentEvaluation = "";
-      this.hoveredTokens = [];
+      this.hoveredContentEvaluation.set("");
+      this.hoveredTokens.set([]);
       return;
     }
 
-    const missingSymbols = this.getMissingSymbols(this.currentTokens);
+    const missingSymbols = this.getMissingSymbols(this.currentTokens());
     for (const symb of missingSymbols) {
       const typeOfSymb = symb === ")" ? "RIGHT_PAREN" : "RIGHT_BRACE";
       const lastStart = tokens[tokens.length - 1].start;
@@ -337,24 +337,23 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
         notHoveredTokens.length === 1 && notHoveredTokens[0] === tokens[0] ? tokens : relatedTokens;
     }
 
-    hoveredContextTokens.forEach((t) => (t.isInHoverContext = true));
-
     let hoveredFormula = hoveredContextTokens.map((t) => t.value).join("");
     if (!isFormula(hoveredFormula)) {
       hoveredFormula = `=${hoveredFormula}`;
     }
-    const canonicalFormula = canonicalizeNumberContent(hoveredFormula, this.getters.getLocale());
+    const canonicalFormula = canonicalizeNumberContent(
+      hoveredFormula,
+      this.model().getters.getLocale()
+    );
     const result = this.evaluateCanonicalFormula(canonicalFormula);
-    this.hoveredTokens = hoveredContextTokens;
-    this.hoveredContentEvaluation = evaluationResultToDisplayString(
-      result,
-      "0",
-      this.getters.getLocale()
+    this.hoveredTokens.set(hoveredContextTokens);
+    this.hoveredContentEvaluation.set(
+      evaluationResultToDisplayString(result, "0", this.model().getters.getLocale())
     );
   }
 
   protected evaluateCanonicalFormula(canonicalFormula: string) {
-    return this.getters.evaluateFormulaResult(this.sheetId, canonicalFormula);
+    return this.model().getters.evaluateFormulaResult(this.sheetId(), canonicalFormula);
   }
 
   private getRelatedTokens(tokens: EnrichedToken[], tokenIndex: number): EnrichedToken[] {
@@ -381,7 +380,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
   }
 
   private captureSelection(zone: Zone, col?: HeaderIndex, row?: HeaderIndex) {
-    this.model.selection.capture(
+    this.model().selection.capture(
       this,
       {
         cell: { col: col ?? zone.left, row: row ?? zone.top },
@@ -404,14 +403,14 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
    * Enable the selecting mode
    */
   private startComposerRangeSelection() {
-    if (this.sheetId === this.getters.getActiveSheetId()) {
-      const zone = positionToZone({ col: this.col, row: this.row });
-      this.model.selection.resetAnchor(this, {
-        cell: { col: this.col, row: this.row },
+    if (this.sheetId() === this.model().getters.getActiveSheetId()) {
+      const zone = positionToZone({ col: this.col(), row: this.row() });
+      this.model().selection.resetAnchor(this, {
+        cell: { col: this.col(), row: this.row() },
         zone,
       });
     }
-    this.editionMode = "selecting";
+    this.editionMode.set("selecting");
   }
 
   /**
@@ -421,37 +420,37 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
    * @private
    */
   private _startEdition(str?: string, selection?: ComposerSelection) {
-    const evaluatedCell = this.getters.getActiveCell();
-    const locale = this.getters.getLocale();
+    const evaluatedCell = this.model().getters.getActiveCell();
+    const locale = this.model().getters.getLocale();
     if (str && evaluatedCell.format?.includes("%") && isNumber(str, locale)) {
       selection = selection || { start: str.length, end: str.length };
       str = `${str}%`;
     }
-    const { col, row, sheetId } = this.getters.getActivePosition();
-    this.col = col;
-    this.sheetId = sheetId;
-    this.row = row;
-    this.editionMode = "editing";
+    const { col, row, sheetId } = this.model().getters.getActivePosition();
+    this.col.set(col);
+    this.sheetId.set(sheetId);
+    this.row.set(row);
+    this.editionMode.set("editing");
     const { text, adjustedSelection } = this.getComposerContent({ sheetId, col, row }, selection);
-    this.initialContent = text;
-    this.hasSelectedAProposal = false;
-    this.setContent(str || this.initialContent, adjustedSelection ?? selection);
-    this.colorIndexByRange = {};
-    const zone = positionToZone({ col: this.col, row: this.row });
+    this.initialContent.set(text);
+    this.hasSelectedAProposal.set(false);
+    this.setContent(str || text, adjustedSelection ?? selection);
+    this.colorIndexByRange.set({});
+    const zone = positionToZone({ col: this.col(), row: this.row() });
     this.captureSelection(zone, col, row);
   }
 
   protected _stopEdition() {
-    if (this.editionMode !== "inactive") {
+    if (this.editionMode() !== "inactive") {
       this.cancelEditionAndActivateSheet();
       let content = this.getCurrentCanonicalContent();
-      const didChange = this.initialContent !== content;
+      const didChange = this.initialContent() !== content;
       if (!didChange) {
         return;
       }
       if (content) {
         if (isFormula(content)) {
-          const missingSymbols = this.getMissingSymbols(this.currentTokens);
+          const missingSymbols = this.getMissingSymbols(this.currentTokens());
           content += concat(missingSymbols);
         }
       }
@@ -460,28 +459,28 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
   }
 
   protected cancelEditionAndActivateSheet() {
-    if (this.editionMode === "inactive") {
+    if (this.editionMode() === "inactive") {
       return;
     }
     this._cancelEdition();
-    const sheetId = this.getters.getActiveSheetId();
-    if (sheetId !== this.sheetId) {
-      this.model.dispatch("ACTIVATE_SHEET", {
-        sheetIdFrom: this.getters.getActiveSheetId(),
-        sheetIdTo: this.sheetId,
+    const sheetId = this.model().getters.getActiveSheetId();
+    if (sheetId !== this.sheetId()) {
+      this.model().dispatch("ACTIVATE_SHEET", {
+        sheetIdFrom: this.model().getters.getActiveSheetId(),
+        sheetIdTo: this.sheetId(),
       });
     }
   }
 
   protected _cancelEdition() {
-    if (this.editionMode === "inactive") {
+    if (this.editionMode() === "inactive") {
       return;
     }
-    this.editionMode = "inactive";
-    this.model.selection.release(this);
-    this.colorIndexByRange = {};
-    this.hoveredTokens = [];
-    this.hoveredContentEvaluation = "";
+    this.editionMode.set("inactive");
+    this.model().selection.release(this);
+    this.colorIndexByRange.set({});
+    this.hoveredTokens.set([]);
+    this.hoveredContentEvaluation.set("");
     this.hideHelp();
   }
 
@@ -489,23 +488,24 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
    * Reset the current content to the active cell content
    */
   protected resetContent() {
-    this.setContent(this.initialContent || "");
+    this.setContent(this.initialContent() || "");
   }
 
   protected setContent(text: string, selection?: ComposerSelection, raise?: boolean) {
-    const isNewCurrentContent = this._currentContent !== text;
-    this._currentContent = text;
+    const isNewCurrentContent = this._currentContent() !== text;
+    this._currentContent.set(text);
 
     if (selection) {
-      this.selectionStart = selection.start;
-      this.selectionEnd = selection.end;
+      this.selectionStart.set(selection.start);
+      this.selectionEnd.set(selection.end);
     } else {
-      this.selectionStart = this.selectionEnd = text.length;
+      this.selectionStart.set(text.length);
+      this.selectionEnd.set(text.length);
     }
-    if (isNewCurrentContent || this.editionMode !== "inactive") {
-      const locale = this.getters.getLocale();
-      this.currentTokens = isFormula(text) ? composerTokenize(text, locale) : [];
-      const nonSpaceTokensCount = this.currentTokens.filter(
+    if (isNewCurrentContent || this.editionMode() !== "inactive") {
+      const locale = this.model().getters.getLocale();
+      this.currentTokens.set(isFormula(text) ? composerTokenize(text, locale) : []);
+      const nonSpaceTokensCount = this.currentTokens().filter(
         (token) => token.type !== "SPACE"
       ).length;
       if (nonSpaceTokensCount > 1000) {
@@ -530,7 +530,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
 
   private insertSelectedRange(zone: Zone | UnboundedZone) {
     // infer if range selected or selecting range from cursor position
-    const start = Math.min(this.selectionStart, this.selectionEnd);
+    const start = Math.min(this.selectionStart(), this.selectionEnd());
     const ref = this.getZoneReference(zone);
     if (this.canStartComposerRangeSelection()) {
       this.insertText(ref, start);
@@ -545,31 +545,31 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
   private replaceSelectedRange(zone: Zone | UnboundedZone) {
     const ref = this.getZoneReference(zone);
     const currentToken = this.tokenAtCursor;
-    const start = currentToken?.type === "REFERENCE" ? currentToken.start : this.selectionStart;
-    this.replaceText(ref, start, this.selectionEnd);
+    const start = currentToken?.type === "REFERENCE" ? currentToken.start : this.selectionStart();
+    this.replaceText(ref, start, this.selectionEnd());
   }
 
   /**
    * Replace the reference of the old zone by the new one.
    */
   private updateComposerRange(oldZone: Zone, newZone: Zone | UnboundedZone) {
-    const activeSheetId = this.getters.getActiveSheetId();
+    const activeSheetId = this.model().getters.getActiveSheetId();
 
     // There may be multiple references in the formula that match the highlighted
     // zone we want to update. We only want to update one reference.
     const tokenAtCursor = this.tokenAtCursor;
-    const tokens = tokenAtCursor ? [tokenAtCursor, ...this.currentTokens] : this.currentTokens;
+    const tokens = tokenAtCursor ? [tokenAtCursor, ...this.currentTokens()] : this.currentTokens();
     const previousRefToken = tokens
       .filter((token) => token.type === "REFERENCE")
       .find((token) => {
         const { xc, sheetName: sheet } = splitReference(token.value);
-        const sheetName = sheet || this.getters.getSheetName(this.sheetId);
+        const sheetName = sheet || this.model().getters.getSheetName(this.sheetId());
 
-        if (!isSheetNameEqual(this.getters.getSheetName(activeSheetId), sheetName)) {
+        if (!isSheetNameEqual(this.model().getters.getSheetName(activeSheetId), sheetName)) {
           return false;
         }
         const refRange = this.getFullySpreadRange(activeSheetId, xc);
-        return isEqual(this.getters.expandZone(activeSheetId, refRange.zone), oldZone);
+        return isEqual(this.model().getters.expandZone(activeSheetId, refRange.zone), oldZone);
       });
 
     if (!previousRefToken) {
@@ -577,19 +577,19 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
     }
 
     const previousRange = this.getFullySpreadRange(activeSheetId, previousRefToken.value);
-    this.selectionStart = previousRefToken!.start;
-    this.selectionEnd = this.selectionStart + previousRefToken!.value.length;
+    this.selectionStart.set(previousRefToken!.start);
+    this.selectionEnd.set(this.selectionStart() + previousRefToken!.value.length);
 
-    const newRange = this.getters.getRangeFromZone(activeSheetId, newZone);
+    const newRange = this.model().getters.getRangeFromZone(activeSheetId, newZone);
     const newRef = this.getRangeReference(newRange, previousRange.parts);
     this.replaceSelection(newRef);
   }
 
   protected getZoneReference(zone: Zone | UnboundedZone): string {
-    const inputSheetId = this.sheetId;
-    const sheetId = this.getters.getActiveSheetId();
-    const range = this.getters.getRangeFromZone(sheetId, zone);
-    return this.getters.getSelectionRangeString(range, inputSheetId, {
+    const inputSheetId = this.sheetId();
+    const sheetId = this.model().getters.getActiveSheetId();
+    const range = this.model().getters.getRangeFromZone(sheetId, zone);
+    return this.model().getters.getSelectionRangeString(range, inputSheetId, {
       allowSpilledReferences: true,
     });
   }
@@ -597,7 +597,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
   private getRangeReference(range: Range, fixedParts: Readonly<RangePart[]>) {
     const _fixedParts = [...fixedParts];
     const newRange = { ...range, parts: _fixedParts };
-    return this.getters.getSelectionRangeString(newRange, this.sheetId, {
+    return this.model().getters.getSelectionRangeString(newRange, this.sheetId(), {
       allowSpilledReferences: true,
     });
   }
@@ -607,15 +607,16 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
    * The cursor is then set at the end of the text.
    */
   private replaceSelection(text: string) {
-    const start = Math.min(this.selectionStart, this.selectionEnd);
-    const end = Math.max(this.selectionStart, this.selectionEnd);
+    const start = Math.min(this.selectionStart(), this.selectionEnd());
+    const end = Math.max(this.selectionStart(), this.selectionEnd());
     this.replaceText(text, start, end);
   }
 
   private replaceText(text: string, start: number, end: number) {
-    this._currentContent =
-      this._currentContent.slice(0, start) +
-      this._currentContent.slice(end, this._currentContent.length);
+    this._currentContent.set(
+      this._currentContent().slice(0, start) +
+        this._currentContent().slice(end, this._currentContent().length)
+    );
     this.insertText(text, start);
   }
 
@@ -624,16 +625,19 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
    * The cursor is then set at the end of the text.
    */
   private insertText(text: string, start: number) {
-    const content = this._currentContent.slice(0, start) + text + this._currentContent.slice(start);
+    const content =
+      this._currentContent().slice(0, start) + text + this._currentContent().slice(start);
     const end = start + text.length;
     this.setCurrentContent(content, { start: end, end });
   }
 
   private updateTokenColor() {
     this.updateRangeColor();
-    for (let i = 0; i < this.currentTokens.length; i++) {
-      this.currentTokens[i].color = this.getTokenColor(this.currentTokens[i]);
+    const newTokenColors = new Map<EnrichedToken, Color>();
+    for (const token of this.currentTokens()) {
+      newTokenColors.set(token, this.getTokenColor(token));
     }
+    this.tokenColors.set(newTokenColors);
   }
 
   protected getTokenColor(token: EnrichedToken): string {
@@ -642,7 +646,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
       return this.rangeXCColor(xc, sheetName) || DEFAULT_TOKEN_COLOR;
     }
     if (token.type === "SYMBOL") {
-      const namedRange = this.getters.getNamedRange(token.value);
+      const namedRange = this.model().getters.getNamedRange(token.value);
       if (namedRange) {
         return this.rangeColor(namedRange.range) || DEFAULT_TOKEN_COLOR;
       }
@@ -663,7 +667,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
   }
 
   private rangeXCColor(xc: string, sheetName?: string): Color | undefined {
-    const refSheet = sheetName ? this.model.getters.getSheetIdByName(sheetName) : this.sheetId;
+    const refSheet = sheetName ? this.model().getters.getSheetIdByName(sheetName) : this.sheetId();
     if (!refSheet) {
       return undefined;
     }
@@ -676,7 +680,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
         return false;
       }
       let zone = range.zone;
-      zone = getZoneArea(zone) === 1 ? this.model.getters.expandZone(range.sheetId, zone) : zone;
+      zone = getZoneArea(zone) === 1 ? this.model().getters.expandZone(range.sheetId, zone) : zone;
       return isEqual(zone, highlight.range.zone);
     })?.color;
   }
@@ -689,37 +693,34 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
    * context.
    */
   private computeFormulaCursorContext() {
-    // reset everything first
-    for (let i = 0; i < this.currentTokens.length; i++) {
-      this.currentTokens[i].isBlurred = false;
-    }
+    this.blurredTokens.set(this.getBlurredTokens());
+  }
 
-    if (this.selectionStart !== this.selectionEnd) {
-      return;
+  private getBlurredTokens(): Set<EnrichedToken> {
+    const blurredTokens = new Set<EnrichedToken>();
+    if (this.selectionStart() !== this.selectionEnd()) {
+      return blurredTokens;
     }
 
     const parenthesesCodeAtCursor = this.getParenthesesCodeAfterCursor();
-    const previousSymbolAtCursor = [...this.currentTokens] // a formula correspond to a symbol token
+    const previousSymbolAtCursor = [...this.currentTokens()] // a formula correspond to a symbol token
       .reverse()
       .find((t) => parenthesesCodeAtCursor.startsWith(t.parenthesesCode!) && t.type === "SYMBOL");
 
     if (!previousSymbolAtCursor) {
-      return;
+      return blurredTokens;
     }
 
     // we refer to the previous symbol parenthesesCode and not directly the
     // parenthesesCode of the token at the cursor because we don't want to
     // match cases where the token at the cursor is between parentheses which
     // are not function parentheses
-    for (let i = 0; i < this.currentTokens.length; i++) {
-      if (
-        !(this.currentTokens[i].parenthesesCode || "").startsWith(
-          previousSymbolAtCursor.parenthesesCode || ""
-        )
-      ) {
-        this.currentTokens[i].isBlurred = true;
+    for (const token of this.currentTokens()) {
+      if (!(token.parenthesesCode || "").startsWith(previousSymbolAtCursor.parenthesesCode || "")) {
+        blurredTokens.add(token);
       }
     }
+    return blurredTokens;
   }
 
   private getParenthesesCodeAfterCursor(): string {
@@ -734,45 +735,45 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
   }
 
   private computeParenthesisRelatedToCursor() {
-    // reset everything first
-    for (let i = 0; i < this.currentTokens.length; i++) {
-      this.currentTokens[i].isParenthesisLinkedToCursor = false;
-    }
+    this.linkedParenthesisTokens.set(this.getLinkedParenthesisTokens());
+  }
 
+  private getLinkedParenthesisTokens(): Set<EnrichedToken> {
+    const linkedParenthesisTokens = new Set<EnrichedToken>();
     const tokenAtCursor = this.tokenAtCursor;
     if (
       !tokenAtCursor ||
       tokenAtCursor.parenthesesCode === "" ||
       !["LEFT_PAREN", "RIGHT_PAREN"].includes(tokenAtCursor.type)
     ) {
-      return;
+      return linkedParenthesisTokens;
     }
 
-    for (let i = 0; i < this.currentTokens.length; i++) {
-      const currentToken = this.currentTokens[i];
+    for (const token of this.currentTokens()) {
       if (
-        ["LEFT_PAREN", "RIGHT_PAREN"].includes(currentToken.type) &&
-        currentToken.parenthesesCode === tokenAtCursor.parenthesesCode &&
-        currentToken !== tokenAtCursor
+        ["LEFT_PAREN", "RIGHT_PAREN"].includes(token.type) &&
+        token.parenthesesCode === tokenAtCursor.parenthesesCode &&
+        token !== tokenAtCursor
       ) {
-        this.currentTokens[i].isParenthesisLinkedToCursor = true;
-        this.tokenAtCursor.isParenthesisLinkedToCursor = true;
+        linkedParenthesisTokens.add(token);
+        linkedParenthesisTokens.add(tokenAtCursor);
       }
     }
+    return linkedParenthesisTokens;
   }
 
   private updateRangeColor() {
-    if (!isFormula(this._currentContent) || this.editionMode === "inactive") {
+    if (!isFormula(this._currentContent()) || this.editionMode() === "inactive") {
       return;
     }
-    const editionSheetId = this.sheetId;
+    const editionSheetId = this.sheetId();
     const XCs = this.getReferencedRanges().map(({ range }) =>
-      this.getters.getRangeString(range, editionSheetId)
+      this.model().getters.getRangeString(range, editionSheetId)
     );
     const colorsToKeep = {};
     for (const xc of XCs) {
-      if (this.colorIndexByRange[xc] !== undefined) {
-        colorsToKeep[xc] = this.colorIndexByRange[xc];
+      if (this.colorIndexByRange()[xc] !== undefined) {
+        colorsToKeep[xc] = this.colorIndexByRange()[xc];
       }
     }
     const usedIndexes = new Set(Object.values(colorsToKeep));
@@ -788,30 +789,30 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
       const colorIndex = xc in colorsToKeep ? colorsToKeep[xc] : nextIndex();
       colorsToKeep[xc] = colorIndex;
     }
-    this.colorIndexByRange = colorsToKeep;
+    this.colorIndexByRange.set(colorsToKeep);
   }
 
   /**
    * Highlight all ranges that can be found in the composer content.
    */
   get highlights(): Highlight[] {
-    if (!isFormula(this.currentContent) || this.editionMode === "inactive") {
+    if (!isFormula(this.currentContent) || this.editionMode() === "inactive") {
       return [];
     }
-    const editionSheetId = this.sheetId;
+    const editionSheetId = this.sheetId();
     const rangeColor = (rangeString: string) => {
-      const colorIndex = this.colorIndexByRange[rangeString];
+      const colorIndex = this.colorIndexByRange()[rangeString];
       return colors[colorIndex % colors.length];
     };
     return this.getReferencedRanges().map(({ type, range }) => {
-      const rangeString = this.getters.getRangeString(range, editionSheetId);
+      const rangeString = this.model().getters.getRangeString(range, editionSheetId);
       const { numberOfRows, numberOfCols } = zoneToDimension(range.zone);
       const zone =
         numberOfRows * numberOfCols === 1
-          ? this.getters.expandZone(range.sheetId, range.zone)
+          ? this.model().getters.expandZone(range.sheetId, range.zone)
           : range.unboundedZone;
       return {
-        range: this.model.getters.getRangeFromZone(range.sheetId, zone),
+        range: this.model().getters.getRangeFromZone(range.sheetId, zone),
         color: rangeColor(rangeString),
         interactive: type === "named_range" ? false : true,
       };
@@ -822,14 +823,17 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
    * Return ranges currently referenced in the composer
    */
   private getReferencedRanges(): TypedRange[] {
-    const editionSheetId = this.sheetId;
-    return this.currentTokens
+    const editionSheetId = this.sheetId();
+    return this.currentTokens()
       .map((token) => {
         if (token.type === "REFERENCE") {
           const range = this.getFullySpreadRange(editionSheetId, token.value);
           return { type: "reference", range };
         } else if (token.type === "SYMBOL") {
-          return { type: "named_range", range: this.getters.getNamedRange(token.value)?.range };
+          return {
+            type: "named_range",
+            range: this.model().getters.getNamedRange(token.value)?.range,
+          };
         }
         return undefined;
       })
@@ -838,17 +842,17 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
 
   private getFullySpreadRange(sheetId: UID, xc: string): Range {
     if (!xc.endsWith("#")) {
-      return this.getters.getRangeFromSheetXC(sheetId, xc);
+      return this.model().getters.getRangeFromSheetXC(sheetId, xc);
     }
     const reference = xc.slice(0, -1);
-    const range = this.getters.getRangeFromSheetXC(sheetId, reference);
-    const spreadZone = this.getters.getSpreadZone({
+    const range = this.model().getters.getRangeFromSheetXC(sheetId, reference);
+    const spreadZone = this.model().getters.getSpreadZone({
       sheetId: range.sheetId,
       col: range.zone.left,
       row: range.zone.top,
     });
     if (spreadZone) {
-      return this.getters.getRangeFromZone(range.sheetId, spreadZone);
+      return this.model().getters.getRangeFromZone(range.sheetId, spreadZone);
     }
     return range;
   }
@@ -858,7 +862,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
     void this.autoCompleteKeepLast.add(this.findAutocompleteProvider()).then((provider) => {
       if (provider) {
         this.autoCompletePlugin.useProvider(provider);
-        this.model.trigger("update");
+        this.model().trigger("update");
       }
     });
   }
@@ -869,7 +873,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
       ? this.tokenAtCursor
       : { type: "STRING", value: content };
     if (
-      this.editionMode === "inactive" ||
+      this.editionMode() === "inactive" ||
       !tokenAtCursor ||
       ["TRUE", "FALSE"].includes(tokenAtCursor.value.toUpperCase()) ||
       !(
@@ -879,7 +883,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
     ) {
       return;
     }
-    const thisCtx = { composer: this, getters: this.getters };
+    const thisCtx = { composer: this, getters: this.model().getters };
     const providersDefinitions = this.getAutoCompleteProviders();
     const providers = providersDefinitions
       .sort((a, b) => (a.sequence ?? Infinity) - (b.sequence ?? Infinity))
@@ -894,7 +898,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
       // remove tokens that are likely to be other parts of the formula that slipped in the token if it's a string
       const searchTerm = tokenAtCursor.value.replace(/[ ,\(\)]/g, "");
       if (
-        this._currentContent === this.initialContent &&
+        this._currentContent() === this.initialContent() &&
         provider.displayAllOnInitialContent &&
         proposals?.length
       ) {
@@ -907,7 +911,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
       }
       if (
         exactMatch &&
-        (this._currentContent !== this.initialContent || this.hasSelectedAProposal)
+        (this._currentContent() !== this.initialContent() || this.hasSelectedAProposal())
       ) {
         // this means the user has chosen a proposal
         return;
@@ -946,7 +950,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
   }
 
   autoCompleteOrStop(direction: Direction, assistantForcedClosed: boolean = false) {
-    if (this.editionMode !== "inactive") {
+    if (this.editionMode() !== "inactive") {
       const provider = this.autoCompletePlugin.provider();
       const selectedIndex = this.autoCompletePlugin.selectedIndex();
       const suppressAutocomplete = assistantForcedClosed && this.canBeToggled;
@@ -963,7 +967,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
 
   insertAutoCompleteValue(proposal: AutoCompleteProposal) {
     this.autoCompletePlugin.provider()?.selectProposal(proposal);
-    this.hasSelectedAProposal = true;
+    this.hasSelectedAProposal.set(true);
   }
 
   selectAutoCompleteIndex(index: number) {
@@ -982,13 +986,15 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
    * - Previous and next tokens can be separated by spaces
    */
   private canStartComposerRangeSelection(): boolean {
-    if (isFormula(this._currentContent)) {
+    if (isFormula(this._currentContent())) {
       const tokenAtCursor = this.tokenAtCursor;
       if (!tokenAtCursor) {
         return false;
       }
 
-      const tokenIdex = this.currentTokens.map((token) => token.start).indexOf(tokenAtCursor.start);
+      const tokenIdex = this.currentTokens()
+        .map((token) => token.start)
+        .indexOf(tokenAtCursor.start);
 
       let count = tokenIdex;
       let currentToken = tokenAtCursor;
@@ -1003,11 +1009,11 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
           return false;
         }
         count--;
-        currentToken = this.currentTokens[count];
+        currentToken = this.currentTokens()[count];
       }
 
       count = tokenIdex + 1;
-      currentToken = this.currentTokens[count];
+      currentToken = this.currentTokens()[count];
       // check next token
       while (
         currentToken &&
@@ -1023,7 +1029,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
           return false;
         }
         count++;
-        currentToken = this.currentTokens[count];
+        currentToken = this.currentTokens()[count];
       }
       return true;
     }

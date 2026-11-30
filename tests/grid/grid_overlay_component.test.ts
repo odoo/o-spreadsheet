@@ -1,4 +1,4 @@
-import { CellComposerStore } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
 import { ColResizer, RowResizer } from "../../src/components/headers_overlay/headers_overlay";
 import {
   DEFAULT_CELL_HEIGHT,
@@ -16,7 +16,7 @@ import { toZone } from "../../src/helpers/zones";
 import { Model } from "../../src/model";
 import { HoveredCellPlugin } from "../../src/owl_plugins/hovered_cell_owl_plugin";
 import { ViewportsPlugin } from "../../src/owl_plugins/viewports_owl_plugin";
-import { SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
+import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import { extendMockGetBoundingClientRect } from "../test_helpers";
 import {
   deleteColumns,
@@ -53,6 +53,7 @@ import {
 let fixture: HTMLElement;
 let model: Model;
 let env: SpreadsheetActionEnv;
+let getPlugin: OwlPluginGetter;
 
 ColResizer.prototype._getMaxSize = () => MAX_HEADER_SIZE * 2;
 RowResizer.prototype._getMaxSize = () => MAX_HEADER_SIZE * 2;
@@ -171,7 +172,7 @@ describe("Resizer component", () => {
       ],
     };
     model = new Model(data);
-    ({ fixture, env } = await mountSpreadsheet({ model }));
+    ({ fixture, env, getPlugin } = await mountSpreadsheet({ model }));
   });
 
   test.each(ZOOM_VALUES)("can click on a header to select a column", async (zoom) => {
@@ -238,11 +239,11 @@ describe("Resizer component", () => {
   });
 
   test("The composer should be closed before selecting headers", async () => {
-    const composerStore = env.getStore(CellComposerStore);
+    const composerPlugin = getPlugin(CellComposerPlugin);
     await typeInComposerGrid("Hello");
-    expect(composerStore.editionMode).not.toBe("inactive");
+    expect(composerPlugin.editionMode()).not.toBe("inactive");
     await selectColumnByClicking(env, "C");
-    expect(composerStore.editionMode).toBe("inactive");
+    expect(composerPlugin.editionMode()).toBe("inactive");
   });
 
   test("Can resize a column", async () => {

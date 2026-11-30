@@ -7,7 +7,7 @@ import { makeOwlPluginManager } from "../test_helpers/owl_plugins_helpers";
 
 describe("cell popover plugin", () => {
   test("Anchor rect is correct on a merge", () => {
-    const { model, getPlugin } = makeOwlPluginManager([DelayedHoveredCellPlugin]);
+    const { model, getPlugin } = makeOwlPluginManager([]);
     const hoveredCellStore = getPlugin(DelayedHoveredCellPlugin);
     const cellPopovers = getPlugin(CellPopoverPlugin);
     merge(model, "A1:B2");
