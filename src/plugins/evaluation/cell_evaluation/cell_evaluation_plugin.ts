@@ -174,6 +174,7 @@ export class CellEvaluationPlugin extends EvaluationPlugin {
 
   validators = {
     SET_AUTOMATIC_EVALUATION: this.checkAutomaticEvaluationChanges,
+    EVALUATE_CELLS: this.checkEvaluateCells,
   };
 
   preHandlers = {
@@ -200,6 +201,12 @@ export class CellEvaluationPlugin extends EvaluationPlugin {
   private checkAutomaticEvaluationChanges(cmd: SetAutomaticEvaluationCommand) {
     return cmd.enabled === this.automaticEvaluation
       ? CommandResult.NoChangeInAutomaticEvaluation
+      : CommandResult.Success;
+  }
+
+  private checkEvaluateCells(cmd: EvaluateCellsCommand) {
+    return cmd.cellIds && cmd.cellIds.length === 0
+      ? CommandResult.NoChanges
       : CommandResult.Success;
   }
 
