@@ -13,7 +13,11 @@ import {
   NumberCell,
 } from "../../types/cells";
 import { Format, LocaleFormat } from "../../types/format";
-import type { RangeAdapterGetters, SettingsCoreGetters } from "../../types/getters";
+import type {
+  EvaluationGetters,
+  RangeAdapterGetters,
+  SettingsCoreGetters,
+} from "../../types/getters";
 import { DEFAULT_LOCALE, Locale } from "../../types/locale";
 import {
   CellPosition,
@@ -381,4 +385,23 @@ function addOrigin(cell: EvaluatedCell, origin: CellPosition | undefined): Evalu
 
 export function shouldIterateOverPosition(zone: UnboundedZone): zone is Zone {
   return isBounded(zone) && getZoneArea(zone) < 1000;
+}
+
+export function* iterateOverPosition(
+  getters: EvaluationGetters,
+  sheetId: UID,
+  zone: UnboundedZone
+): Iterable<CellPosition> {
+  if (shouldIterateOverPosition(zone)) {
+    const { left, bottom, right, top } = zone;
+    for (let col = left; col <= right; col++) {
+      for (let row = top; row <= bottom; row++) {
+        yield { sheetId, col, row };
+      }
+    }
+  } else {
+    for (const cellId of getters.getZoneCellIds(sheetId, zone)) {
+      yield getters.getCellPosition(cellId);
+    }
+  }
 }

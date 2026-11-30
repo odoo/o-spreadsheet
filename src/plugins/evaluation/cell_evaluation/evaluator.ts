@@ -3,7 +3,7 @@ import { CompiledFormula, OPERATOR_MAP, UNARY_OPERATOR_MAP } from "../../../form
 import {
   createEvaluatedCell,
   evaluateLiteral,
-  shouldIterateOverPosition,
+  iterateOverPosition,
 } from "../../../helpers/cells/cell_evaluation";
 
 import { CellValueType, EvaluatedCell, FormulaCell } from "../../../types/cells";
@@ -365,33 +365,15 @@ export class Evaluator {
       for (const range of ranges) {
         let zoneIsEntirelyEvaluated = true;
         const { left, bottom, right, top } = range.zone;
-        if (shouldIterateOverPosition(range.zone)) {
-          for (let col = left; col <= right; col++) {
-            for (let row = top; row <= bottom; row++) {
-              const position = { sheetId: range.sheetId, col, row };
-              if (this.nextRangesToUpdate.hasPosition(position)) {
-                zoneIsEntirelyEvaluated = false;
-                continue;
-              }
-              const evaluatedCell = this.computeCell(position);
-              if (evaluatedCell.value !== null || evaluatedCell.format !== undefined) {
-                this.evaluatedCells.set(position, evaluatedCell);
-                this.updateUsedZone(position);
-              }
-            }
+        for (const position of iterateOverPosition(this.getters, range.sheetId, range.zone)) {
+          if (this.nextRangesToUpdate.hasPosition(position)) {
+            zoneIsEntirelyEvaluated = false;
+            continue;
           }
-        } else {
-          for (const cellId of this.getters.getZoneCellIds(range.sheetId, range.zone)) {
-            const position = this.getters.getCellPosition(cellId);
-            if (this.nextRangesToUpdate.hasPosition(position)) {
-              zoneIsEntirelyEvaluated = false;
-              continue;
-            }
-            const evaluatedCell = this.computeCell(position);
-            if (evaluatedCell.value !== null || evaluatedCell.format !== undefined) {
-              this.evaluatedCells.set(position, evaluatedCell);
-              this.updateUsedZone(position);
-            }
+          const evaluatedCell = this.computeCell(position);
+          if (evaluatedCell.value !== null || evaluatedCell.format !== undefined) {
+            this.evaluatedCells.set(position, evaluatedCell);
+            this.updateUsedZone(position);
           }
         }
         if (zoneIsEntirelyEvaluated) {
