@@ -2,11 +2,11 @@ import { PluginInstance, useProps, xml } from "@odoo/owl";
 import { Model } from "../../src";
 import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_owl_plugin";
 import { StandaloneComposer } from "../../src/components/composer/standalone_composer/standalone_composer";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { zoneToXc } from "../../src/helpers/zones";
 import { Component } from "../../src/owl3_compatibility_layer";
 import { sidePanelRegistry } from "../../src/registries/side_panel_registry_definition";
-import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
+import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { createSheet, updateLocale } from "../test_helpers/commands_helpers";
 import { FR_LOCALE } from "../test_helpers/constants";
 import { click, getTextNodes, keyDown, simulateClick } from "../test_helpers/dom_helper";
@@ -17,13 +17,12 @@ import {
   nextTick,
 } from "../test_helpers/helpers";
 
-let env: SpreadsheetActionEnv;
+let getPlugin: OwlPluginGetter;
 const onConfirm = jest.fn();
 let fixture: HTMLElement;
 let composerEl: HTMLElement;
 let composerFocusPlugin: PluginInstance<typeof ComposerFocusPlugin>;
 let model: Model;
-let getPlugin: OwlPluginGetter;
 
 class SidePanelWithComposer extends Component<any> {
   static template = xml/*xml*/ `
@@ -43,7 +42,7 @@ class SidePanelWithComposer extends Component<any> {
 }
 
 async function openSidePanelWithComposer(props?: Partial<StandaloneComposer["props"]>) {
-  env.getStore(SidePanelStore).open("SidePanelWithComposer", {
+  getPlugin(SidePanelPlugin).open("SidePanelWithComposer", {
     ...props,
     onConfirm,
     composerContent: props?.composerContent || "",
@@ -62,7 +61,7 @@ describe("Spreadsheet integrations tests", () => {
       title: "SidePanelWithComposer",
       Body: SidePanelWithComposer,
     });
-    ({ env, fixture, model, getPlugin } = await mountSpreadsheet());
+    ({ fixture, model, getPlugin } = await mountSpreadsheet());
     composerFocusPlugin = getPlugin(ComposerFocusPlugin);
   });
 

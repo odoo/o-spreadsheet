@@ -52,7 +52,7 @@ import { ActionSpec, createAction, createActions } from "../../src/actions/actio
 import { FIRST_TABLE_IN_SELECTION } from "../../src/actions/menu_items_actions";
 import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_owl_plugin";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { FONT_SIZES, POSSIBLE_FONTS } from "../../src/constants";
 import { functionRegistry } from "../../src/functions/function_registry";
 import { interactivePaste } from "../../src/helpers/ui/paste_interactive";
@@ -1246,8 +1246,8 @@ describe("Menu Item actions", () => {
     });
 
     test("Custom formats", async () => {
-      const sidePanelStore = env.getStore(SidePanelStore);
-      const spyOpenSidePanel = jest.spyOn(sidePanelStore, "open");
+      const sidePanelPlugin = env.getPlugin(SidePanelPlugin);
+      const spyOpenSidePanel = jest.spyOn(sidePanelPlugin, "open");
 
       await doAction(["format", "format_number", "format_custom_currency"], env);
       expect(spyOpenSidePanel).toHaveBeenCalledWith("MoreFormats", { category: "currency" });
@@ -1477,8 +1477,8 @@ describe("Menu Item actions", () => {
   });
 
   test("Data -> Split to columns action", async () => {
-    const sidePanelStore = env.getStore(SidePanelStore);
-    const spyOpenSidePanel = jest.spyOn(sidePanelStore, "open");
+    const sidePanelPlugin = env.getPlugin(SidePanelPlugin);
+    const spyOpenSidePanel = jest.spyOn(sidePanelPlugin, "open");
     await doAction(["data", "split_to_columns"], env);
     expect(spyOpenSidePanel).toHaveBeenCalledWith("SplitToColumns", {});
   });
@@ -1796,8 +1796,8 @@ describe("Menu Item actions", () => {
       });
 
       test("Edit -> Table (topbar)", async () => {
-        const sidePanelStore = env.getStore(SidePanelStore);
-        const spyOpenSidePanel = jest.spyOn(sidePanelStore, "open");
+        const sidePanelPlugin = env.getPlugin(SidePanelPlugin);
+        const spyOpenSidePanel = jest.spyOn(sidePanelPlugin, "open");
         createTable(model, "A1:A5");
         const table = FIRST_TABLE_IN_SELECTION(env);
         expect(getName(editTablePath, env)).toBe("Edit table");
@@ -1812,8 +1812,8 @@ describe("Menu Item actions", () => {
       });
 
       test("Edit table (cellRegistry)", async () => {
-        const sidePanelStore = env.getStore(SidePanelStore);
-        const spyOpenSidePanel = jest.spyOn(sidePanelStore, "open");
+        const sidePanelPlugin = env.getPlugin(SidePanelPlugin);
+        const spyOpenSidePanel = jest.spyOn(sidePanelPlugin, "open");
         createTable(model, "A1:A5");
         const table = FIRST_TABLE_IN_SELECTION(env);
         expect(getName(["edit_table"], env, cellMenuRegistry)).toBe("Edit table");

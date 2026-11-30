@@ -52,7 +52,6 @@ import {
   unGroupHeadersMenuRegistry,
 } from "../../registries/menus/header_group_registry";
 import { rowMenuRegistry } from "../../registries/menus/row_menu_registry";
-import { useStore } from "../../store_engine/store_hooks";
 import { ArrayFormulaHighlightPlugin } from "../../stores/array_formula_highlight";
 import { _t } from "../../translation";
 import { CellValueType } from "../../types/cells";
@@ -68,7 +67,6 @@ import {
   Pixel,
 } from "../../types/misc";
 import { DOMCoordinates, DOMDimension, Rect } from "../../types/rendering";
-import { Store } from "../../types/store_engine";
 import { Table } from "../../types/table";
 import { Autofill } from "../autofill/autofill";
 import { AutofillPlugin } from "../autofill/autofill_owl_plugin";
@@ -112,7 +110,7 @@ import { types } from "../props_validation";
 import { HorizontalScrollBar } from "../scrollbar/scrollbar_horizontal";
 import { VerticalScrollBar } from "../scrollbar/scrollbar_vertical";
 import { Selection } from "../selection/selection";
-import { SidePanelStore } from "../side_panel/side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../side_panel/side_panel/side_panel_plugin";
 import { TableResizer } from "../tables/table_resizer/table_resizer";
 
 /**
@@ -192,7 +190,7 @@ export class Grid extends OSComponent {
 
   onMouseWheel!: (ev: WheelEvent) => void;
   private hoveredCell = usePlugin(DelayedHoveredCellPlugin);
-  sidePanel!: Store<SidePanelStore>;
+  sidePanelPlugin = usePlugin(SidePanelPlugin);
   private automaticSumPlugin!: PluginInstance<typeof AutomaticSumPlugin>;
   private devicePixelRatioPlugin = usePlugin(DevicePixelRatioPlugin);
 
@@ -202,7 +200,6 @@ export class Grid extends OSComponent {
       anchorRect: null,
       menuItems: [],
     });
-    this.sidePanel = useStore(SidePanelStore);
 
     providePlugins(
       [
@@ -244,7 +241,7 @@ export class Grid extends OSComponent {
           this.domFocusableElementPlugin.focus();
         }
       },
-      () => [this.sidePanel.isMainPanelOpen, this.sidePanel.isSecondaryPanelOpen]
+      () => [this.sidePanelPlugin.isMainPanelOpen(), this.sidePanelPlugin.isSecondaryPanelOpen()]
     );
 
     useTouchHandlers(this.gridRef, {
@@ -475,8 +472,8 @@ export class Grid extends OSComponent {
       },
       allowInReadonly: false,
     },
-    "Ctrl+H": { fn: () => this.sidePanel.open("FindAndReplace", {}), allowInReadonly: true },
-    "Ctrl+F": { fn: () => this.sidePanel.open("FindAndReplace", {}), allowInReadonly: true },
+    "Ctrl+H": { fn: () => this.sidePanelPlugin.open("FindAndReplace", {}), allowInReadonly: true },
+    "Ctrl+F": { fn: () => this.sidePanelPlugin.open("FindAndReplace", {}), allowInReadonly: true },
     "Ctrl+Shift+E": { fn: () => this.setHorizontalAlign("center"), allowInReadonly: false },
     "Ctrl+Shift+L": { fn: () => this.setHorizontalAlign("left"), allowInReadonly: false },
     "Ctrl+Shift+R": { fn: () => this.setHorizontalAlign("right"), allowInReadonly: false },

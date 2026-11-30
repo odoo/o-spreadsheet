@@ -1,4 +1,4 @@
-import { proxy, useProps } from "@odoo/owl";
+import { proxy, usePlugin, useProps } from "@odoo/owl";
 import { zoneToXc } from "../../../../helpers/zones";
 import { ComponentConstructor } from "../../../../owl3_compatibility_layer";
 import {
@@ -6,7 +6,6 @@ import {
   getCriterionValueAndLabels,
 } from "../../../../registries/criterion_component_registry";
 import { criterionEvaluatorRegistry } from "../../../../registries/criterion_registry";
-import { useStore } from "../../../../store_engine/store_hooks";
 import { _t } from "../../../../translation";
 import { AddDataValidationCommand, CancelledReason } from "../../../../types/commands";
 import {
@@ -15,7 +14,6 @@ import {
   DataValidationCriterionType,
 } from "../../../../types/data_validation";
 import { UID, ValueAndLabel } from "../../../../types/misc";
-import { Store } from "../../../../types/store_engine";
 import { DataValidationRuleData } from "../../../../types/workbook_data";
 import { OSComponent } from "../../../os_component";
 import { types } from "../../../props_validation";
@@ -24,7 +22,7 @@ import { SelectionInput } from "../../../selection_input/selection_input";
 import { DVTerms } from "../../../translations_terms";
 import { ValidationMessages } from "../../../validation_messages/validation_messages";
 import { Section } from "../../components/section/section";
-import { SidePanelStore } from "../../side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../../side_panel/side_panel_plugin";
 
 interface State {
   rule: DataValidationRuleData;
@@ -47,11 +45,10 @@ export class DataValidationEditor extends OSComponent {
     isTypeUpdated: false,
   });
   private editingSheetId!: UID;
-  private sidePanelStore!: Store<SidePanelStore>;
+  private sidePanelPlugin = usePlugin(SidePanelPlugin);
 
   setup() {
     this.editingSheetId = this.model().getters.getActiveSheetId();
-    this.sidePanelStore = useStore(SidePanelStore);
     const rule = this.model().getters.getDataValidationRule(this.editingSheetId, this.props.ruleId);
     if (rule) {
       this.state.rule = {
@@ -82,7 +79,7 @@ export class DataValidationEditor extends OSComponent {
 
   onCancel() {
     this.props.onCancel?.();
-    this.sidePanelStore.replace("DataValidation", `DataValidationEditor_${this.props.ruleId}`);
+    this.sidePanelPlugin.replace("DataValidation", `DataValidationEditor_${this.props.ruleId}`);
   }
 
   onSave() {
@@ -91,7 +88,7 @@ export class DataValidationEditor extends OSComponent {
       this.state.errors = result.reasons;
       return;
     }
-    this.sidePanelStore.replace("DataValidation", `DataValidationEditor_${this.props.ruleId}`);
+    this.sidePanelPlugin.replace("DataValidation", `DataValidationEditor_${this.props.ruleId}`);
   }
 
   get dispatchPayload(): Omit<AddDataValidationCommand, "type"> {

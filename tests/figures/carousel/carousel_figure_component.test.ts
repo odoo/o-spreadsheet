@@ -3,7 +3,7 @@ import { Model, UID } from "../../../src";
 import { getCarouselMenuActions } from "../../../src/actions/figure_menu_actions";
 import { ChartAnimationPlugin } from "../../../src/components/figures/chart/chartJs/chartjs_animation_owl_plugin";
 import { downloadFile } from "../../../src/components/helpers/dom_helpers";
-import { SidePanelStore } from "../../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../../src/components/side_panel/side_panel/side_panel_plugin";
 import { CAROUSEL_LAYOUT } from "../../../src/constants";
 import { toZone } from "../../../src/helpers/zones";
 import { NavigatorClipboardPlugin } from "../../../src/owl_plugins/navigator_clipboard_plugin";
@@ -567,9 +567,9 @@ describe("Carousel figure component", () => {
     createCarousel(model, { items: [] }, "carouselId");
     const chartId = addNewChartToCarousel(model, "carouselId", { type: "radar" });
 
-    const { fixture, env } = await mountSpreadsheet({ model });
-    const sidePanelStore = env.getStore(SidePanelStore);
-    const openSidePanel = jest.spyOn(sidePanelStore, "open");
+    const { fixture, getPlugin } = await mountSpreadsheet({ model });
+    const sidePanelPlugin = getPlugin(SidePanelPlugin);
+    const openSidePanel = jest.spyOn(sidePanelPlugin, "open");
 
     await doubleClick(fixture, ".o-chart-container");
     expect(openSidePanel).toHaveBeenLastCalledWith("ChartPanel", { chartId });
@@ -588,8 +588,8 @@ describe("Carousel figure component", () => {
 
     beforeEach(() => {
       env = makeSpreadsheetActionTestEnv(model);
-      const sidePanelStore = env.getStore(SidePanelStore);
-      openSidePanel = jest.spyOn(sidePanelStore, "open");
+      const sidePanelPlugin = env.getPlugin(SidePanelPlugin);
+      openSidePanel = jest.spyOn(sidePanelPlugin, "open");
     });
 
     test("Can edit the carousel", () => {

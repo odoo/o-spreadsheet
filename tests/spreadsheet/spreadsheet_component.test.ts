@@ -1,7 +1,7 @@
 import { CommandResult, Model, setDefaultSheetViewSize } from "../../src";
 import { OPEN_CF_SIDEPANEL_ACTION } from "../../src/actions/menu_items_actions";
 import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import {
   DEFAULT_CELL_HEIGHT,
   DEFAULT_CELL_WIDTH,
@@ -433,13 +433,13 @@ describe("Composer / selectionInput interactions", () => {
 });
 
 test("cell icon takes over a focused selection input", async () => {
-  const { model, env, fixture } = await mountSpreadsheet();
+  const { model, env, getPlugin, fixture } = await mountSpreadsheet();
   addDataValidation(model, "B1:B3", "id", {
     type: "isValueInList",
     values: ["hello", "world"],
     displayStyle: "arrow",
   });
-  env.getStore(SidePanelStore).open("DataValidation");
+  getPlugin(SidePanelPlugin).open("DataValidation");
   await nextTick();
   await simulateClick(fixture.querySelector(".o-dv-preview"));
   await simulateClick(fixture.querySelector(".o-selection-input input"));
@@ -453,7 +453,7 @@ test("cell icon takes over a focused selection input", async () => {
 
 test("cell popovers to be closed on clicking outside grid", async () => {
   useJestFakeTimers();
-  ({ model, env, fixture } = await mountSpreadsheet());
+  ({ model, env, getPlugin, fixture } = await mountSpreadsheet());
 
   setCellContent(model, "A1", "=SUM(");
   await nextTick();
@@ -507,7 +507,7 @@ test("Commands rejected on locked sheet trigger a notification", async () => {
 });
 
 test("Spreadsheet main viewport store follows the active sheet", async () => {
-  ({ env, fixture, model } = await mountSpreadsheet({ model: new Model() }));
+  ({ env, getPlugin, fixture, model } = await mountSpreadsheet({ model: new Model() }));
   createSheet(model, { sheetId: "sh2" });
   const viewPlugin = env.getPlugin(ViewportsPlugin);
 

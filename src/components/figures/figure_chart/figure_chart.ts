@@ -1,22 +1,20 @@
-import { useProps } from "@odoo/owl";
+import { usePlugin, useProps } from "@odoo/owl";
 import { Component } from "../../../owl3_compatibility_layer";
 import { chartComponentRegistry } from "../../../registries/chart_component_registry";
-import { useStore } from "../../../store_engine/store_hooks";
 import { ChartType } from "../../../types/chart/chart";
 import { UID } from "../../../types/misc";
 import { Rect } from "../../../types/rendering";
-import { Store } from "../../../types/store_engine";
 import { OSComponent } from "../../os_component";
 import { ChartMenu } from "../chart/chart_menu/chart_menu";
 
 import { types } from "../../props_validation";
-import { SidePanelStore } from "../../side_panel/side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../../side_panel/side_panel/side_panel_plugin";
 
 export class ChartFigure extends OSComponent {
   static template = "o-spreadsheet-ChartFigure";
   static components = { ChartMenu };
 
-  private sidePanelStore!: Store<SidePanelStore>;
+  private sidePanelPlugin = usePlugin(SidePanelPlugin);
 
   protected props = useProps({
     figureUI: types.FigureUI(),
@@ -24,16 +22,12 @@ export class ChartFigure extends OSComponent {
     openContextMenu: types.function<(anchorRect: Rect, onClose?: () => void) => void>().optional(),
   });
 
-  setup() {
-    this.sidePanelStore = useStore(SidePanelStore);
-  }
-
   onDoubleClick() {
     if (this.model().getters.isReadonly()) {
       return;
     }
     this.model().dispatch("SELECT_FIGURE", { figureId: this.props.figureUI.id });
-    this.sidePanelStore.open("ChartPanel");
+    this.sidePanelPlugin.open("ChartPanel");
   }
 
   get chartType(): ChartType {

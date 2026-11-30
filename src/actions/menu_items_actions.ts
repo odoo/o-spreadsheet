@@ -1,5 +1,5 @@
 import { CellPopoverPlugin } from "../components/popover/cell_popover_owl_plugin";
-import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../components/side_panel/side_panel/side_panel_plugin";
 import { getPivotTooBigErrorMessage } from "../components/translations_terms";
 import {
   DEFAULT_FIGURE_HEIGHT,
@@ -425,7 +425,7 @@ export const CREATE_CHART = (env: SpreadsheetActionEnv) => {
   });
   if (result.isSuccessful) {
     env.model().dispatch("SELECT_FIGURE", { figureId });
-    env.getStore(SidePanelStore).open("ChartPanel");
+    env.getPlugin(SidePanelPlugin).open("ChartPanel");
   }
 };
 
@@ -448,7 +448,7 @@ export const CREATE_CAROUSEL = (env: SpreadsheetActionEnv) => {
   });
   if (result.isSuccessful) {
     env.model().dispatch("SELECT_FIGURE", { figureId });
-    env.getStore(SidePanelStore).open("CarouselPanel", { figureId });
+    env.getPlugin(SidePanelPlugin).open("CarouselPanel", { figureId });
   }
 };
 
@@ -461,7 +461,7 @@ export const CREATE_PIVOT = (env: SpreadsheetActionEnv) => {
   const newSheetId = UuidGenerator.smallUuid();
   const result = env.model().dispatch("INSERT_NEW_PIVOT", { pivotId, newSheetId });
   if (result.isSuccessful) {
-    env.getStore(SidePanelStore).open("PivotSidePanel", { pivotId });
+    env.getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId });
   }
 };
 
@@ -561,12 +561,12 @@ export const OPEN_CF_SIDEPANEL_ACTION = (env: SpreadsheetActionEnv) => {
   const rules = env.model().getters.getConditionalFormats(sheetId);
   const ruleIds = env.model().getters.getRulesSelection(sheetId, zones);
   if (ruleIds.length === 1) {
-    return env.getStore(SidePanelStore).open("ConditionalFormattingEditor", {
+    return env.getPlugin(SidePanelPlugin).open("ConditionalFormattingEditor", {
       cf: rules.find((r) => r.id === ruleIds[0]),
       isNewCf: false,
     });
   }
-  return env.getStore(SidePanelStore).open("ConditionalFormatting");
+  return env.getPlugin(SidePanelPlugin).open("ConditionalFormatting");
 };
 
 export const INSERT_LINK = (env: SpreadsheetActionEnv) => {
@@ -648,7 +648,7 @@ export const INSERT_TABLE = (env: SpreadsheetActionEnv) => {
   if (result.isSuccessful) {
     const table = FIRST_TABLE_IN_SELECTION(env);
     if (table) {
-      env.getStore(SidePanelStore).open("TableSidePanel", { table });
+      env.getPlugin(SidePanelPlugin).open("TableSidePanel", { table });
     }
   }
 };

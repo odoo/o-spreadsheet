@@ -1,8 +1,9 @@
-import { usePlugin } from "@odoo/owl";
+import { computed, signal, useOnChange, usePlugin } from "@odoo/owl";
 import { IsSmallPlugin } from "../../../owl_plugins/is_small_plugin";
 import { NotificationPlugin } from "../../../owl_plugins/notification_owl_plugin";
+import { OwlPluginWithModel } from "../../../owl_plugins/owl_plugin_with_model";
+import { SpreadsheetRectPlugin } from "../../../owl_plugins/spreadsheet_rect_plugin";
 import { sidePanelRegistry } from "../../../registries/side_panel_registry_definition";
-import { SpreadsheetStore } from "../../../stores/spreadsheet_store";
 import { _t } from "../../../translation";
 
 export interface SidePanelComponentProps {
@@ -33,59 +34,71 @@ interface PanelInfo {
   isCollapsed?: boolean;
 }
 
-export class SidePanelStore extends SpreadsheetStore {
-  mutators = [
-    "open",
-    "replace",
-    "toggle",
-    "close",
-    "changePanelSize",
-    "resetPanelSize",
-    "togglePinPanel",
-    "togglePinnedSidePanel",
-    "closeMainPanel",
-    "changeSpreadsheetWidth",
-    "toggleCollapsePanel",
-  ] as const;
-
-  mainPanel: (PanelInfo & { isCollapsed?: boolean; isPinned?: boolean }) | undefined = undefined;
-  secondaryPanel: PanelInfo | undefined;
+export class SidePanelPlugin extends OwlPluginWithModel {
+  mainPanel = signal<(PanelInfo & { isPinned?: boolean }) | undefined>(undefined);
+  secondaryPanel = signal<PanelInfo | undefined>(undefined);
   availableWidth: number = 0;
 
   isSmallPlugin = usePlugin(IsSmallPlugin);
   notificationPlugin = usePlugin(NotificationPlugin);
+  spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
 
-  get isMainPanelOpen() {
-    return this.mainPanel && this.mainPanel.componentTag
-      ? this.computeState(this.mainPanel).isOpen
+  setup() {
+    super.setup();
+    useOnChange(
+      () => [this.spreadsheetRectPlugin.rect().width],
+      () => {
+        const width = this.spreadsheetRectPlugin.rect().width;
+        this.availableWidth = width - MIN_SHEET_VIEW_WIDTH;
+        if (this.secondaryPanel() && width - this.totalPanelSize() < MIN_SHEET_VIEW_WIDTH) {
+          this.closeSecondaryPanel();
+        }
+        const mainPanel = this.mainPanel();
+        if (mainPanel && width - this.totalPanelSize() < MIN_SHEET_VIEW_WIDTH) {
+          this.mainPanel.set({
+            ...mainPanel,
+            size: Math.max(width - MIN_SHEET_VIEW_WIDTH, DEFAULT_SIDE_PANEL_SIZE),
+          });
+        }
+      }
+    );
+  }
+
+  isMainPanelOpen = computed(() => {
+    const mainPanel = this.mainPanel();
+    return !mainPanel || !mainPanel.componentTag ? false : this.computeState(mainPanel).isOpen;
+  });
+
+  isSecondaryPanelOpen = computed(() => {
+    const secondaryPanel = this.secondaryPanel();
+    return secondaryPanel && secondaryPanel.componentTag
+      ? this.computeState(secondaryPanel).isOpen
       : false;
-  }
+  });
 
-  get isSecondaryPanelOpen() {
-    return this.secondaryPanel && this.secondaryPanel.componentTag
-      ? this.computeState(this.secondaryPanel).isOpen
-      : false;
-  }
+  mainPanelProps = computed((): SidePanelComponentProps | undefined => {
+    const mainPanel = this.mainPanel();
+    return mainPanel ? this.getPanelProps(mainPanel) : undefined;
+  });
 
-  get mainPanelProps(): SidePanelComponentProps | undefined {
-    return this.mainPanel ? this.getPanelProps(this.mainPanel) : undefined;
-  }
+  mainPanelKey = computed((): string | undefined => {
+    const mainPanel = this.mainPanel();
+    return mainPanel ? this.getPanelKey(mainPanel) : undefined;
+  });
 
-  get mainPanelKey(): string | undefined {
-    return this.mainPanel ? this.getPanelKey(this.mainPanel) : undefined;
-  }
+  secondaryPanelProps = computed((): SidePanelComponentProps | undefined => {
+    const secondaryPanel = this.secondaryPanel();
+    return secondaryPanel ? this.getPanelProps(secondaryPanel) : undefined;
+  });
 
-  get secondaryPanelProps(): SidePanelComponentProps | undefined {
-    return this.secondaryPanel ? this.getPanelProps(this.secondaryPanel) : undefined;
-  }
+  secondaryPanelKey = computed((): string | undefined => {
+    const secondaryPanel = this.secondaryPanel();
+    return secondaryPanel ? this.getPanelKey(secondaryPanel) : undefined;
+  });
 
-  get secondaryPanelKey(): string | undefined {
-    return this.secondaryPanel ? this.getPanelKey(this.secondaryPanel) : undefined;
-  }
-
-  get totalPanelSize() {
-    return (this.mainPanel?.size || 0) + (this.secondaryPanel?.size ?? 0);
-  }
+  totalPanelSize = computed(
+    () => (this.mainPanel()?.size || 0) + (this.secondaryPanel()?.size ?? 0)
+  );
 
   private getPanelProps(panelInfo: PanelInfo): SidePanelComponentProps {
     const state = this.computeState(panelInfo);
@@ -115,14 +128,15 @@ export class SidePanelStore extends SpreadsheetStore {
       return;
     }
 
-    if (!this.mainPanel || !this.mainPanel.isPinned || this.mainPanelKey === state.key) {
+    const mainPanel = this.mainPanel();
+    if (!mainPanel || !mainPanel.isPinned || this.mainPanelKey() === state.key) {
       this._openPanel("mainPanel", newPanelInfo, state);
       return;
     }
 
     // Try to open secondary panel if main panel is pinned
     if (
-      !this.secondaryPanel &&
+      !this.secondaryPanel() &&
       COLLAPSED_SIDE_PANEL_SIZE + DEFAULT_SIDE_PANEL_SIZE > this.availableWidth
     ) {
       this.notificationPlugin.notifyUser({
@@ -133,7 +147,7 @@ export class SidePanelStore extends SpreadsheetStore {
       return;
     }
 
-    if (!this.mainPanel.isCollapsed) {
+    if (!mainPanel.isCollapsed) {
       this.toggleCollapsePanel("mainPanel");
     }
 
@@ -145,7 +159,7 @@ export class SidePanelStore extends SpreadsheetStore {
     currentPanelKey: string,
     currentPanelProps: SidePanelComponentProps = {}
   ) {
-    if (currentPanelKey !== this.mainPanelKey && currentPanelKey !== this.secondaryPanelKey) {
+    if (currentPanelKey !== this.mainPanelKey() && currentPanelKey !== this.secondaryPanelKey()) {
       return;
     }
     const newPanelInfo = { currentPanelProps, componentTag, size: DEFAULT_SIDE_PANEL_SIZE };
@@ -154,15 +168,15 @@ export class SidePanelStore extends SpreadsheetStore {
       return;
     }
     const ensureMainPanelExpanded = () => {
-      if (this.mainPanel?.isCollapsed) {
+      if (this.mainPanel()?.isCollapsed) {
         this.toggleCollapsePanel("mainPanel");
       }
     };
 
     // Close the current panel if the target panel is already open
-    const isMainPanel = this.mainPanelKey === state.key;
-    const isSecondaryPanel = this.secondaryPanelKey === state.key;
-    if (isMainPanel && this.secondaryPanel) {
+    const isMainPanel = this.mainPanelKey() === state.key;
+    const isSecondaryPanel = this.secondaryPanelKey() === state.key;
+    if (isMainPanel && this.secondaryPanel()) {
       this.close();
       ensureMainPanelExpanded();
       return;
@@ -174,7 +188,7 @@ export class SidePanelStore extends SpreadsheetStore {
       return;
     }
 
-    const targetPanel = this.mainPanelKey === currentPanelKey ? "mainPanel" : "secondaryPanel";
+    const targetPanel = this.mainPanelKey() === currentPanelKey ? "mainPanel" : "secondaryPanel";
     this._openPanel(targetPanel, newPanelInfo, state);
   }
 
@@ -183,25 +197,25 @@ export class SidePanelStore extends SpreadsheetStore {
     newPanel: PanelInfo,
     state: OpenSidePanel
   ) {
-    const currentPanel = this[panel];
+    const currentPanel = this[panel]();
 
     if (currentPanel && newPanel.componentTag !== currentPanel.componentTag) {
       currentPanel.currentPanelProps?.onCloseSidePanel?.();
     }
-    this[panel] = {
+    this[panel].set({
       currentPanelProps: state.props ?? {},
       componentTag: newPanel.componentTag,
       size: currentPanel?.size || DEFAULT_SIDE_PANEL_SIZE,
       isCollapsed: currentPanel?.isCollapsed || false,
-      isPinned: currentPanel && "isPinned" in currentPanel ? currentPanel.isPinned : false,
-    };
-    if (this[panel].isCollapsed) {
+      isPinned: panel === "mainPanel" ? this.mainPanel()?.isPinned : false,
+    });
+    if (currentPanel?.isCollapsed) {
       this.toggleCollapsePanel(panel);
     }
   }
 
   toggle(componentTag: string, panelProps: SidePanelComponentProps = {}) {
-    const panel = this.mainPanel?.isPinned ? this.secondaryPanel : this.mainPanel;
+    const panel = this.mainPanel()?.isPinned ? this.secondaryPanel() : this.mainPanel();
     if (panel && componentTag === panel.componentTag) {
       this.close();
     } else {
@@ -210,99 +224,102 @@ export class SidePanelStore extends SpreadsheetStore {
   }
 
   close() {
-    if (this.mainPanel?.isPinned) {
-      if (this.secondaryPanel) {
+    if (this.mainPanel()?.isPinned) {
+      if (this.secondaryPanel()) {
         this.closeSecondaryPanel();
       }
       return;
     }
-    this.mainPanel?.currentPanelProps.onCloseSidePanel?.();
-    this.mainPanel = undefined;
+    this.mainPanel()?.currentPanelProps.onCloseSidePanel?.();
+    this.mainPanel.set(undefined);
   }
 
   private closeSecondaryPanel() {
-    this.secondaryPanel?.currentPanelProps.onCloseSidePanel?.();
-    this.secondaryPanel = undefined;
-    if (this.mainPanel?.isCollapsed) {
+    this.secondaryPanel()?.currentPanelProps.onCloseSidePanel?.();
+    this.secondaryPanel.set(undefined);
+    if (this.mainPanel()?.isCollapsed) {
       this.toggleCollapsePanel("mainPanel");
     }
   }
 
   closeMainPanel() {
-    this.mainPanel?.currentPanelProps.onCloseSidePanel?.();
-    this.mainPanel = this.secondaryPanel || undefined;
-    this.secondaryPanel = undefined;
+    this.mainPanel()?.currentPanelProps.onCloseSidePanel?.();
+    this.mainPanel.set(this.secondaryPanel() || undefined);
+    this.secondaryPanel.set(undefined);
   }
 
   changePanelSize(panel: "mainPanel" | "secondaryPanel", size: number) {
-    const panelInfo = this[panel];
+    const panelInfo = this[panel]();
     if (!panelInfo || ("isCollapsed" in panelInfo && panelInfo.isCollapsed)) {
       return;
     }
 
     size = Math.max(size, DEFAULT_SIDE_PANEL_SIZE);
     let otherPanelSize =
-      panel === "mainPanel" ? this.secondaryPanel?.size || 0 : this.mainPanel?.size || 0;
+      panel === "mainPanel" ? this.secondaryPanel()?.size || 0 : this.mainPanel()?.size || 0;
 
     if (size > this.availableWidth - otherPanelSize) {
-      if (panel === "mainPanel" && this.secondaryPanel) {
+      const secondaryPanel = this.secondaryPanel();
+      if (panel === "mainPanel" && secondaryPanel) {
         // reduce the secondary panel size to fit the main panel
-        this.secondaryPanel.size = Math.max(this.availableWidth - size, DEFAULT_SIDE_PANEL_SIZE);
-        otherPanelSize = this.secondaryPanel.size;
+        otherPanelSize = Math.max(this.availableWidth - size, DEFAULT_SIDE_PANEL_SIZE);
+        this.secondaryPanel.set({ ...secondaryPanel, size: otherPanelSize });
       }
       size = Math.max(this.availableWidth - otherPanelSize, DEFAULT_SIDE_PANEL_SIZE);
     }
-    panelInfo.size = size;
+    this[panel].set({ ...panelInfo, size });
   }
 
   resetPanelSize(panel: "mainPanel" | "secondaryPanel") {
-    if (this[panel]) {
-      this[panel].size = DEFAULT_SIDE_PANEL_SIZE;
+    const currentPanel = this[panel]();
+    if (currentPanel) {
+      this[panel].set({ ...currentPanel, size: DEFAULT_SIDE_PANEL_SIZE });
     }
   }
 
   togglePinPanel() {
-    if (!this.mainPanel) {
+    const mainPanel = this.mainPanel();
+    if (!mainPanel) {
       return;
     }
-    this.mainPanel.isPinned = !this.mainPanel.isPinned;
-    if (!this.mainPanel.isPinned && this.secondaryPanel) {
-      this.secondaryPanel?.currentPanelProps.onCloseSidePanel?.();
-      this.mainPanel = this.secondaryPanel;
-      this.secondaryPanel = undefined;
+    const isPinned = !mainPanel.isPinned;
+    this.mainPanel.set({ ...mainPanel, isPinned });
+    if (!isPinned && this.secondaryPanel()) {
+      this.secondaryPanel()?.currentPanelProps.onCloseSidePanel?.();
+      this.mainPanel.set(this.secondaryPanel());
+      this.secondaryPanel.set(undefined);
     }
   }
 
   togglePinnedSidePanel(componentTag: string, panelProps: SidePanelComponentProps = {}) {
-    if (this.mainPanel?.componentTag === componentTag && this.isMainPanelOpen) {
-      if (this.mainPanel.isCollapsed) {
+    if (this.mainPanel()?.componentTag === componentTag && this.isMainPanelOpen()) {
+      if (this.mainPanel()?.isCollapsed) {
         this.toggleCollapsePanel("mainPanel");
       } else {
         this.closeMainPanel();
       }
       return;
     }
-    if (this.secondaryPanel?.componentTag === componentTag && this.isSecondaryPanelOpen) {
+    if (this.secondaryPanel()?.componentTag === componentTag && this.isSecondaryPanelOpen()) {
       this.closeSecondaryPanel();
       return;
     }
     this.open(componentTag, panelProps);
-    if (!this.mainPanel?.isPinned) {
+    if (!this.mainPanel()?.isPinned) {
       this.togglePinPanel();
     }
   }
 
   toggleCollapsePanel(panel: "mainPanel" | "secondaryPanel") {
-    const panelInfo = this[panel];
+    const panelInfo = this[panel]();
     if (!panelInfo) {
       return;
     }
     if (panelInfo.isCollapsed) {
-      panelInfo.isCollapsed = false;
+      this[panel].set({ ...panelInfo, isCollapsed: false });
       this.changePanelSize(panel, DEFAULT_SIDE_PANEL_SIZE);
     } else {
-      panelInfo.isCollapsed = true;
-      panelInfo.size = COLLAPSED_SIDE_PANEL_SIZE;
+      this[panel].set({ ...panelInfo, isCollapsed: true, size: COLLAPSED_SIDE_PANEL_SIZE });
     }
   }
 
@@ -312,18 +329,8 @@ export class SidePanelStore extends SpreadsheetStore {
   }: PanelInfo): SidePanelState {
     const customComputeState = sidePanelRegistry.get(componentTag).computeState;
     const state: SidePanelState = customComputeState
-      ? customComputeState(this.getters, initialPanelProps)
+      ? customComputeState(this.model().getters, initialPanelProps)
       : { isOpen: true, props: initialPanelProps };
     return state.isOpen ? { ...state, key: state.key || componentTag } : state;
-  }
-
-  changeSpreadsheetWidth(width: number) {
-    this.availableWidth = width - MIN_SHEET_VIEW_WIDTH;
-    if (this.secondaryPanel && width - this.totalPanelSize < MIN_SHEET_VIEW_WIDTH) {
-      this.closeSecondaryPanel();
-    }
-    if (this.mainPanel && width - this.totalPanelSize < MIN_SHEET_VIEW_WIDTH) {
-      this.mainPanel.size = Math.max(width - MIN_SHEET_VIEW_WIDTH, DEFAULT_SIDE_PANEL_SIZE);
-    }
   }
 }

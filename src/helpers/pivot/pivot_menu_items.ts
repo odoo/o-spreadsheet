@@ -1,5 +1,5 @@
 import { ActionSpec } from "../../actions/action";
-import { SidePanelStore } from "../../components/side_panel/side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../../components/side_panel/side_panel/side_panel_plugin";
 import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
 import { _t } from "../../translation";
 import { CellValue, CellValueType } from "../../types/cells";
@@ -32,7 +32,7 @@ export const pivotProperties: ActionSpec = {
   execute(env) {
     const position = env.model().getters.getActivePosition();
     const pivotId = env.model().getters.getPivotIdFromPosition(position);
-    env.getStore(SidePanelStore).open("PivotSidePanel", { pivotId });
+    env.getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId });
   },
   isVisible: (env) => {
     const position = env.model().getters.getActivePosition();

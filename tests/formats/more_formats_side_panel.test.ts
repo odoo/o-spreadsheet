@@ -1,6 +1,6 @@
 import { Model } from "../../src";
 import { MoreFormatsPanel } from "../../src/components/side_panel/more_formats/more_formats";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { click, setInputValueAndTrigger } from "../test_helpers";
 import { selectCell, setFormat } from "../test_helpers/commands_helpers";
 import { getCell } from "../test_helpers/getters_helpers";
@@ -38,8 +38,8 @@ describe("more formats side panel component", () => {
 
     selectCell(model, "A1");
     // mount whole spreadsheet because onWillUpdateProps doesn't trigger on render if mounting only MoreFormatsPanel
-    const { env } = await mountSpreadsheet({ model });
-    env.getStore(SidePanelStore).open("MoreFormats");
+    const { getPlugin } = await mountSpreadsheet({ model });
+    getPlugin(SidePanelPlugin).open("MoreFormats");
     await nextTick();
     expect(".o-badge-selection .selected").toHaveText("Currency");
 
@@ -125,8 +125,8 @@ describe("more formats side panel component", () => {
   test("Side panel stays in sync when the cell format changes, including reset to Automatic", async () => {
     setFormat(model, "A1", "0.00%");
     // mount whole spreadsheet because onWillUpdateProps doesn't trigger on render if mounting only MoreFormatsPanel
-    const { env } = await mountSpreadsheet({ model });
-    env.getStore(SidePanelStore).open("MoreFormats");
+    const { getPlugin } = await mountSpreadsheet({ model });
+    getPlugin(SidePanelPlugin).open("MoreFormats");
     await nextTick();
     expect(".o-custom-format-section input").toHaveValue("0.00%");
 
@@ -143,8 +143,8 @@ describe("more formats side panel component", () => {
   test("Focusing a cell without format resets the side panel to Automatic", async () => {
     setFormat(model, "A1", "0.00%");
 
-    const { env } = await mountSpreadsheet({ model });
-    env.getStore(SidePanelStore).open("MoreFormats");
+    const { getPlugin } = await mountSpreadsheet({ model });
+    getPlugin(SidePanelPlugin).open("MoreFormats");
     await nextTick();
     expect(".o-custom-format-section input").toHaveValue("0.00%");
 

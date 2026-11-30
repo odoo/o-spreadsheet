@@ -9,8 +9,8 @@ import { Registry } from "./registry";
 
 /**
  * The registry is defined in its own module, without any reference to the side
- * panel components, to avoid a circular dependency between the side panel store
- * (which reads the registry) and the panel components (which use the store).
+ * panel components, to avoid a circular dependency between the side panel plugin
+ * (which reads the registry) and the panel components (which use the plugin).
  * The registry content is declared in `side_panel_registry.ts`.
  */
 

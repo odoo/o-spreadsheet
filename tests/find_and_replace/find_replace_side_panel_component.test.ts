@@ -1,6 +1,6 @@
-import { Model, Spreadsheet } from "../../src";
+import { Model } from "../../src";
 import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { DEFAULT_CELL_HEIGHT, DEFAULT_CELL_WIDTH } from "../../src/constants";
 import { toZone } from "../../src/helpers/zones";
 import { SearchOptions } from "../../src/types/find_and_replace";
@@ -91,14 +91,13 @@ function getSelectedMatchIndex() {
 
 describe("find and replace sidePanel component", () => {
   let fixture: HTMLElement;
-  let parent: Spreadsheet;
   let model: Model;
   let getPlugin: OwlPluginGetter;
 
   beforeEach(async () => {
     useJestFakeTimers();
-    ({ parent, model, fixture, getPlugin } = await mountSpreadsheet());
-    parent.env.getStore(SidePanelStore).open("FindAndReplace");
+    ({ getPlugin, model, fixture } = await mountSpreadsheet());
+    getPlugin(SidePanelPlugin).open("FindAndReplace");
     await nextTick();
   });
 
@@ -131,7 +130,7 @@ describe("find and replace sidePanel component", () => {
       ];
       for (const selector of panelSelectors) {
         // reopen the side panel for each selector test
-        parent.env.getStore(SidePanelStore).open("FindAndReplace");
+        getPlugin(SidePanelPlugin).open("FindAndReplace");
         await nextTick();
         expect(document.querySelectorAll(".o-sidePanel").length).toBe(1);
         await focusAndKeyDown(selector, { key: "Escape" });
@@ -349,7 +348,7 @@ describe("find and replace sidePanel component", () => {
       expect(model.getters.shouldShowFormulas()).toBe(false);
 
       setFormulaVisibility(model, true);
-      parent.env.getStore(SidePanelStore).open("FindAndReplace");
+      getPlugin(SidePanelPlugin).open("FindAndReplace");
       await nextTick();
 
       expect(model.getters.shouldShowFormulas()).toBe(true);

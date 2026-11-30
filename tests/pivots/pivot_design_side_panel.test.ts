@@ -1,7 +1,7 @@
 import { Model } from "../../src";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { SidePanels } from "../../src/components/side_panel/side_panels/side_panels";
-import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
+import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { setCellContent } from "../test_helpers/commands_helpers";
 import { click, setInputValueAndTrigger, simulateClick } from "../test_helpers/dom_helper";
 import {
@@ -16,13 +16,12 @@ import { addPivot, updatePivot } from "../test_helpers/pivot_helpers";
 describe("Spreadsheet pivot side panel", () => {
   let model: Model;
   let fixture: HTMLElement;
-  let env: SpreadsheetActionEnv;
   let notifyUser: jest.Mock;
   let getPlugin: OwlPluginGetter;
 
   beforeEach(async () => {
     notifyUser = jest.fn();
-    ({ env, model, fixture, getPlugin } = await mountComponent(SidePanels, {}));
+    ({ model, fixture, getPlugin } = await mountComponent(SidePanels, {}));
     mockNotificationMethods(getPlugin, { notifyUser });
 
     // prettier-ignore
@@ -34,7 +33,7 @@ describe("Spreadsheet pivot side panel", () => {
     setGrid(model, grid);
 
     addPivot(model, "A1:C3", {}, "1");
-    env.getStore(SidePanelStore).open("PivotSidePanel", { pivotId: "1" });
+    getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId: "1" });
     await nextTick();
   });
 

@@ -1,8 +1,8 @@
 import { PluginInstance } from "@odoo/owl";
 import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { Model } from "../../src/model";
-import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
+import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import {
   addEqualCf,
   setCellContent,
@@ -26,7 +26,6 @@ import {
 let model: Model;
 let fixture: HTMLElement;
 let composerPlugin: PluginInstance<typeof CellComposerPlugin>;
-let env: SpreadsheetActionEnv;
 let getPlugin: OwlPluginGetter;
 
 export async function hoverComposerContent(content: string) {
@@ -66,7 +65,7 @@ describe("Composer hover", () => {
   let parent: ComposerWrapper;
 
   beforeEach(async () => {
-    ({ model, parent, fixture, env, getPlugin } = await mountComposerWrapper());
+    ({ model, parent, fixture, getPlugin } = await mountComposerWrapper());
     useJestFakeTimers();
     composerPlugin = getPlugin(CellComposerPlugin);
   });
@@ -388,7 +387,7 @@ describe("Composer hover", () => {
 
 describe("Composer hover integration test", () => {
   beforeEach(async () => {
-    ({ model, fixture, env, getPlugin } = await mountSpreadsheet());
+    ({ model, fixture, getPlugin } = await mountSpreadsheet());
     composerPlugin = getPlugin(CellComposerPlugin);
     useJestFakeTimers();
   });
@@ -427,7 +426,7 @@ describe("Composer hover integration test", () => {
     const sheetId = model.getters.getActiveSheetId();
     addEqualCf(model, "B1:D3", { fillColor: "#b6d7a8" }, "=ROW() + COLUMN() + B2");
     const cf = model.getters.getConditionalFormats(sheetId)[0];
-    env.getStore(SidePanelStore).open("ConditionalFormattingEditor", { cf, isNewCf: false });
+    getPlugin(SidePanelPlugin).open("ConditionalFormattingEditor", { cf, isNewCf: false });
     await nextTick();
 
     const composerSelector = ".o-sidePanel .o-composer";

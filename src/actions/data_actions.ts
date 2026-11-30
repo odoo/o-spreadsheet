@@ -1,4 +1,4 @@
-import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../components/side_panel/side_panel/side_panel_plugin";
 import { interactiveSortSelection } from "../helpers/sort_interactive";
 import { getZoneArea } from "../helpers/zones";
 import { IsSmallPlugin } from "../owl_plugins/is_small_plugin";
@@ -34,7 +34,7 @@ export const removeDuplicates: ActionSpec = {
     if (getZoneArea(env.model().getters.getSelectedZone()) === 1) {
       env.model().selection.selectTableAroundSelection();
     }
-    env.getStore(SidePanelStore).open("RemoveDuplicates", {});
+    env.getPlugin(SidePanelPlugin).open("RemoveDuplicates", {});
   },
   isEnabled: (env) => !env.getPlugin(IsSmallPlugin).isSmall(),
 };
@@ -48,7 +48,7 @@ export const trimWhitespace: ActionSpec = {
 
 export const cleanupDataSources: ActionSpec = {
   name: _t("Remove unused data sources"),
-  execute: (env) => env.getStore(SidePanelStore).open("DataSourceCleanup", {}),
+  execute: (env) => env.getPlugin(SidePanelPlugin).open("DataSourceCleanup", {}),
   isEnabled: (env) => !env.getPlugin(IsSmallPlugin).isSmall(),
 };
 
@@ -74,7 +74,7 @@ export const createRemoveFilterTool: ActionSpec = {
 export const splitToColumns: ActionSpec = {
   name: _t("Split text to columns"),
   sequence: 1,
-  execute: (env) => env.getStore(SidePanelStore).open("SplitToColumns", {}),
+  execute: (env) => env.getPlugin(SidePanelPlugin).open("SplitToColumns", {}),
   isEnabled: (env) =>
     !env.getPlugin(IsSmallPlugin).isSmall() && env.model().getters.isSingleColSelected(),
   icon: "o-spreadsheet-Icon.SPLIT_TEXT",
@@ -83,8 +83,8 @@ export const splitToColumns: ActionSpec = {
 export const dataAnalysis: ActionSpec = {
   name: _t("Data analysis"),
   execute: (env) => {
-    const sidePanelStore = env.getStore(SidePanelStore);
-    sidePanelStore.togglePinnedSidePanel("DataAnalysisPanel");
+    const sidePanelPlugin = env.getPlugin(SidePanelPlugin);
+    sidePanelPlugin.togglePinnedSidePanel("DataAnalysisPanel");
   },
   icon: "o-spreadsheet-Icon.COLUMN_STATS",
   isEnabled: (env) => !env.getPlugin(IsSmallPlugin).isSmall(),

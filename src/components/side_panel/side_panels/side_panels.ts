@@ -1,38 +1,38 @@
+import { usePlugin } from "@odoo/owl";
 import { useLayoutEffect } from "../../../owl3_compatibility_layer";
 import { sidePanelRegistry } from "../../../registries/side_panel_registry";
-import { useStore } from "../../../store_engine/store_hooks";
 import { PropsOf } from "../../../types/props_of";
-import { Store } from "../../../types/store_engine";
 import { cssPropertiesToCss } from "../../helpers/css";
 import { startDnd } from "../../helpers/drag_and_drop";
 import { OSComponent } from "../../os_component";
 import { SidePanel } from "../side_panel/side_panel";
-import { SidePanelStore } from "../side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../side_panel/side_panel_plugin";
 
 export class SidePanels extends OSComponent {
   static template = "o-spreadsheet-SidePanels";
   static components = { SidePanel };
-  sidePanelStore!: Store<SidePanelStore>;
+  sidePanelPlugin = usePlugin(SidePanelPlugin);
 
   setup() {
-    this.sidePanelStore = useStore(SidePanelStore);
     useLayoutEffect(
       () => {
-        if (this.sidePanelStore.mainPanel && !this.sidePanelStore.isMainPanelOpen) {
-          this.sidePanelStore.closeMainPanel();
+        if (this.sidePanelPlugin.mainPanel() && !this.sidePanelPlugin.isMainPanelOpen()) {
+          this.sidePanelPlugin.closeMainPanel();
         }
-        if (this.sidePanelStore.secondaryPanel && !this.sidePanelStore.isSecondaryPanelOpen) {
-          this.sidePanelStore.close();
+        if (this.sidePanelPlugin.secondaryPanel() && !this.sidePanelPlugin.isSecondaryPanelOpen()) {
+          this.sidePanelPlugin.close();
         }
       },
-      () => [this.sidePanelStore.isMainPanelOpen, this.sidePanelStore.isSecondaryPanelOpen]
+      () => [this.sidePanelPlugin.isMainPanelOpen(), this.sidePanelPlugin.isSecondaryPanelOpen()]
     );
   }
 
   startHandleDrag(panel: "mainPanel" | "secondaryPanel", ev: MouseEvent) {
     const startingCursor = document.body.style.cursor;
     const panelInfo =
-      panel === "mainPanel" ? this.sidePanelStore.mainPanel : this.sidePanelStore.secondaryPanel;
+      panel === "mainPanel"
+        ? this.sidePanelPlugin.mainPanel()
+        : this.sidePanelPlugin.secondaryPanel();
     if (!panelInfo) {
       return;
     }
@@ -41,7 +41,7 @@ export class SidePanels extends OSComponent {
     const onMouseMove = (ev: MouseEvent) => {
       document.body.style.cursor = "col-resize";
       const newSize = startSize + startPosition - ev.clientX;
-      this.sidePanelStore.changePanelSize(panel, newSize);
+      this.sidePanelPlugin.changePanelSize(panel, newSize);
     };
     const cleanUp = () => {
       document.body.style.cursor = startingCursor;
@@ -50,53 +50,55 @@ export class SidePanels extends OSComponent {
   }
 
   get mainPanelProps(): PropsOf<SidePanel> | undefined {
-    const panelProps = this.sidePanelStore.mainPanelProps;
-    if (!this.sidePanelStore.mainPanel || !panelProps) {
+    const panelProps = this.sidePanelPlugin.mainPanelProps();
+    const mainPanel = this.sidePanelPlugin.mainPanel();
+    if (!mainPanel || !panelProps) {
       return undefined;
     }
     return {
-      panelContent: sidePanelRegistry.get(this.sidePanelStore.mainPanel.componentTag),
+      panelContent: sidePanelRegistry.get(mainPanel.componentTag),
       panelProps,
-      onCloseSidePanel: () => this.sidePanelStore.closeMainPanel(),
-      onTogglePinPanel: () => this.sidePanelStore.togglePinPanel(),
+      onCloseSidePanel: () => this.sidePanelPlugin.closeMainPanel(),
+      onTogglePinPanel: () => this.sidePanelPlugin.togglePinPanel(),
       onStartHandleDrag: (ev: MouseEvent) => this.startHandleDrag("mainPanel", ev),
-      onResetPanelSize: () => this.sidePanelStore.resetPanelSize("mainPanel"),
-      isPinned: this.sidePanelStore.mainPanel?.isPinned,
-      onToggleCollapsePanel: () => this.sidePanelStore.toggleCollapsePanel("mainPanel"),
-      isCollapsed: this.sidePanelStore.mainPanel?.isCollapsed,
+      onResetPanelSize: () => this.sidePanelPlugin.resetPanelSize("mainPanel"),
+      isPinned: mainPanel.isPinned,
+      onToggleCollapsePanel: () => this.sidePanelPlugin.toggleCollapsePanel("mainPanel"),
+      isCollapsed: mainPanel.isCollapsed,
     };
   }
 
   get secondaryPanelProps(): PropsOf<SidePanel> | undefined {
-    const panelProps = this.sidePanelStore.secondaryPanelProps;
-    if (!this.sidePanelStore.secondaryPanel || !panelProps) {
+    const panelProps = this.sidePanelPlugin.secondaryPanelProps();
+    const secondaryPanel = this.sidePanelPlugin.secondaryPanel();
+    if (!secondaryPanel || !panelProps) {
       return undefined;
     }
     return {
-      panelContent: sidePanelRegistry.get(this.sidePanelStore.secondaryPanel.componentTag),
+      panelContent: sidePanelRegistry.get(secondaryPanel.componentTag),
       panelProps,
-      onCloseSidePanel: () => this.sidePanelStore.close(),
+      onCloseSidePanel: () => this.sidePanelPlugin.close(),
       onStartHandleDrag: (ev: MouseEvent) => this.startHandleDrag("secondaryPanel", ev),
-      onResetPanelSize: () => this.sidePanelStore.resetPanelSize("secondaryPanel"),
-      onToggleCollapsePanel: () => this.sidePanelStore.toggleCollapsePanel("secondaryPanel"),
-      isCollapsed: this.sidePanelStore.secondaryPanel?.isCollapsed,
+      onResetPanelSize: () => this.sidePanelPlugin.resetPanelSize("secondaryPanel"),
+      onToggleCollapsePanel: () => this.sidePanelPlugin.toggleCollapsePanel("secondaryPanel"),
+      isCollapsed: secondaryPanel.isCollapsed,
     };
   }
 
   get panelList() {
     return [
       {
-        key: this.sidePanelStore.secondaryPanelKey,
+        key: this.sidePanelPlugin.secondaryPanelKey(),
         props: this.secondaryPanelProps,
-        style: this.sidePanelStore.secondaryPanel
-          ? cssPropertiesToCss({ width: `${this.sidePanelStore.secondaryPanel.size}px` })
+        style: this.sidePanelPlugin.secondaryPanel()
+          ? cssPropertiesToCss({ width: `${this.sidePanelPlugin.secondaryPanel()?.size}px` })
           : "",
       },
       {
-        key: this.sidePanelStore.mainPanelKey,
+        key: this.sidePanelPlugin.mainPanelKey(),
         props: this.mainPanelProps,
-        style: this.sidePanelStore.mainPanel
-          ? cssPropertiesToCss({ width: `${this.sidePanelStore.mainPanel.size}px` })
+        style: this.sidePanelPlugin.mainPanel()
+          ? cssPropertiesToCss({ width: `${this.sidePanelPlugin.mainPanel()?.size}px` })
           : "",
       },
     ].filter((panel) => panel.key && panel.props);

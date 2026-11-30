@@ -1,9 +1,9 @@
 import { Model, UID } from "../../../src";
 import { PivotMeasureDisplayPanel } from "../../../src/components/side_panel/pivot/pivot_measure_display_panel/pivot_measure_display_panel";
-import { SidePanelStore } from "../../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../../src/components/side_panel/side_panel/side_panel_plugin";
 import { toZone } from "../../../src/helpers/zones";
 import { PivotCoreMeasure, PREVIOUS_VALUE } from "../../../src/types/pivot";
-import { SpreadsheetActionEnv } from "../../../src/types/spreadsheet_env";
+import { OwlPluginGetter, SpreadsheetActionEnv } from "../../../src/types/spreadsheet_env";
 import { setCellContent, setFormat } from "../../test_helpers";
 import { click, editSelectComponent } from "../../test_helpers/dom_helper";
 import { mountComponent, mountSpreadsheet, nextTick } from "../../test_helpers/helpers";
@@ -16,6 +16,7 @@ let sheetId: UID;
 let fixture: HTMLElement;
 let replaceSidePanelSpy: jest.SpyInstance;
 let env: SpreadsheetActionEnv;
+let getPlugin: OwlPluginGetter;
 
 function getPivotMeasures() {
   return model.getters.getPivotCoreDefinition(pivotId).measures;
@@ -23,7 +24,7 @@ function getPivotMeasures() {
 
 describe("Standalone side panel tests", () => {
   async function mountPanel(measure?: PivotCoreMeasure) {
-    ({ env, fixture } = await mountComponent(PivotMeasureDisplayPanel, {
+    ({ env, getPlugin, fixture } = await mountComponent(PivotMeasureDisplayPanel, {
       model,
       props: {
         onCloseSidePanel: () => {},
@@ -31,8 +32,8 @@ describe("Standalone side panel tests", () => {
         measure: measure || { fieldName: "TestMeasure", aggregator: "count", id: measureId },
       },
     }));
-    const sidePanelStore = env.getStore(SidePanelStore);
-    replaceSidePanelSpy = jest.spyOn(sidePanelStore, "replace");
+    const sidePanelPlugin = getPlugin(SidePanelPlugin);
+    replaceSidePanelSpy = jest.spyOn(sidePanelPlugin, "replace");
   }
 
   beforeEach(() => {
@@ -252,7 +253,7 @@ describe("Standalone side panel tests", () => {
 
 describe("Integration test", () => {
   beforeEach(async () => {
-    ({ model, fixture, env } = await mountSpreadsheet());
+    ({ model, fixture, env, getPlugin } = await mountSpreadsheet());
     addPivot(
       model,
       "A1:A2",
@@ -261,7 +262,7 @@ describe("Integration test", () => {
     );
     const pivot = model.getters.getPivot(pivotId);
     env
-      .getStore(SidePanelStore)
+      .getPlugin(SidePanelPlugin)
       .open("PivotMeasureDisplayPanel", { pivotId, measure: pivot.getMeasure("m1") });
     await nextTick();
   });

@@ -1,4 +1,4 @@
-import { SidePanelStore } from "../../../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../../../src/components/side_panel/side_panel/side_panel_plugin";
 import { SidePanels } from "../../../../src/components/side_panel/side_panels/side_panels";
 import {
   click,
@@ -10,7 +10,7 @@ import { mountComponent, nextTick, setGrid } from "../../../test_helpers/helpers
 import { addPivot } from "../../../test_helpers/pivot_helpers";
 
 async function setupPivotWithFilter() {
-  const { env, model, fixture } = await mountComponent(SidePanels, {});
+  const { getPlugin, model, fixture } = await mountComponent(SidePanels, {});
   // prettier-ignore
   const grid = {
       A1: "Customer", B1: "Product", C1: "Amount", D1: "Date",
@@ -25,13 +25,13 @@ async function setupPivotWithFilter() {
     measures: [{ id: "amount", fieldName: "Amount", aggregator: "sum" }],
     filters: [{ fieldName: "Amount", filterType: "values", hiddenValues: [] }],
   });
-  return { model, fixture, env };
+  return { model, fixture, getPlugin };
 }
 
 describe("Spreadsheet pivot side panel", () => {
   test("can only have a filter on a field once", async () => {
-    const { fixture, env } = await setupPivotWithFilter();
-    env.getStore(SidePanelStore).open("PivotSidePanel", { pivotId: "1" });
+    const { fixture, getPlugin } = await setupPivotWithFilter();
+    getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId: "1" });
     await nextTick();
     await click(fixture.querySelectorAll(".add-dimension")[3]);
     expect(".o-autocomplete-value").toHaveCount(3);
@@ -45,8 +45,8 @@ describe("Spreadsheet pivot side panel", () => {
   });
 
   test("shows a warning when there is a filter on a deleted field", async () => {
-    const { model, env } = await setupPivotWithFilter();
-    env.getStore(SidePanelStore).open("PivotSidePanel", { pivotId: "1" });
+    const { model, getPlugin } = await setupPivotWithFilter();
+    getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId: "1" });
     await nextTick();
     deleteColumns(model, ["C"]);
     expect(model.getters.getPivot("1").definition.filters).toEqual([
@@ -61,8 +61,8 @@ describe("Spreadsheet pivot side panel", () => {
   });
 
   test("can add a filter", async () => {
-    const { model, fixture, env } = await setupPivotWithFilter();
-    env.getStore(SidePanelStore).open("PivotSidePanel", { pivotId: "1" });
+    const { model, fixture, getPlugin } = await setupPivotWithFilter();
+    getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId: "1" });
     await nextTick();
     await click(fixture.querySelectorAll(".add-dimension")[3]);
     await click(fixture.querySelectorAll(".o-autocomplete-value")[0]);
@@ -81,16 +81,16 @@ describe("Spreadsheet pivot side panel", () => {
   });
 
   test("can remove a filter", async () => {
-    const { model, fixture, env } = await setupPivotWithFilter();
-    env.getStore(SidePanelStore).open("PivotSidePanel", { pivotId: "1" });
+    const { model, fixture, getPlugin } = await setupPivotWithFilter();
+    getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId: "1" });
     await nextTick();
     await click(fixture.querySelectorAll("[data-icon='delete_f']")[2]);
     expect(model.getters.getPivotCoreDefinition("1").filters).toEqual([]);
   });
 
   test("the list of values is correct", async () => {
-    const { fixture, env } = await setupPivotWithFilter();
-    env.getStore(SidePanelStore).open("PivotSidePanel", { pivotId: "1" });
+    const { fixture, getPlugin } = await setupPivotWithFilter();
+    getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId: "1" });
     await nextTick();
     await click(fixture.querySelector(".o-pivot-filter-icon")!);
     expect(".o-popover").toHaveCount(1);
@@ -101,8 +101,8 @@ describe("Spreadsheet pivot side panel", () => {
   });
 
   test("can update the hidden values of a values filter (caption and icon are updated as well)", async () => {
-    const { model, fixture, env } = await setupPivotWithFilter();
-    env.getStore(SidePanelStore).open("PivotSidePanel", { pivotId: "1" });
+    const { model, fixture, getPlugin } = await setupPivotWithFilter();
+    getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId: "1" });
     await nextTick();
     expect(".o-pivot-filter-caption").toHaveText("showing all items");
     expect(".o-pivot-filter-icon .filter-icon").toHaveCount(1);
@@ -122,8 +122,8 @@ describe("Spreadsheet pivot side panel", () => {
   });
 
   test("can update the criterion of a criterion filter", async () => {
-    const { model, fixture, env } = await setupPivotWithFilter();
-    env.getStore(SidePanelStore).open("PivotSidePanel", { pivotId: "1" });
+    const { model, fixture, getPlugin } = await setupPivotWithFilter();
+    getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId: "1" });
     await nextTick();
     await click(fixture.querySelector(".o-pivot-filter-icon")!);
     await simulateClick(".o-filter-criterion-type");
@@ -144,8 +144,8 @@ describe("Spreadsheet pivot side panel", () => {
   });
 
   test("can update the criterion of a criterion filter with date type", async () => {
-    const { model, fixture, env } = await setupPivotWithFilter();
-    env.getStore(SidePanelStore).open("PivotSidePanel", { pivotId: "1" });
+    const { model, fixture, getPlugin } = await setupPivotWithFilter();
+    getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId: "1" });
     await nextTick();
     await click(fixture.querySelectorAll(".add-dimension")[3]);
     await click(fixture.querySelectorAll(".o-autocomplete-value")[1]);

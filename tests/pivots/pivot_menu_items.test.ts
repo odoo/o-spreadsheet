@@ -1,6 +1,6 @@
 import { Model, PivotCustomGroup, SortDirection, SpreadsheetPivotTable } from "../../src";
 import { Action } from "../../src/actions/action";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { getPivotTooBigErrorMessage } from "../../src/components/translations_terms";
 import { PIVOT_INSERT_TABLE_STYLE_ID } from "../../src/constants";
 import { toCartesian } from "../../src/helpers/coordinates";
@@ -88,8 +88,8 @@ describe("Pivot properties menu item", () => {
     selectCell(model, "A1");
     addPivot(model, "M1:N1", {}, "1");
     setCellContent(model, "A1", `=PIVOT("1")`);
-    const sidePanelStore = env.getStore(SidePanelStore);
-    const openSidePanel = jest.spyOn(sidePanelStore, "open");
+    const sidePanelPlugin = env.getPlugin(SidePanelPlugin);
+    const openSidePanel = jest.spyOn(sidePanelPlugin, "open");
     cellMenuRegistry.get("pivot_properties").execute!(env);
     expect(openSidePanel).toHaveBeenCalledWith("PivotSidePanel", { pivotId: "1" });
   });
@@ -99,8 +99,8 @@ describe("Pivot properties menu item", () => {
     addPivot(model, "M1:N1", {}, "1");
     addPivot(model, "M1:N1", {}, "2");
     setCellContent(model, "A1", `=PIVOT("1") + PIVOT("2")`);
-    const sidePanelStore = env.getStore(SidePanelStore);
-    const openSidePanel = jest.spyOn(sidePanelStore, "open");
+    const sidePanelPlugin = env.getPlugin(SidePanelPlugin);
+    const openSidePanel = jest.spyOn(sidePanelPlugin, "open");
     cellMenuRegistry.get("pivot_properties").execute!(env);
     expect(openSidePanel).toHaveBeenCalledWith("PivotSidePanel", { pivotId: "1" });
   });

@@ -1,10 +1,10 @@
 import { DataValidationRuleData, DEFAULT_LOCALE, Model } from "../../src";
 import { DataValidationPreview } from "../../src/components/side_panel/data_validation/dv_preview/dv_preview";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { toZone } from "../../src/helpers/zones";
 import { criterionEvaluatorRegistry } from "../../src/registries/criterion_registry";
 import { DataValidationCriterion } from "../../src/types/data_validation";
-import { SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
+import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import { addDataValidation, updateLocale } from "../test_helpers/commands_helpers";
 import { click, triggerMouseEvent } from "../test_helpers/dom_helper";
 import {
@@ -26,6 +26,7 @@ describe("Data validation preview", () => {
   let fixture: HTMLElement;
   let model: Model;
   let env: SpreadsheetActionEnv;
+  let getPlugin: OwlPluginGetter;
 
   async function mountDataValidationPreview(ruleData: DataValidationRuleData) {
     model = new Model();
@@ -35,7 +36,7 @@ describe("Data validation preview", () => {
       id: "1",
       ranges: ruleData.ranges.map((range) => model.getters.getRangeFromSheetXC(sheetId, range)),
     };
-    ({ fixture, model, env } = await mountComponent(DataValidationPreview, {
+    ({ fixture, model, env, getPlugin } = await mountComponent(DataValidationPreview, {
       props: { rule },
     }));
   }
@@ -83,12 +84,12 @@ describe("Data validation preview", () => {
   test("Highlights disappear when preview is unmounted", async () => {
     model = new Model();
     addDataValidation(model, "A1", "ruleId", testDataValidationRule.criterion);
-    ({ fixture, env } = await mountSpreadsheet({ model }));
-    env.getStore(SidePanelStore).open("DataValidation");
+    ({ fixture, env, getPlugin } = await mountSpreadsheet({ model }));
+    getPlugin(SidePanelPlugin).open("DataValidation");
     await nextTick();
     triggerMouseEvent(".o-dv-preview", "mouseenter");
     expect(getHighlightsFromPlugin(env.getPlugin)).not.toEqual([]);
-    env.getStore(SidePanelStore).close();
+    getPlugin(SidePanelPlugin).close();
     await nextTick();
     expect(getHighlightsFromPlugin(env.getPlugin)).toEqual([]);
   });

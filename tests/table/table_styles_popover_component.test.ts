@@ -1,5 +1,5 @@
 import { Model } from "../../src";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { TableStylesPopover } from "../../src/components/tables/table_styles_popover/table_styles_popover";
 import { DEFAULT_TABLE_CONFIG, TABLE_PRESETS } from "../../src/helpers/table_presets";
 import { PropsOf } from "../../src/types/props_of";
@@ -27,8 +27,8 @@ async function mountPopover(partialProps: Partial<PropsOf<TableStylesPopover>> =
   };
   const result = await mountComponent(TableStylesPopover, { model, props });
   fixture = result.fixture;
-  const sidePanelStore = result.env.getStore(SidePanelStore);
-  openSidePanel = jest.spyOn(sidePanelStore, "open");
+  const sidePanelPlugin = result.getPlugin(SidePanelPlugin);
+  openSidePanel = jest.spyOn(sidePanelPlugin, "open");
   await nextTick();
 }
 

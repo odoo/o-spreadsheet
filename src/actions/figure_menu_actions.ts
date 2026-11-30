@@ -1,6 +1,6 @@
 import { UID } from "..";
 import { downloadFile } from "../components/helpers/dom_helpers";
-import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../components/side_panel/side_panel/side_panel_plugin";
 import { getPoppedOutChartAnchor } from "../helpers/carousel_helpers";
 import { chartToImageFile, chartToImageUrl } from "../helpers/figures/charts/chart_ui_common";
 import { getMaxFigureSize } from "../helpers/figures/figure/figure";
@@ -26,7 +26,7 @@ export function getChartMenuActions(figureId: UID, env: SpreadsheetActionEnv): A
       name: _t("Edit"),
       execute: () => {
         env.model().dispatch("SELECT_FIGURE", { figureId });
-        env.getStore(SidePanelStore).open("ChartPanel");
+        env.getPlugin(SidePanelPlugin).open("ChartPanel");
       },
       icon: "o-spreadsheet-Icon.EDIT",
       isEnabled: (env) => !env.getPlugin(IsSmallPlugin).isSmall(),
@@ -101,7 +101,7 @@ export function getCarouselMenuActions(figureId: UID, env: SpreadsheetActionEnv)
       name: _t("Edit carousel"),
       execute: () => {
         env.model().dispatch("SELECT_FIGURE", { figureId });
-        env.getStore(SidePanelStore).open("CarouselPanel", { figureId });
+        env.getPlugin(SidePanelPlugin).open("CarouselPanel", { figureId });
       },
       icon: "o-spreadsheet-Icon.EDIT",
       isEnabled: (env) => !env.getPlugin(IsSmallPlugin).isSmall(),
@@ -122,7 +122,7 @@ export function getCarouselMenuActions(figureId: UID, env: SpreadsheetActionEnv)
       name: _t("Edit chart"),
       execute: () => {
         env.model().dispatch("SELECT_FIGURE", { figureId });
-        env.getStore(SidePanelStore).open("ChartPanel", {});
+        env.getPlugin(SidePanelPlugin).open("ChartPanel", {});
       },
       icon: "o-spreadsheet-Icon.EDIT",
       isEnabled: (env) => !env.getPlugin(IsSmallPlugin).isSmall(),

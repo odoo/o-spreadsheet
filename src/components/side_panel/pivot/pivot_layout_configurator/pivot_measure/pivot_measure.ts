@@ -1,21 +1,19 @@
-import { useProps } from "@odoo/owl";
+import { usePlugin, useProps } from "@odoo/owl";
 import { PIVOT_TOKEN_COLOR } from "../../../../../constants";
 import { CompiledFormula } from "../../../../../formulas/compiler";
 import { Token } from "../../../../../formulas/tokenizer";
 import { unquote } from "../../../../../helpers/misc";
 import { getFieldDisplayName } from "../../../../../helpers/pivot/pivot_helpers";
 import { createMeasureAutoComplete } from "../../../../../registries/auto_completes/pivot_dimension_auto_complete";
-import { useStore } from "../../../../../store_engine/store_hooks";
 import { _t } from "../../../../../translation";
 import { Color, ValueAndLabel } from "../../../../../types/misc";
 import { PivotMeasure } from "../../../../../types/pivot";
-import type { Store } from "../../../../../types/store_engine";
 import { StandaloneComposer } from "../../../../composer/standalone_composer/standalone_composer";
 import { OSComponent } from "../../../../os_component";
 import { types } from "../../../../props_validation";
 import { Select } from "../../../../select/select";
 import { measureDisplayTerms } from "../../../../translations_terms";
-import { SidePanelStore } from "../../../side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../../../side_panel/side_panel_plugin";
 import { PivotDimension } from "../pivot_dimension/pivot_dimension";
 
 export class PivotMeasureEditor extends OSComponent {
@@ -35,11 +33,7 @@ export class PivotMeasureEditor extends OSComponent {
     aggregators: types.object({}),
   });
 
-  private sidePanelStore!: Store<SidePanelStore>;
-
-  setup() {
-    this.sidePanelStore = useStore(SidePanelStore);
-  }
+  private sidePanelPlugin = usePlugin(SidePanelPlugin);
 
   getMeasureAutocomplete() {
     return createMeasureAutoComplete(this.props.definition, this.props.measure);
@@ -87,7 +81,7 @@ export class PivotMeasureEditor extends OSComponent {
   }
 
   openShowValuesAs() {
-    this.sidePanelStore.replace("PivotMeasureDisplayPanel", `pivot_key_${this.props.pivotId}`, {
+    this.sidePanelPlugin.replace("PivotMeasureDisplayPanel", `pivot_key_${this.props.pivotId}`, {
       pivotId: this.props.pivotId,
       measure: this.props.measure,
     });

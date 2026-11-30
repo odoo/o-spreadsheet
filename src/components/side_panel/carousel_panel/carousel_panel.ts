@@ -1,4 +1,4 @@
-import { onWillUpdateProps, proxy, signal, useProps } from "@odoo/owl";
+import { onWillUpdateProps, proxy, signal, usePlugin, useProps } from "@odoo/owl";
 import { ActionSpec } from "../../../actions/action";
 import { DEFAULT_CAROUSEL_TITLE_STYLE } from "../../../constants";
 import {
@@ -12,13 +12,11 @@ import { UuidGenerator } from "../../../helpers/uuid";
 import { chartDataSourceRegistry } from "../../../registries/chart_data_source_registry";
 import { chartTypeRegistry } from "../../../registries/chart_registry";
 import { chartSubtypeRegistry } from "../../../registries/chart_subtype_registry";
-import { useStore } from "../../../store_engine/store_hooks";
 import { _t } from "../../../translation";
 import { CHART_TYPES, ChartDefinition, TitleDesign } from "../../../types/chart/chart";
 import { CarouselItem } from "../../../types/figure";
 import { UID } from "../../../types/misc";
 import { PropsOf } from "../../../types/props_of";
-import { Store } from "../../../types/store_engine";
 import { getBoundingRectAsPOJO } from "../../helpers/dom_helpers";
 import { useDragAndDropListItems } from "../../helpers/drag_and_drop_dom_items_hook";
 import { OSComponent } from "../../os_component";
@@ -30,7 +28,7 @@ import { TextStyler } from "../chart/building_blocks/text_styler/text_styler";
 import { ChartTypePickerPopover } from "../chart/chart_type_picker_popover/chart_type_picker_popover";
 import { CogWheelMenu } from "../components/cog_wheel_menu/cog_wheel_menu";
 import { Section } from "../components/section/section";
-import { SidePanelStore } from "../side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../side_panel/side_panel_plugin";
 
 interface CarouselPanelState {
   popoverProps: PropsOf<Popover> | undefined;
@@ -59,11 +57,10 @@ export class CarouselPanel extends OSComponent {
   private previewListRef = signal.ref();
   addChartButton = signal.ref(HTMLButtonElement);
 
-  private sidePanelStore!: Store<SidePanelStore>;
+  private sidePanelPlugin = usePlugin(SidePanelPlugin);
   state = proxy<CarouselPanelState>({ popoverProps: undefined, currentRanges: {} });
 
   setup() {
-    this.sidePanelStore = useStore(SidePanelStore);
     let lastCarouselItems: CarouselItem[] = [...this.carouselItems];
     onWillUpdateProps(() => {
       if (!deepEquals(this.carouselItems, lastCarouselItems)) {
@@ -128,7 +125,7 @@ export class CarouselPanel extends OSComponent {
       chartDefinition: definition,
     });
     this.model().dispatch("SELECT_FIGURE", { figureId: this.props.figureId });
-    this.sidePanelStore.open("ChartPanel");
+    this.sidePanelPlugin.open("ChartPanel");
   }
 
   isCarouselItemActive(itemIndex: number): boolean {
@@ -161,7 +158,7 @@ export class CarouselPanel extends OSComponent {
     if (item.type === "chart") {
       this.activateCarouselItem(itemIndex);
       this.model().dispatch("SELECT_FIGURE", { figureId: this.props.figureId });
-      this.sidePanelStore.open("ChartPanel", { chartId: item.chartId });
+      this.sidePanelPlugin.open("ChartPanel", { chartId: item.chartId });
     }
   }
 

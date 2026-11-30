@@ -1,13 +1,11 @@
-import { signal, useProps } from "@odoo/owl";
+import { signal, usePlugin, useProps } from "@odoo/owl";
 import { HIGHLIGHT_COLOR } from "../../../../constants";
 import { criterionEvaluatorRegistry } from "../../../../registries/criterion_registry";
-import { useStore } from "../../../../store_engine/store_hooks";
 import { Highlight } from "../../../../types/misc";
-import { Store } from "../../../../types/store_engine";
 import { useHighlightsOnHover } from "../../../helpers/highlight_hook";
 import { OSComponent } from "../../../os_component";
 import { types } from "../../../props_validation";
-import { SidePanelStore } from "../../side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../../side_panel/side_panel_plugin";
 
 export class DataValidationPreview extends OSComponent {
   static template = "o-spreadsheet-DataValidationPreview";
@@ -17,15 +15,14 @@ export class DataValidationPreview extends OSComponent {
   });
 
   private dvPreviewRef = signal.ref();
-  private sidePanelStore!: Store<SidePanelStore>;
+  private sidePanelPlugin = usePlugin(SidePanelPlugin);
 
   setup() {
-    this.sidePanelStore = useStore(SidePanelStore);
     useHighlightsOnHover(this.dvPreviewRef, this);
   }
 
   onPreviewClick() {
-    this.sidePanelStore.replace("DataValidationEditor", "DataValidation", {
+    this.sidePanelPlugin.replace("DataValidationEditor", "DataValidation", {
       ruleId: this.props.rule.id,
     });
   }

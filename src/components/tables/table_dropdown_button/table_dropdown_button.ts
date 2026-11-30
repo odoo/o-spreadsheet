@@ -1,21 +1,19 @@
-import { proxy, useProps } from "@odoo/owl";
+import { proxy, usePlugin, useProps } from "@odoo/owl";
 import { ActionSpec } from "../../../actions/action";
 import { FIRST_TABLE_IN_SELECTION } from "../../../actions/menu_items_actions";
 import { DEFAULT_TABLE_CONFIG } from "../../../helpers/table_presets";
 import { interactiveCreateTable } from "../../../helpers/ui/table_interactive";
 import { cellPositions } from "../../../helpers/zones";
-import { useStore } from "../../../store_engine/store_hooks";
 import { _t } from "../../../translation";
 import { UID } from "../../../types/misc";
 import { PropsOf } from "../../../types/props_of";
-import { Store } from "../../../types/store_engine";
 import { TableConfig } from "../../../types/table";
 import { ActionButton } from "../../action_button/action_button";
 import { ToolBarDropdownPlugin, useToolBarDropdownPlugin } from "../../helpers/top_bar_tool_hook";
 import { OSComponent } from "../../os_component";
 import { Popover } from "../../popover/popover";
 import { types } from "../../props_validation";
-import { SidePanelStore } from "../../side_panel/side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../../side_panel/side_panel/side_panel_plugin";
 import {
   CustomTablePopoverMouseEvent,
   TableStylesPopover,
@@ -34,12 +32,11 @@ export class TableDropdownButton extends OSComponent {
   });
 
   topBarToolPlugin!: ToolBarDropdownPlugin;
-  private sidePanelStore!: Store<SidePanelStore>;
+  private sidePanelPlugin = usePlugin(SidePanelPlugin);
   state = proxy<State>({ popoverProps: undefined });
 
   setup() {
     this.topBarToolPlugin = useToolBarDropdownPlugin();
-    this.sidePanelStore = useStore(SidePanelStore);
   }
 
   onStylePicked(styleId: string) {
@@ -49,7 +46,7 @@ export class TableDropdownButton extends OSComponent {
     if (result.isSuccessful) {
       const table = FIRST_TABLE_IN_SELECTION(this.spEnv);
       if (table) {
-        this.sidePanelStore.open("TableSidePanel", { table });
+        this.sidePanelPlugin.open("TableSidePanel", { table });
       }
     }
     this.closePopover();
@@ -62,13 +59,13 @@ export class TableDropdownButton extends OSComponent {
     }
     const pivotId = this.dynamicPivotIdInSelection;
     if (pivotId) {
-      this.sidePanelStore.open("PivotSidePanel", { pivotId, openTab: "design" });
+      this.sidePanelPlugin.open("PivotSidePanel", { pivotId, openTab: "design" });
       return;
     }
     const table = FIRST_TABLE_IN_SELECTION(this.spEnv);
     if (table) {
       this.topBarToolPlugin.closeDropdowns();
-      this.sidePanelStore.toggle("TableSidePanel", { table });
+      this.sidePanelPlugin.toggle("TableSidePanel", { table });
       return;
     }
 

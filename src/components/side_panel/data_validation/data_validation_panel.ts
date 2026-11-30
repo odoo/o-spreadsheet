@@ -3,10 +3,8 @@ import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
 import { DataValidationPreview } from "./dv_preview/dv_preview";
 
-import { useProps } from "@odoo/owl";
-import { useStore } from "../../../store_engine/store_hooks";
-import { Store } from "../../../types/store_engine";
-import { SidePanelStore } from "../side_panel/side_panel_plugin";
+import { usePlugin, useProps } from "@odoo/owl";
+import { SidePanelPlugin } from "../side_panel/side_panel_plugin";
 
 export class DataValidationPanel extends OSComponent {
   static template = "o-spreadsheet-DataValidationPanel";
@@ -16,14 +14,10 @@ export class DataValidationPanel extends OSComponent {
     onCloseSidePanel: types.function(),
   });
 
-  private sidePanelStore!: Store<SidePanelStore>;
-
-  setup() {
-    this.sidePanelStore = useStore(SidePanelStore);
-  }
+  private sidePanelPlugin = usePlugin(SidePanelPlugin);
 
   addDataValidationRule() {
-    this.sidePanelStore.replace("DataValidationEditor", "DataValidation", {
+    this.sidePanelPlugin.replace("DataValidationEditor", "DataValidation", {
       ruleId: UuidGenerator.smallUuid(),
     });
   }
