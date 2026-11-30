@@ -3,7 +3,14 @@ import { functionRegistry } from "../../src/functions/function_registry";
 import { toMatrix } from "../../src/functions/helpers";
 import { toCartesian } from "../../src/helpers/coordinates";
 import { Model } from "../../src/model";
-import { CellErrorType, CellValueType, ErrorCell, EvaluationError, UID } from "../../src/types";
+import {
+  CellErrorType,
+  CellValueType,
+  CommandResult,
+  ErrorCell,
+  EvaluationError,
+  UID,
+} from "../../src/types";
 import {
   activateSheet,
   addColumns,
@@ -1408,6 +1415,12 @@ describe("evaluate formula getter", () => {
   test("evaluate an invalid formula", () => {
     setCellContent(model, "A1", "=min(abc)");
     expect(model.getters.evaluateFormula(sheetId, "=A1")).toBe("#BAD_EXPR");
+  });
+
+  test("EVALUATE_CELLS with empty cellIds array is refused", () => {
+    expect(model.dispatch("EVALUATE_CELLS", { cellIds: [] })).toBeCancelledBecause(
+      CommandResult.NoChanges
+    );
   });
 
   test("EVALUATE_CELLS with no argument re-evaluate all the cells", () => {
