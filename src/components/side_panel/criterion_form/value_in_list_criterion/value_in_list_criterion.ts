@@ -1,8 +1,7 @@
-import { onWillStart, onWillUpdateProps, proxy } from "@odoo/owl";
+import { onWillStart, proxy, useOnChange } from "@odoo/owl";
 import { _t } from "../../../../translation";
 import { IsValueInListCriterion } from "../../../../types/data_validation";
 import { Color, ValueAndLabel } from "../../../../types/misc";
-import { PropsOf } from "../../../../types/props_of";
 import { Select } from "../../../select/select";
 import { RoundColorPicker } from "../../components/round_color_picker/round_color_picker";
 import { CriterionForm } from "../criterion_form";
@@ -39,13 +38,13 @@ export class ListCriterionForm extends CriterionForm<IsValueInListCriterion> {
       };
     });
 
-    const setupDefault = (props: PropsOf<ListCriterionForm>) => {
-      if (props.criterion.displayStyle === undefined) {
+    const setupDefault = (displayStyle: string | undefined) => {
+      if (displayStyle === undefined) {
         this.updateCriterion({ displayStyle: "chip" });
       }
     };
-    onWillUpdateProps(setupDefault);
-    onWillStart(() => setupDefault(this.props));
+    useOnChange(() => [this.props.criterion.displayStyle], setupDefault, { initialRun: false });
+    onWillStart(() => setupDefault(this.props.criterion.displayStyle));
   }
 
   private syncCriterion() {

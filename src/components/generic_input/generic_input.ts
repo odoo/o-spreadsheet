@@ -1,4 +1,4 @@
-import { Component, onMounted, onWillUpdateProps, signal, useListener, useProps } from "@odoo/owl";
+import { Component, onMounted, onPatched, signal, useListener, useProps } from "@odoo/owl";
 import { useAutofocus } from "../helpers/autofocus_hook";
 import { types } from "../props_validation";
 
@@ -58,12 +58,12 @@ export class GenericInput<T extends GenericInputProps> extends Component {
     if (this.props.autofocus) {
       useAutofocus(this.genericInputRef);
     }
-    onWillUpdateProps((nextProps) => {
+    onPatched(() => {
       const el = this.genericInputRef();
       if (document.activeElement !== el && el) {
-        el.value = nextProps.value;
+        el.value = this.props.value.toString();
       }
-      this.lastOnChangeValue = nextProps.value.toString();
+      this.lastOnChangeValue = this.props.value.toString();
     });
     onMounted(() => {
       const el = this.genericInputRef();

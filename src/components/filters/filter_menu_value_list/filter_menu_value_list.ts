@@ -1,4 +1,4 @@
-import { onWillUpdateProps, proxy, signal, useProps } from "@odoo/owl";
+import { proxy, signal, useOnChange, useProps } from "@odoo/owl";
 import { deepEquals } from "../../../helpers/misc";
 import { fuzzyLookup } from "../../../helpers/search";
 import { PropsOf } from "../../../types/props_of";
@@ -46,11 +46,17 @@ export class FilterMenuValueList extends OSComponent {
   private searchBarRef = signal.ref(HTMLInputElement);
 
   setup() {
-    onWillUpdateProps((nextProps: PropsOf<FilterMenuValueList>) => {
-      if (!deepEquals(nextProps.values, this.props.values)) {
-        this.computeDisplayedValues(nextProps);
-      }
-    });
+    let lastValues = this.props.values;
+    useOnChange(
+      () => [this.props.values],
+      (values) => {
+        if (!deepEquals(values, lastValues)) {
+          lastValues = values;
+          this.computeDisplayedValues(this.props);
+        }
+      },
+      { initialRun: false }
+    );
     this.computeDisplayedValues(this.props);
   }
 

@@ -1,4 +1,4 @@
-import { onWillUpdateProps, proxy, usePlugin, useProps } from "@odoo/owl";
+import { proxy, useOnChange, usePlugin, useProps } from "@odoo/owl";
 import { isDateTimeFormat } from "../../../helpers/format/format";
 import { deepCopy, deepEquals } from "../../../helpers/misc";
 import { interactiveSort } from "../../../helpers/sort_interactive";
@@ -8,7 +8,6 @@ import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
 import { CellPopoverComponent, PopoverBuilders } from "../../../types/cell_popovers";
 import { CellValueType } from "../../../types/cells";
 import { Position, SortDirection } from "../../../types/misc";
-import { PropsOf } from "../../../types/props_of";
 import {
   CriterionFilter,
   DataFilterValue,
@@ -49,13 +48,19 @@ export class FilterMenu extends OSComponent {
   private viewPlugin = usePlugin(ViewportsPlugin);
 
   setup() {
-    onWillUpdateProps((nextProps: PropsOf<FilterMenu>) => {
-      if (!deepEquals(nextProps.filterPosition, this.props.filterPosition)) {
-        this.updatedCriterionValue = undefined;
-        this.criterionCategory = this.getCriterionCategory(nextProps.filterPosition);
-        this.state.values = this.getFilterHiddenValues(nextProps.filterPosition);
-      }
-    });
+    let lastFilterPosition = this.props.filterPosition;
+    useOnChange(
+      () => [this.props.filterPosition],
+      (filterPosition) => {
+        if (!deepEquals(filterPosition, lastFilterPosition)) {
+          lastFilterPosition = filterPosition;
+          this.updatedCriterionValue = undefined;
+          this.criterionCategory = this.getCriterionCategory(filterPosition);
+          this.state.values = this.getFilterHiddenValues(filterPosition);
+        }
+      },
+      { initialRun: false }
+    );
     this.state = proxy({
       values: this.getFilterHiddenValues(this.props.filterPosition),
     });

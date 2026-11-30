@@ -1,4 +1,4 @@
-import { onWillUpdateProps, proxy, signal, useListener, useProps } from "@odoo/owl";
+import { proxy, signal, useListener, useOnChange, useProps } from "@odoo/owl";
 import { CellPosition, GenericCriterion } from "../../../..";
 import { deepEquals } from "../../../../helpers/misc";
 import { SpreadsheetPivotRuntimeDefinition } from "../../../../helpers/pivot/spreadsheet_pivot/runtime_definition_spreadsheet_pivot";
@@ -54,11 +54,17 @@ export class PivotFilterEditor extends OSComponent {
         this.popover.isOpen = false;
       }
     });
-    onWillUpdateProps((nextProps: PropsOf<PivotFilterEditor>) => {
-      if (!deepEquals(nextProps.definition, this.props.definition)) {
-        this.state.values = this.getFilterHiddenValues(nextProps);
-      }
-    });
+    let lastDefinition = this.props.definition;
+    useOnChange(
+      () => [this.props.definition],
+      (definition) => {
+        if (!deepEquals(definition, lastDefinition)) {
+          lastDefinition = definition;
+          this.state.values = this.getFilterHiddenValues(this.props);
+        }
+      },
+      { initialRun: false }
+    );
     this.popover = proxy({ isOpen: false });
     this.state = proxy({
       values: this.getFilterHiddenValues(this.props),

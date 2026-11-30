@@ -1,4 +1,4 @@
-import { onMounted, onWillUpdateProps, signal, useProps } from "@odoo/owl";
+import { onMounted, signal, useEffect, useProps } from "@odoo/owl";
 import { OSComponent } from "../../../os_component";
 
 import { types } from "../../../props_validation";
@@ -17,9 +17,12 @@ export class Collapse extends OSComponent {
         this.contentRef()?.classList.add("d-none");
       }
     });
-    onWillUpdateProps((nextProps) => {
-      if (nextProps.isCollapsed !== this.props.isCollapsed) {
-        this.startTransition(nextProps.isCollapsed);
+    let wasCollapsed = this.props.isCollapsed;
+    useEffect(() => {
+      const isCollapsed = this.props.isCollapsed;
+      if (isCollapsed !== wasCollapsed) {
+        wasCollapsed = isCollapsed;
+        this.startTransition(isCollapsed);
       }
     });
   }

@@ -1,4 +1,4 @@
-import { onWillUpdateProps, proxy, useProps } from "@odoo/owl";
+import { proxy, useOnChange, useProps } from "@odoo/owl";
 import { getZoneArea, positionToZone } from "../../../helpers/zones";
 import { CommandResult, DispatchResult } from "../../../types/commands";
 import { Zone } from "../../../types/misc";
@@ -52,13 +52,19 @@ export class TablePanel extends OSComponent {
       tableXc: this.model().getters.getRangeString(this.props.table.range, sheetId),
       filtersEnabledIfPossible: this.props.table.config.hasFilters,
     });
-    onWillUpdateProps((nextProps) => {
-      if (!deepEquals(nextProps.table.range, this.props.table.range)) {
-        this.state.tableXc = this.model().getters.getRangeString(nextProps.table.range, sheetId);
-        this.state.tableZoneErrors = [];
-        this.state.filtersEnabledIfPossible = nextProps.table.config.hasFilters;
-      }
-    });
+    let lastRange = this.props.table.range;
+    useOnChange(
+      () => [this.props.table],
+      (table) => {
+        if (!deepEquals(table.range, lastRange)) {
+          lastRange = table.range;
+          this.state.tableXc = this.model().getters.getRangeString(table.range, sheetId);
+          this.state.tableZoneErrors = [];
+          this.state.filtersEnabledIfPossible = table.config.hasFilters;
+        }
+      },
+      { initialRun: false }
+    );
   }
 
   get highlights() {

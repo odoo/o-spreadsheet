@@ -1,4 +1,4 @@
-import { onWillUpdateProps, proxy, signal, useEffect, useProps } from "@odoo/owl";
+import { proxy, signal, useEffect, useOnChange, useProps } from "@odoo/owl";
 import { deepEquals } from "../../../helpers/misc";
 import { getComputedTableStyle } from "../../../helpers/table_helpers";
 import { createTableStyleContextMenuActions } from "../../../registries/menus/table_style_menu_registry";
@@ -32,14 +32,19 @@ export class TableStylePreview extends OSComponent {
 
   setup() {
     this.sidePanelStore = useStore(SidePanelStore);
-    onWillUpdateProps((nextProps: PropsOf<TableStylePreview>) => {
-      if (
-        !deepEquals(this.props.tableConfig, nextProps.tableConfig) ||
-        !deepEquals(this.props.tableStyle, nextProps.tableStyle)
-      ) {
-        this.drawTable(nextProps);
-      }
-    });
+    let lastTableConfig = this.props.tableConfig;
+    let lastTableStyle = this.props.tableStyle;
+    useOnChange(
+      () => [this.props.tableConfig, this.props.tableStyle],
+      (tableConfig, tableStyle) => {
+        if (!deepEquals(lastTableConfig, tableConfig) || !deepEquals(lastTableStyle, tableStyle)) {
+          lastTableConfig = tableConfig;
+          lastTableStyle = tableStyle;
+          this.drawTable(this.props);
+        }
+      },
+      { initialRun: false }
+    );
     const resizeObserver = new ResizeObserver(() => {
       this.drawTable(this.props);
     });

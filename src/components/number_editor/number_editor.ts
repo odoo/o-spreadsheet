@@ -1,4 +1,4 @@
-import { onMounted, onWillUpdateProps, proxy, signal, useListener, useProps } from "@odoo/owl";
+import { onMounted, onPatched, proxy, signal, useListener, useProps } from "@odoo/owl";
 import { clip } from "../../helpers/misc";
 import { useStore } from "../../store_engine/store_hooks";
 import { DOMFocusableElementStore } from "../../stores/DOM_focus_store";
@@ -47,10 +47,10 @@ export class NumberEditor extends OSComponent {
     this.DOMFocusableElementStore = useStore(DOMFocusableElementStore);
 
     useListener(window, "click", this.onExternalClick.bind(this), { capture: true });
-    onWillUpdateProps((nextProps) => {
+    onPatched(() => {
       const input = this.inputRef();
       if (input && document.activeElement !== input) {
-        input.value = nextProps.currentValue;
+        input.value = this.props.currentValue.toString();
       }
     });
 

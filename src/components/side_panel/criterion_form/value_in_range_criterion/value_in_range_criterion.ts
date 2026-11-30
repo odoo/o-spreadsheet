@@ -1,8 +1,7 @@
-import { onWillStart, onWillUpdateProps } from "@odoo/owl";
+import { onWillStart, useOnChange } from "@odoo/owl";
 import { _t } from "../../../../translation";
 import { IsValueInRangeCriterion } from "../../../../types/data_validation";
 import { Color, ValueAndLabel } from "../../../../types/misc";
-import { PropsOf } from "../../../../types/props_of";
 import { Select } from "../../../select/select";
 import { SelectionInput } from "../../../selection_input/selection_input";
 import { RoundColorPicker } from "../../components/round_color_picker/round_color_picker";
@@ -14,13 +13,13 @@ export class ValueInRangeCriterionForm extends CriterionForm<IsValueInRangeCrite
 
   setup() {
     super.setup();
-    const setupDefault = (props: PropsOf<ValueInRangeCriterionForm>) => {
-      if (props.criterion.displayStyle === undefined) {
+    const setupDefault = (displayStyle: string | undefined) => {
+      if (displayStyle === undefined) {
         this.updateCriterion({ displayStyle: "chip" });
       }
     };
-    onWillUpdateProps(setupDefault);
-    onWillStart(() => setupDefault(this.props));
+    useOnChange(() => [this.props.criterion.displayStyle], setupDefault, { initialRun: false });
+    onWillStart(() => setupDefault(this.props.criterion.displayStyle));
   }
 
   onRangeChanged(rangeXc: string) {
