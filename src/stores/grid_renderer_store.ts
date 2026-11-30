@@ -521,9 +521,9 @@ export class GridRenderer extends DisposableStore {
         const { x, y } = this.getters.getCellIconRect(icon, box);
         ctx.translate(x, y);
         ctx.scale(iconSize / svg.width, iconSize / svg.height);
-        for (const path of svg.paths) {
-          ctx.fillStyle = path.fillColor;
-          ctx.fill(getPath2D(path.path));
+        for (const drawing of svg.paths) {
+          ctx.fillStyle = drawing.fillColor;
+          ctx.fill(getPath2D(drawing));
         }
         ctx.restore();
       }
