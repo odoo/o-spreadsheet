@@ -1,15 +1,13 @@
-import { onWillUpdateProps, proxy, signal, useEffect, useProps } from "@odoo/owl";
+import { onWillUpdateProps, proxy, signal, useEffect, usePlugin, useProps } from "@odoo/owl";
 import { deepEquals } from "../../../helpers/misc";
 import { getComputedTableStyle } from "../../../helpers/table_helpers";
 import { createTableStyleContextMenuActions } from "../../../registries/menus/table_style_menu_registry";
-import { useStore } from "../../../store_engine/store_hooks";
 import { PropsOf } from "../../../types/props_of";
-import { Store } from "../../../types/store_engine";
 import { TableMetaData } from "../../../types/table";
 import { MenuPopover, MenuState } from "../../menu_popover/menu_popover";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
-import { SidePanelStore } from "../../side_panel/side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../../side_panel/side_panel/side_panel_plugin";
 import { drawPreviewTable } from "./table_canvas_helpers";
 
 export class TableStylePreview extends OSComponent {
@@ -25,13 +23,12 @@ export class TableStylePreview extends OSComponent {
     onClick: types.function().optional(),
   });
 
-  private sidePanelStore!: Store<SidePanelStore>;
+  private sidePanelPlugin = usePlugin(SidePanelPlugin);
 
   private canvasRef = signal.ref(HTMLCanvasElement);
   menu: MenuState = proxy({ isOpen: false, anchorRect: null, menuItems: [] });
 
   setup() {
-    this.sidePanelStore = useStore(SidePanelStore);
     onWillUpdateProps((nextProps: PropsOf<TableStylePreview>) => {
       if (
         !deepEquals(this.props.tableConfig, nextProps.tableConfig) ||
@@ -119,6 +116,6 @@ export class TableStylePreview extends OSComponent {
   }
 
   editTableStyle() {
-    this.sidePanelStore.open("TableStyleEditorPanel", { styleId: this.props.styleId });
+    this.sidePanelPlugin.open("TableStyleEditorPanel", { styleId: this.props.styleId });
   }
 }

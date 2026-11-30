@@ -1,15 +1,13 @@
-import { proxy, signal, useListener, useProps } from "@odoo/owl";
+import { proxy, signal, useListener, usePlugin, useProps } from "@odoo/owl";
 import { TABLE_STYLE_CATEGORIES } from "../../../helpers/table_presets";
-import { useStore } from "../../../store_engine/store_hooks";
 import { _t } from "../../../translation";
 import { PropsOf } from "../../../types/props_of";
-import { Store } from "../../../types/store_engine";
 import { TableConfig, TableStyle } from "../../../types/table";
 import { isChildEvent } from "../../helpers/dom_helpers";
 import { OSComponent } from "../../os_component";
 import { Popover } from "../../popover/popover";
 import { types } from "../../props_validation";
-import { SidePanelStore } from "../../side_panel/side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../../side_panel/side_panel/side_panel_plugin";
 import { TableStylePreview } from "../table_style_preview/table_style_preview";
 
 export type CustomTablePopoverMouseEvent = MouseEvent & { hasClosedTableStylesPopover?: boolean };
@@ -33,11 +31,10 @@ export class TableStylesPopover extends OSComponent {
   });
 
   private tableStyleListRef = signal.ref();
-  private sidePanelStore!: Store<SidePanelStore>;
+  private sidePanelPlugin = usePlugin(SidePanelPlugin);
   state = proxy<State>({ selectedCategory: this.initialSelectedCategory });
 
   setup(): void {
-    this.sidePanelStore = useStore(SidePanelStore);
     useListener(window, "click", this.onExternalClick.bind(this), { capture: true });
   }
 
@@ -70,7 +67,7 @@ export class TableStylesPopover extends OSComponent {
 
   newTableStyle() {
     this.props.closePopover();
-    this.sidePanelStore.open("TableStyleEditorPanel", {
+    this.sidePanelPlugin.open("TableStyleEditorPanel", {
       onStylePicked: this.props.onStylePicked,
     });
   }

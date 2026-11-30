@@ -1,5 +1,5 @@
 import { ChartDefinition, ChartRangeDataSource, Model } from "../../../src";
-import { SidePanelStore } from "../../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../../src/components/side_panel/side_panel/side_panel_plugin";
 import {
   DEFAULT_CELL_HEIGHT,
   DEFAULT_CELL_WIDTH,
@@ -103,8 +103,8 @@ describe("Insert chart menu item", () => {
 
   beforeEach(async () => {
     env = makeSpreadsheetActionTestEnv(new Model(data));
-    const sidePanelStore = env.getStore(SidePanelStore);
-    openSidePanelSpy = jest.spyOn(sidePanelStore, "open");
+    const sidePanelPlugin = env.getPlugin(SidePanelPlugin);
+    openSidePanelSpy = jest.spyOn(sidePanelPlugin, "open");
     model = env.model();
     viewPlugin = env.getPlugin(ViewportsPlugin);
 

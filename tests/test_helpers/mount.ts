@@ -14,7 +14,6 @@ import {
   useSpreadsheetEnv,
 } from "../../src/components/os_component";
 import { types } from "../../src/components/props_validation";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
 import { Spreadsheet } from "../../src/components/spreadsheet/spreadsheet";
 import { useSpreadsheetProviders } from "../../src/components/spreadsheet/spreadsheet_providers";
 import { batched } from "../../src/helpers/misc";
@@ -69,8 +68,6 @@ function setupTestStores(container: DependencyContainer, getPlugin: OwlPluginGet
     { focusMode: "inactive" }
   );
 
-  const sidePanelStore = container.get(SidePanelStore);
-  proxifyStoreMutation(sidePanelStore, () => container.trigger("store-updated"));
   for (const store of globalStores.getAll()) {
     container.get(store);
   }

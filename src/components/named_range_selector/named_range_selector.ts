@@ -12,17 +12,15 @@ import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_eleme
 import { HighlightPlugin } from "../../owl_plugins/highlight_plugin";
 import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
 import { NotificationPlugin } from "../../owl_plugins/notification_owl_plugin";
-import { useStore } from "../../store_engine/store_hooks";
 import { _t } from "../../translation";
 import { CommandResult } from "../../types/commands";
 import { Highlight } from "../../types/misc";
 import { Range } from "../../types/range";
-import { Store } from "../../types/store_engine";
 import { getElBoundingRect } from "../helpers/dom_helpers";
 import { ToolBarDropdownPlugin, useToolBarDropdownPlugin } from "../helpers/top_bar_tool_hook";
 import { MenuPopover, MenuState } from "../menu_popover/menu_popover";
 import { OSComponent } from "../os_component";
-import { SidePanelStore } from "../side_panel/side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../side_panel/side_panel/side_panel_plugin";
 import { TextInput } from "../text_input/text_input";
 
 interface State extends Omit<MenuState, "isOpen"> {
@@ -37,7 +35,7 @@ export class NamedRangeSelector extends OSComponent {
   private isSmallPlugin = usePlugin(IsSmallPlugin);
 
   private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
-  private sidePanelStore!: Store<SidePanelStore>;
+  private sidePanelPlugin = usePlugin(SidePanelPlugin);
 
   topBarToolPlugin!: ToolBarDropdownPlugin;
   menuState = proxy<State>({ anchorRect: null, menuItems: [] });
@@ -46,7 +44,6 @@ export class NamedRangeSelector extends OSComponent {
 
   setup() {
     this.topBarToolPlugin = useToolBarDropdownPlugin();
-    this.sidePanelStore = useStore(SidePanelStore);
   }
 
   onInput(value: string) {
@@ -143,7 +140,7 @@ export class NamedRangeSelector extends OSComponent {
       actionsSpecs.push({
         name: _t("Manage named ranges"),
         execute: () => {
-          this.sidePanelStore.open("NamedRangesPanel", {});
+          this.sidePanelPlugin.open("NamedRangesPanel", {});
           this.stopEditingNamedRange();
         },
         icon: "o-spreadsheet-Icon.COG",

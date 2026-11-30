@@ -1,4 +1,4 @@
-import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../components/side_panel/side_panel/side_panel_plugin";
 import {
   DEFAULT_CURRENCY,
   DEFAULT_FONT,
@@ -129,7 +129,7 @@ export const formatCustomCurrency: ActionSpec = {
   isVisible: (env) =>
     env.model().config.external.loadCurrencies !== undefined &&
     !env.getPlugin(IsSmallPlugin).isSmall(),
-  execute: (env) => env.getStore(SidePanelStore).open("MoreFormats", { category: "currency" }),
+  execute: (env) => env.getPlugin(SidePanelPlugin).open("MoreFormats", { category: "currency" }),
 };
 
 export const formatNumberDate = createFormatActionSpec({
@@ -162,13 +162,13 @@ export const formatNumberDuration = createFormatActionSpec({
 export const customDateFormat: ActionSpec = {
   name: _t("Custom date and time"),
   isVisible: (env) => !env.getPlugin(IsSmallPlugin).isSmall(),
-  execute: (env) => env.getStore(SidePanelStore).open("MoreFormats", { category: "date" }),
+  execute: (env) => env.getPlugin(SidePanelPlugin).open("MoreFormats", { category: "date" }),
 };
 
 export const customNumberFormat: ActionSpec = {
   name: _t("Custom number format"),
   isVisible: (env) => !env.getPlugin(IsSmallPlugin).isSmall(),
-  execute: (env) => env.getStore(SidePanelStore).open("MoreFormats", { category: "number" }),
+  execute: (env) => env.getPlugin(SidePanelPlugin).open("MoreFormats", { category: "number" }),
 };
 
 export const formatNumberFullDateTime = createFormatActionSpec({

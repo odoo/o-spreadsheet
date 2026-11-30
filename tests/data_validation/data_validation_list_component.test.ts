@@ -1,6 +1,6 @@
 import { IsValueInListCriterion, Model, UID } from "../../src";
 import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { SidePanels } from "../../src/components/side_panel/side_panels/side_panels";
 import {
   DEFAULT_CELL_HEIGHT,
@@ -78,8 +78,8 @@ describe("Edit criterion in side panel", () => {
         values: ["ok", "hello", "okay"],
         displayStyle: "arrow",
       });
-      ({ fixture, env } = await mountComponent(SidePanels, { model }));
-      env.getStore(SidePanelStore).open("DataValidationEditor", { ruleId: "id" });
+      ({ fixture, env, getPlugin } = await mountComponent(SidePanels, { model }));
+      getPlugin(SidePanelPlugin).open("DataValidationEditor", { ruleId: "id" });
       await nextTick();
     });
 
@@ -98,7 +98,7 @@ describe("Edit criterion in side panel", () => {
         type: "containsText",
         values: ["hola"],
       });
-      env.getStore(SidePanelStore).open("DataValidationEditor", { ruleId: "dv1" });
+      getPlugin(SidePanelPlugin).open("DataValidationEditor", { ruleId: "dv1" });
       await nextTick();
       const inputs = fixture.querySelectorAll<HTMLInputElement>(".o-dv-input .o-composer");
       expect(inputs).toHaveLength(1);
@@ -252,8 +252,8 @@ describe("Edit criterion in side panel", () => {
         values: ["B1:B5"],
         displayStyle: "arrow",
       });
-      ({ fixture, env } = await mountComponent(SidePanels, { model }));
-      env.getStore(SidePanelStore).open("DataValidationEditor", { ruleId: "id" });
+      ({ fixture, env, getPlugin } = await mountComponent(SidePanels, { model }));
+      getPlugin(SidePanelPlugin).open("DataValidationEditor", { ruleId: "id" });
       await nextTick();
     });
 

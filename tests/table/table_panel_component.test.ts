@@ -22,12 +22,12 @@ import { Model } from "../../src";
 import { FIRST_TABLE_IN_SELECTION } from "../../src/actions/menu_items_actions";
 import { AutofillPlugin } from "../../src/components/autofill/autofill_owl_plugin";
 import { TableAutofillPlugin } from "../../src/components/autofill/table_autofill_plugin";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { SidePanels } from "../../src/components/side_panel/side_panels/side_panels";
 import { TableTerms } from "../../src/components/translations_terms";
 import { TABLE_PRESETS } from "../../src/helpers/table_presets";
 import { ModelPlugin } from "../../src/owl_plugins/model_owl_plugin";
-import { SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
+import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import { addPivot } from "../test_helpers/pivot_helpers";
 
 function getTable(model: Model, sheetId: UID): Table {
@@ -42,19 +42,20 @@ let model: Model;
 let fixture: HTMLElement;
 let sheetId: UID;
 let env: SpreadsheetActionEnv;
+let getPlugin: OwlPluginGetter;
 
 describe("Table side panel", () => {
   beforeEach(async () => {
     model = new Model();
     sheetId = model.getters.getActiveSheetId();
     createTable(model, "A1:C3");
-    ({ fixture, env } = await mountComponent(SidePanels, {
+    ({ fixture, env, getPlugin } = await mountComponent(SidePanels, {
       model,
       providedPlugins: [AutofillPlugin, ModelPlugin, TableAutofillPlugin],
       providedPluginsConfig: { model },
     }));
     const table = FIRST_TABLE_IN_SELECTION(env);
-    env.getStore(SidePanelStore).open("TableSidePanel", { table });
+    getPlugin(SidePanelPlugin).open("TableSidePanel", { table });
     await nextTick();
   });
 

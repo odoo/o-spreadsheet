@@ -10,7 +10,7 @@ import {
 import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_owl_plugin";
 import { ConditionalFormattingEditor } from "../../src/components/side_panel/conditional_formatting/cf_editor/cf_editor";
 import { ConditionalFormatPreviewList } from "../../src/components/side_panel/conditional_formatting/cf_preview_list/cf_preview_list";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { SidePanels } from "../../src/components/side_panel/side_panels/side_panels";
 import { toHex } from "../../src/helpers/color";
 import { toZone } from "../../src/helpers/zones";
@@ -142,6 +142,7 @@ describe("UI of conditional formats", () => {
   let model: Model;
   let sheetId: UID;
   let env: SpreadsheetActionEnv;
+  let getPlugin: OwlPluginGetter;
 
   describe("Conditional formatting list panel", () => {
     beforeEach(() => {
@@ -161,7 +162,7 @@ describe("UI of conditional formats", () => {
     });
 
     beforeEach(async () => {
-      ({ model, fixture, env } = await mountComponent(ConditionalFormatPreviewList, {
+      ({ model, fixture, env, getPlugin } = await mountComponent(ConditionalFormatPreviewList, {
         props: { onCloseSidePanel: () => {} },
       }));
       sheetId = model.getters.getActiveSheetId();
@@ -620,9 +621,9 @@ describe("UI of conditional formats", () => {
 
   describe("Conditional Formatting panel changes auto-apply to model", () => {
     beforeEach(async () => {
-      ({ model, fixture, env } = await mountComponent(SidePanels));
+      ({ model, fixture, env, getPlugin } = await mountComponent(SidePanels));
       sheetId = model.getters.getActiveSheetId();
-      env.getStore(SidePanelStore).open("ConditionalFormatting");
+      getPlugin(SidePanelPlugin).open("ConditionalFormatting");
       await nextTick();
     });
 
@@ -695,9 +696,9 @@ describe("UI of conditional formats", () => {
 
   describe("Conditional Formatting panel interactions", () => {
     beforeEach(async () => {
-      ({ model, fixture, env } = await mountComponent(SidePanels));
+      ({ model, fixture, env, getPlugin } = await mountComponent(SidePanels));
       sheetId = model.getters.getActiveSheetId();
-      env.getStore(SidePanelStore).open("ConditionalFormatting");
+      getPlugin(SidePanelPlugin).open("ConditionalFormatting");
       await nextTick();
     });
 
@@ -1629,16 +1630,15 @@ describe("UI of conditional formats", () => {
 describe("Integration tests", () => {
   let fixture: HTMLElement;
   let model: Model;
-  let env: SpreadsheetActionEnv;
   let getPlugin: OwlPluginGetter;
 
   beforeEach(async () => {
-    ({ model, fixture, env, getPlugin } = await mountSpreadsheet());
+    ({ model, fixture, getPlugin } = await mountSpreadsheet());
   });
 
   test("Make a multiple selection, open CF panel, create a rule => Should create one line per selection", async () => {
     setSelection(model, ["B2", "C3"]);
-    env.getStore(SidePanelStore).open("ConditionalFormatting");
+    getPlugin(SidePanelPlugin).open("ConditionalFormatting");
     await nextTick();
     await click(fixture, selectors.buttonAdd);
     await nextTick();
@@ -1653,7 +1653,7 @@ describe("Integration tests", () => {
     const range = "A1:A2";
     addEqualCf(model, range, { bold: true, fillColor: "#ff0000" }, "2", "99");
     createSheet(model, { sheetId: "42" });
-    env.getStore(SidePanelStore).open("ConditionalFormattingEditor", {
+    getPlugin(SidePanelPlugin).open("ConditionalFormattingEditor", {
       cf: { ...cf, ranges: [range] },
       isNewCf: true,
     });
@@ -1667,7 +1667,7 @@ describe("Integration tests", () => {
   });
 
   test("no color is selected in the text color picker when the rule has no text color", async () => {
-    env.getStore(SidePanelStore).open("ConditionalFormatting");
+    getPlugin(SidePanelPlugin).open("ConditionalFormatting");
     await nextTick();
     await click(fixture, selectors.buttonAdd);
 
@@ -1685,7 +1685,7 @@ describe("Integration tests", () => {
     const range = "A1:A2";
     addEqualCf(model, range, { bold: true, fillColor: "#ff0000" }, "2", "99");
     createSheet(model, { sheetId: "42" });
-    env.getStore(SidePanelStore).open("ConditionalFormattingEditor", {
+    getPlugin(SidePanelPlugin).open("ConditionalFormattingEditor", {
       cf: { ...cf, ranges: [range] },
       isNewCf: true,
     });

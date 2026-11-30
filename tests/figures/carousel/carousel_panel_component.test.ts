@@ -1,8 +1,8 @@
 import { CarouselData, Model, UID } from "../../../src";
-import { SidePanelStore } from "../../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../../src/components/side_panel/side_panel/side_panel_plugin";
 import { SidePanels } from "../../../src/components/side_panel/side_panels/side_panels";
 import { toZone } from "../../../src/helpers/zones";
-import { SpreadsheetActionEnv } from "../../../src/types/spreadsheet_env";
+import { OwlPluginGetter } from "../../../src/types/spreadsheet_env";
 import {
   addNewChartToCarousel,
   createCarousel,
@@ -21,7 +21,7 @@ mockChart();
 
 let model: Model;
 let fixture: HTMLElement;
-let env: SpreadsheetActionEnv;
+let getPlugin: OwlPluginGetter;
 
 beforeEach(() => {
   extendMockGetBoundingClientRect({
@@ -39,8 +39,8 @@ beforeEach(() => {
 });
 
 async function mountCarouselPanel(modelArg: Model, figureId: UID) {
-  ({ fixture, env } = await mountComponent(SidePanels, { model }));
-  env.getStore(SidePanelStore).open("CarouselPanel", { figureId });
+  ({ fixture, getPlugin } = await mountComponent(SidePanels, { model }));
+  getPlugin(SidePanelPlugin).open("CarouselPanel", { figureId });
   await nextTick();
 }
 

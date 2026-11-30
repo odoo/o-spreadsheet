@@ -6,21 +6,19 @@ import { chartStyleToCellStyle } from "../../../helpers/misc";
 import { cellPositions } from "../../../helpers/zones";
 import { Component } from "../../../owl3_compatibility_layer";
 import { chartComponentRegistry } from "../../../registries/chart_component_registry";
-import { useStore } from "../../../store_engine/store_hooks";
 import { _t } from "../../../translation";
 import { CellValueType } from "../../../types/cells";
 import { Carousel, CarouselItem } from "../../../types/figure";
 import { CSSProperties, MenuMouseEvent } from "../../../types/misc";
 import { Range } from "../../../types/range";
 import { Rect } from "../../../types/rendering";
-import { Store } from "../../../types/store_engine";
 import { FullScreenFigurePlugin } from "../../full_screen_figure/full_screen_figure_owl_plugin";
 import { cellTextStyleToCss, cssPropertiesToCss, rectToCss } from "../../helpers/css";
 import { getBoundingRectAsPOJO, getElBoundingRect } from "../../helpers/dom_helpers";
 import { MenuPopover, MenuState } from "../../menu_popover/menu_popover";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
-import { SidePanelStore } from "../../side_panel/side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../../side_panel/side_panel/side_panel_plugin";
 import { StandaloneViewport } from "../../standalone_viewport/standalone_viewport";
 import { ChartAnimationPlugin } from "../chart/chartJs/chartjs_animation_owl_plugin";
 import { ChartMenu } from "../chart/chart_menu/chart_menu";
@@ -44,11 +42,9 @@ export class CarouselFigure extends OSComponent {
 
   protected chartAnimationPlugin = usePlugin(ChartAnimationPlugin);
   private fullScreenFigurePlugin = usePlugin(FullScreenFigurePlugin);
-  private sidePanelStore!: Store<SidePanelStore>;
+  private sidePanelPlugin = usePlugin(SidePanelPlugin);
 
   setup(): void {
-    this.sidePanelStore = useStore(SidePanelStore);
-
     onPatched(() => {
       this.updateTabsVisibility();
     });
@@ -84,7 +80,7 @@ export class CarouselFigure extends OSComponent {
       return;
     }
     this.model().dispatch("SELECT_FIGURE", { figureId: this.props.figureUI.id });
-    this.sidePanelStore.open("CarouselPanel", { figureId: this.props.figureUI.id });
+    this.sidePanelPlugin.open("CarouselPanel", { figureId: this.props.figureUI.id });
   }
 
   onCarouselChartDoubleClick() {
@@ -93,7 +89,7 @@ export class CarouselFigure extends OSComponent {
     }
     const chartId = this.selectedCarouselItem.chartId;
     this.model().dispatch("SELECT_FIGURE", { figureId: this.props.figureUI.id });
-    this.sidePanelStore.open("ChartPanel", { chartId });
+    this.sidePanelPlugin.open("ChartPanel", { chartId });
   }
 
   isItemSelected(itemIndex: number): boolean {

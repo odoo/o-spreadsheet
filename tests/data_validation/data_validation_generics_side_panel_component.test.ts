@@ -1,7 +1,7 @@
 import { DataValidationCriterion, DataValidationCriterionType, Model, UID } from "../../src";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { SidePanels } from "../../src/components/side_panel/side_panels/side_panels";
-import { SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
+import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import {
   activateSheet,
   addDataValidation,
@@ -33,13 +33,13 @@ beforeEach(() => {
 describe("data validation sidePanel component", () => {
   let model: Model;
   let sheetId: UID;
-  let env: SpreadsheetActionEnv;
+  let getPlugin: OwlPluginGetter;
   let fixture: HTMLElement;
 
   beforeEach(async () => {
-    ({ model, env, fixture } = await mountComponent(SidePanels));
+    ({ model, getPlugin, fixture } = await mountComponent(SidePanels));
     sheetId = model.getters.getActiveSheetId();
-    env.getStore(SidePanelStore).open("DataValidation", {});
+    getPlugin(SidePanelPlugin).open("DataValidation", {});
     await nextTick();
   });
 

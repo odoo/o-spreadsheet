@@ -6,7 +6,6 @@ import {
   PluginInstance,
   signal,
   Signal,
-  useEffect,
   useListener,
   usePlugin,
   useProps,
@@ -24,7 +23,6 @@ import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
 import { ModelPlugin } from "../../owl_plugins/model_owl_plugin";
 import { NotificationPlugin } from "../../owl_plugins/notification_owl_plugin";
 import { PrintModePlugin } from "../../owl_plugins/print_mode_owl_plugin";
-import { SpreadsheetRectPlugin } from "../../owl_plugins/spreadsheet_rect_plugin";
 import { SpreadsheetScopePlugin } from "../../owl_plugins/spreadsheet_scope_plugin";
 import { ViewportsPlugin, ViewportsPluginInstance } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
@@ -34,7 +32,6 @@ import { CommandResult } from "../../types/commands";
 import { CSSProperties, HeaderGroup, Pixel } from "../../types/misc";
 import { PropsOf } from "../../types/props_of";
 import { ColorThemeName } from "../../types/rendering";
-import { Store } from "../../types/store_engine";
 import { NotificationCallbacks } from "../../types/stores/notification_store_methods";
 import { BottomBar } from "../bottom_bar/bottom_bar";
 import { SpreadsheetDashboard } from "../dashboard/dashboard";
@@ -47,7 +44,7 @@ import { keyboardEventToShortcutString, zoomCorrectedElementRect } from "../help
 import { types } from "../props_validation";
 import {
   DEFAULT_SIDE_PANEL_SIZE,
-  SidePanelStore,
+  SidePanelPlugin,
 } from "../side_panel/side_panel/side_panel_plugin";
 import { SidePanels } from "../side_panel/side_panels/side_panels";
 import { SmallBottomBar } from "../small_bottom_bar/small_bottom_bar";
@@ -80,7 +77,7 @@ export class Spreadsheet extends Component {
     FiguresDragAndDropContainer,
   };
 
-  sidePanel!: Store<SidePanelStore>;
+  sidePanelPlugin!: PluginInstance<typeof SidePanelPlugin>;
   spreadsheetRef = signal.ref();
 
   private _focusGrid?: () => void;
@@ -112,8 +109,8 @@ export class Spreadsheet extends Component {
       } else {
         properties["grid-template-rows"] = `min-content auto min-content`;
       }
-      const columnWidth = this.sidePanel.mainPanel
-        ? `${this.sidePanel.totalPanelSize || DEFAULT_SIDE_PANEL_SIZE}px`
+      const columnWidth = this.sidePanelPlugin.mainPanel()
+        ? `${this.sidePanelPlugin.totalPanelSize() || DEFAULT_SIDE_PANEL_SIZE}px`
         : "auto";
       properties["grid-template-columns"] = `auto ${columnWidth}`;
     }
@@ -137,7 +134,7 @@ export class Spreadsheet extends Component {
     this.zoomPlugin = usePlugin(ZoomPlugin);
     this.notificationPlugin = usePlugin(NotificationPlugin);
     useStore(ClipboardPlugin);
-    this.sidePanel = useStore(SidePanelStore);
+    this.sidePanelPlugin = usePlugin(SidePanelPlugin);
 
     this.notificationPlugin.updateNotificationCallbacks({ ...this.props });
 
@@ -184,12 +181,6 @@ export class Spreadsheet extends Component {
       ) {
         this.notificationPlugin.updateNotificationCallbacks({ ...nextProps });
       }
-    });
-
-    const spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
-    // FIXME OWL3: once the side panel is reactive, we can drop the effect and make the plugin depend on SpreadsheetRectPlugin directly
-    useEffect(() => {
-      this.sidePanel.changeSpreadsheetWidth(spreadsheetRectPlugin.rect().width);
     });
 
     const batchedRender = batched(() => render(this, true));

@@ -1,15 +1,13 @@
-import { signal, useProps } from "@odoo/owl";
+import { signal, usePlugin, useProps } from "@odoo/owl";
 import { UuidGenerator } from "../../../../helpers/uuid";
 import { zoneToXc } from "../../../../helpers/zones";
-import { useStore } from "../../../../store_engine/store_hooks";
 import { ConditionalFormat } from "../../../../types/conditional_formatting";
 import { UID } from "../../../../types/misc";
-import type { Store } from "../../../../types/store_engine";
 import { getBoundingRectAsPOJO } from "../../../helpers/dom_helpers";
 import { useDragAndDropListItems } from "../../../helpers/drag_and_drop_dom_items_hook";
 import { OSComponent } from "../../../os_component";
 import { types } from "../../../props_validation";
-import { SidePanelStore } from "../../side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../../side_panel/side_panel_plugin";
 import { ConditionalFormatPreview } from "../cf_preview/cf_preview";
 
 export class ConditionalFormatPreviewList extends OSComponent {
@@ -23,11 +21,7 @@ export class ConditionalFormatPreviewList extends OSComponent {
   private dragAndDrop = useDragAndDropListItems();
   private cfListRef = signal.ref();
 
-  private sidePanelStore!: Store<SidePanelStore>;
-
-  setup() {
-    this.sidePanelStore = useStore(SidePanelStore);
-  }
+  private sidePanelPlugin = usePlugin(SidePanelPlugin);
 
   get conditionalFormats(): ConditionalFormat[] {
     const cfs = this.model().getters.getConditionalFormats(this.model().getters.getActiveSheetId());
@@ -80,7 +74,7 @@ export class ConditionalFormatPreviewList extends OSComponent {
       ranges: zones.map((zone) => this.model().getters.getRangeDataFromZone(sheetId, zone)),
       sheetId,
     });
-    return this.sidePanelStore.replace("ConditionalFormattingEditor", "ConditionalFormatting", {
+    return this.sidePanelPlugin.replace("ConditionalFormattingEditor", "ConditionalFormatting", {
       cf: {
         ...cf,
         ranges: zones.map((zone) => zoneToXc(this.model().getters.getUnboundedZone(sheetId, zone))),

@@ -9,7 +9,7 @@ import {
   UID,
 } from "../../../src";
 import { ChartPanel } from "../../../src/components/side_panel/chart/main_chart_panel/main_chart_panel";
-import { SidePanelStore } from "../../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../../src/components/side_panel/side_panel/side_panel_plugin";
 import { ChartTerms } from "../../../src/components/translations_terms";
 import { LINE_DATA_POINT_RADIUS } from "../../../src/constants";
 import { ColorGenerator, toHex } from "../../../src/helpers/color";
@@ -151,7 +151,7 @@ async function changeChartType(type: string) {
 
 async function mountChartSidePanel(id: UID = chartId, _model: Model = model) {
   const props = { chartId: id, onCloseSidePanel: () => {} };
-  ({ fixture, env } = await mountComponent(ChartPanel, { props, model: _model }));
+  ({ fixture, env, getPlugin } = await mountComponent(ChartPanel, { props, model: _model }));
 }
 
 let fixture: HTMLElement;
@@ -2155,21 +2155,21 @@ describe("charts", () => {
       model,
     }));
     await openChartConfigSidePanel(model, env, chartId);
-    const store = env.getStore(SidePanelStore);
+    const sidePanelPlugin = getPlugin(SidePanelPlugin);
     const sheetId = model.getters.getActiveSheetId();
 
     const figures = model.getters.getFigures(sheetId);
-    expect(store.mainPanelProps?.chartId).toBe(chartId);
+    expect(sidePanelPlugin.mainPanelProps()?.chartId).toBe(chartId);
     expect(fixture.querySelector(".o-sidePanel")).not.toBeNull();
 
     selectFigure(model, figures[1].id);
     await nextTick();
-    expect(store.mainPanelProps?.chartId).toBe("secondChartId");
+    expect(sidePanelPlugin.mainPanelProps()?.chartId).toBe("secondChartId");
     expect(fixture.querySelector(".o-sidePanel")).not.toBeNull();
 
     deleteFigure(model, figures[1].id, sheetId);
     await nextTick();
-    expect(store.isMainPanelOpen).toBeFalsy();
+    expect(sidePanelPlugin.isMainPanelOpen()).toBeFalsy();
     expect(fixture.querySelector(".o-sidePanel")).toBeNull();
   });
 
@@ -3687,7 +3687,7 @@ test("Can update the chart data source from the side panel", async () => {
     model,
   }));
   selectFigure(model, model.getters.getFigureIdFromChartId(chartId)!);
-  env.getStore(SidePanelStore).open("ChartPanel");
+  getPlugin(SidePanelPlugin).open("ChartPanel");
   await nextTick();
   const dataSeries = fixture.querySelectorAll(".o-chart .o-data-series")[0] as HTMLInputElement;
   const dataSeriesValues = dataSeries.querySelector("input")!;
@@ -3739,7 +3739,7 @@ test("Can edit a chart range", async () => {
   }));
   selectFigure(model, model.getters.getFigureIdFromChartId(chartId)!);
   await simulateClick(".o-figure");
-  env.getStore(SidePanelStore).open("ChartPanel");
+  getPlugin(SidePanelPlugin).open("ChartPanel");
   await nextTick();
   expect(document.activeElement).toBe(fixture.querySelector(".o-figure")!);
   await simulateClick(".o-selection-input input.o-input");

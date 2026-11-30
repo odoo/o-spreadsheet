@@ -4,7 +4,7 @@ import * as ACTION_FORMAT from "../../actions/format_actions";
 import * as ACTION_INSERT from "../../actions/insert_actions";
 import * as ACTIONS from "../../actions/menu_items_actions";
 import * as ACTION_VIEW from "../../actions/view_actions";
-import { SidePanelStore } from "../../components/side_panel/side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../../components/side_panel/side_panel/side_panel_plugin";
 import { ZOOM_VALUES } from "../../constants";
 import { getPivotHighlights } from "../../helpers/pivot/pivot_highlight";
 import { HighlightPlugin } from "../../owl_plugins/highlight_plugin";
@@ -36,7 +36,7 @@ topbarMenuRegistry
   .addChild("settings", ["file"], {
     name: _t("Settings"),
     sequence: 200,
-    execute: (env) => env.getStore(SidePanelStore).open("Settings"),
+    execute: (env) => env.getPlugin(SidePanelPlugin).open("Settings"),
     isEnabled: (env) => !env.getPlugin(IsSmallPlugin).isSmall(),
     isEnabledOnLockedSheet: true,
     icon: "o-spreadsheet-Icon.COG",
@@ -231,7 +231,7 @@ topbarMenuRegistry
   .addChild("perf_profile", ["view"], {
     name: _t("Performance"),
     sequence: 45,
-    execute: (env) => env.getStore(SidePanelStore).open("PerfProfile"),
+    execute: (env) => env.getPlugin(SidePanelPlugin).open("PerfProfile"),
     isVisible: (env) => !env.getPlugin(IsSmallPlugin).isSmall(),
     isEnabledOnLockedSheet: true,
     icon: "o-spreadsheet-Icon.AVG_TIME",
@@ -504,7 +504,7 @@ topbarMenuRegistry
   .addChild("data_validation", ["data"], {
     name: _t("Data Validation"),
     execute: (env) => {
-      env.getStore(SidePanelStore).open("DataValidation");
+      env.getPlugin(SidePanelPlugin).open("DataValidation");
     },
     isEnabled: (env) => !env.getPlugin(IsSmallPlugin).isSmall(),
     isEnabledOnLockedSheet: true,
@@ -514,7 +514,7 @@ topbarMenuRegistry
   .addChild("named_range", ["data"], {
     name: _t("Named ranges"),
     execute: (env) => {
-      env.getStore(SidePanelStore).open("NamedRangesPanel");
+      env.getPlugin(SidePanelPlugin).open("NamedRangesPanel");
     },
     isEnabled: (env) => !env.getPlugin(IsSmallPlugin).isSmall(),
     isEnabledOnLockedSheet: true,
@@ -558,7 +558,7 @@ topbarMenuRegistry
             sequence,
             isReadonlyAllowed: true,
             isEnabledOnLockedSheet: true,
-            execute: () => env.getStore(SidePanelStore).open("PivotSidePanel", { pivotId }),
+            execute: () => env.getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId }),
             isEnabled: () => !env.getPlugin(IsSmallPlugin).isSmall(),
             onStartHover: () => env.getPlugin(HighlightPlugin).register(highlightProvider),
             onStopHover: () => env.getPlugin(HighlightPlugin).unRegister(highlightProvider),

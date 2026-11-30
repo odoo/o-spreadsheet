@@ -2,16 +2,14 @@ import { usePlugin, useProps } from "@odoo/owl";
 import { ActionSpec } from "../../../../actions/action";
 import { UuidGenerator } from "../../../../helpers/uuid";
 import { NotificationPlugin } from "../../../../owl_plugins/notification_owl_plugin";
-import { useStore } from "../../../../store_engine/store_hooks";
 import { _t } from "../../../../translation";
 import { CommandResult } from "../../../../types/commands";
-import { Store } from "../../../../types/store_engine";
 import { OSComponent } from "../../../os_component";
 import { types } from "../../../props_validation";
 import { TextInput } from "../../../text_input/text_input";
 import { CogWheelMenu } from "../../components/cog_wheel_menu/cog_wheel_menu";
 import { Section } from "../../components/section/section";
-import { SidePanelStore } from "../../side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../../side_panel/side_panel_plugin";
 
 export class PivotTitleSection extends OSComponent {
   static template = "o-spreadsheet-PivotTitleSection";
@@ -21,12 +19,8 @@ export class PivotTitleSection extends OSComponent {
     flipAxis: types.function(),
   });
 
-  private sidePanelStore!: Store<SidePanelStore>;
+  private sidePanelPlugin = usePlugin(SidePanelPlugin);
   private notification = usePlugin(NotificationPlugin);
-
-  setup() {
-    this.sidePanelStore = useStore(SidePanelStore);
-  }
 
   get cogWheelMenuItems(): ActionSpec[] {
     return [
@@ -82,7 +76,7 @@ export class PivotTitleSection extends OSComponent {
       type,
     });
     if (result.isSuccessful) {
-      this.sidePanelStore.open("PivotSidePanel", { pivotId: newPivotId });
+      this.sidePanelPlugin.open("PivotSidePanel", { pivotId: newPivotId });
     }
   }
 

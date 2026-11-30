@@ -1,7 +1,7 @@
 import { Model, PivotCustomGroupedField } from "../../../src";
-import { SidePanelStore } from "../../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../../src/components/side_panel/side_panel/side_panel_plugin";
 import { SidePanels } from "../../../src/components/side_panel/side_panels/side_panels";
-import { SpreadsheetActionEnv } from "../../../src/types/spreadsheet_env";
+import { OwlPluginGetter } from "../../../src/types/spreadsheet_env";
 import { setCellContent } from "../../test_helpers/commands_helpers";
 import { click, setInputValueAndTrigger } from "../../test_helpers/dom_helper";
 import { mountComponent, nextTick } from "../../test_helpers/helpers";
@@ -10,7 +10,7 @@ import { createModelWithPivot, updatePivot } from "../../test_helpers/pivot_help
 let model: Model;
 let pivotId: string;
 let fixture: HTMLElement;
-let env: SpreadsheetActionEnv;
+let getPlugin: OwlPluginGetter;
 
 const TEST_CUSTOM_FIELD: PivotCustomGroupedField = {
   parentField: "Opportunity",
@@ -20,13 +20,13 @@ const TEST_CUSTOM_FIELD: PivotCustomGroupedField = {
 
 beforeEach(async () => {
   model = createModelWithPivot("A1:I5");
-  ({ fixture, env } = await mountComponent(SidePanels, { model }));
+  ({ fixture, getPlugin } = await mountComponent(SidePanels, { model }));
   pivotId = model.getters.getPivotIds()[0];
   setCellContent(model, "A40", "=PIVOT(1)");
 });
 
 async function openPivotSidePanel() {
-  env.getStore(SidePanelStore).open("PivotSidePanel", { pivotId });
+  getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId });
   await nextTick();
 }
 

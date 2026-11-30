@@ -9,13 +9,11 @@ import {
 import { formatValue } from "../../../helpers/format/format";
 import { AggregateStatisticsPlugin } from "../../../owl_plugins/aggregate_statistics_plugin";
 import { MenuItemRegistry } from "../../../registries/menu_items_registry";
-import { useStore } from "../../../store_engine/store_hooks";
 import { MenuMouseEvent } from "../../../types/misc";
-import { Store } from "../../../types/store_engine";
 import { Ripple } from "../../animation/ripple";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
-import { SidePanelStore } from "../../side_panel/side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../../side_panel/side_panel/side_panel_plugin";
 
 // -----------------------------------------------------------------------------
 // SpreadSheet
@@ -32,12 +30,11 @@ export class BottomBarStatistic extends OSComponent {
 
   private state = proxy({ selectedStatisticFn: "" });
   private aggregateStatisticsPlugin!: PluginInstance<typeof AggregateStatisticsPlugin>;
-  private sidePanelStore!: Store<SidePanelStore>;
+  private sidePanelPlugin = usePlugin(SidePanelPlugin);
 
   setup() {
     providePlugins([AggregateStatisticsPlugin]);
     this.aggregateStatisticsPlugin = usePlugin(AggregateStatisticsPlugin);
-    this.sidePanelStore = useStore(SidePanelStore);
     onWillUpdateProps(() => {
       if (
         Object.values(this.aggregateStatisticsPlugin.statisticFnResults()).every(
@@ -100,14 +97,14 @@ export class BottomBarStatistic extends OSComponent {
 
   get isDataAnalysisOpen(): boolean {
     return (
-      (this.sidePanelStore.mainPanel?.componentTag === "DataAnalysisPanel" &&
-        this.sidePanelStore.isMainPanelOpen) ||
-      (this.sidePanelStore.secondaryPanel?.componentTag === "DataAnalysisPanel" &&
-        this.sidePanelStore.isSecondaryPanelOpen)
+      (this.sidePanelPlugin.mainPanel()?.componentTag === "DataAnalysisPanel" &&
+        this.sidePanelPlugin.isMainPanelOpen()) ||
+      (this.sidePanelPlugin.secondaryPanel()?.componentTag === "DataAnalysisPanel" &&
+        this.sidePanelPlugin.isSecondaryPanelOpen())
     );
   }
 
   toggleDataAnalysisPanel() {
-    this.sidePanelStore.togglePinnedSidePanel("DataAnalysisPanel");
+    this.sidePanelPlugin.togglePinnedSidePanel("DataAnalysisPanel");
   }
 }

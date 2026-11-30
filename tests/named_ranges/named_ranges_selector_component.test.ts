@@ -1,6 +1,6 @@
 import { Model } from "../../src";
 import { NamedRangeSelector } from "../../src/components/named_range_selector/named_range_selector";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { HIGHLIGHT_COLOR } from "../../src/constants";
 import { toZone } from "../../src/helpers/zones";
 import { HighlightPlugin } from "../../src/owl_plugins/highlight_plugin";
@@ -36,8 +36,8 @@ async function mountRangeSelector() {
   ({ model, env, fixture, getPlugin } = await mountComponent(NamedRangeSelector, {
     model,
   }));
-  const sidePanelStore = env.getStore(SidePanelStore);
-  openSidePanel = jest.spyOn(sidePanelStore, "open");
+  const sidePanelPlugin = getPlugin(SidePanelPlugin);
+  openSidePanel = jest.spyOn(sidePanelPlugin, "open");
   mockNotificationMethods(getPlugin, { raiseError });
 }
 

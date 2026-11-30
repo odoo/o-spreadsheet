@@ -13,7 +13,7 @@ import {
 import { ViewportsPlugin } from "../../src/owl_plugins/viewports_owl_plugin";
 
 import { downloadFile } from "../../src/components/helpers/dom_helpers";
-import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
+import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { toXC } from "../../src/helpers/coordinates";
 import { render } from "../../src/helpers/owl3_helpers";
 import { ClipboardPlugin } from "../../src/owl_plugins/clipboard_owl_plugin";
@@ -1449,7 +1449,7 @@ describe("figures", () => {
   test("Deleting a figure does not change the DOM focus if the figure was not focused", async () => {
     createFigure(model);
     await nextTick();
-    env.getStore(SidePanelStore).open("FindAndReplace");
+    getPlugin(SidePanelPlugin).open("FindAndReplace");
     await nextTick();
 
     const panelInput = fixture.querySelector<HTMLElement>(".o-sidePanel input");

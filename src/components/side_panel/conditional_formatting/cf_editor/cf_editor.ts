@@ -1,17 +1,15 @@
-import { useListener, useOnChange, useProps } from "@odoo/owl";
+import { useListener, useOnChange, usePlugin, useProps } from "@odoo/owl";
 import { deepCopy } from "../../../../helpers/misc";
 import { provideAndUsePlugin } from "../../../../helpers/owl3_helpers";
-import { useStore } from "../../../../store_engine/store_hooks";
 import { _t } from "../../../../translation";
 import { UID } from "../../../../types/misc";
-import { Store } from "../../../../types/store_engine";
 import { OSComponent } from "../../../os_component";
 import { types } from "../../../props_validation";
 import { SelectionInput } from "../../../selection_input/selection_input";
 import { ValidationMessages } from "../../../validation_messages/validation_messages";
 import { BadgeSelection } from "../../components/badge_selection/badge_selection";
 import { Section } from "../../components/section/section";
-import { SidePanelStore } from "../../side_panel/side_panel_plugin";
+import { SidePanelPlugin } from "../../side_panel/side_panel_plugin";
 import { CellIsRuleEditor } from "./cell_is_rule_editor";
 import { ConditionalFormattingEditorPlugin } from "./cf_editor_owl_plugin";
 import { ColorScaleRuleEditor } from "./color_scale_rule_editor";
@@ -41,16 +39,15 @@ export class ConditionalFormattingEditor extends OSComponent {
     cf: deepCopy(this.props.cf),
     isNewCf: this.props.isNewCf,
   });
-  private sidePanelStore!: Store<SidePanelStore>;
+  private sidePanelPlugin = usePlugin(SidePanelPlugin);
 
   setup() {
     this.activeSheetId = this.model().getters.getActiveSheetId();
-    this.sidePanelStore = useStore(SidePanelStore);
     useOnChange(
       () => [this.model().getters.getActiveSheetId(), this.isEditedCfRemoved],
       (sheetId, isCfRemoved) => {
         if (this.activeSheetId !== sheetId || isCfRemoved) {
-          this.sidePanelStore.replace(
+          this.sidePanelPlugin.replace(
             "ConditionalFormatting",
             `ConditionalFormattingEditor_${this.props.cf.id}`
           );
@@ -81,7 +78,7 @@ export class ConditionalFormattingEditor extends OSComponent {
     this.cfEditorPlugin.updateConditionalFormat({});
     const isSuccessful = this.cfEditorPlugin.state.errors.length === 0;
     if (isSuccessful) {
-      this.sidePanelStore.replace(
+      this.sidePanelPlugin.replace(
         "ConditionalFormatting",
         `ConditionalFormattingEditor_${this.props.cf.id}`
       );
@@ -105,7 +102,7 @@ export class ConditionalFormattingEditor extends OSComponent {
         });
       }
     }
-    this.sidePanelStore.replace(
+    this.sidePanelPlugin.replace(
       "ConditionalFormatting",
       `ConditionalFormattingEditor_${this.props.cf.id}`
     );
