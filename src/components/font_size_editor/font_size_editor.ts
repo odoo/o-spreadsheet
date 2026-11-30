@@ -69,6 +69,7 @@ export class FontSizeEditor extends Component<Props, SpreadsheetChildEnv> {
   setup() {
     this.DOMFocusableElementStore = useStore(DOMFocusableElementStore);
     useExternalListener(window, "click", this.onExternalClick, { capture: true });
+    useExternalListener(window, "contextmenu", this.onExternalClick, { capture: true });
   }
 
   get popoverProps(): PopoverProps {
