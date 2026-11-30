@@ -45,7 +45,10 @@ import { HeaderGroupContainer } from "../header_group/header_group_container";
 import { cssPropertiesToCss } from "../helpers/css";
 import { keyboardEventToShortcutString, zoomCorrectedElementRect } from "../helpers/dom_helpers";
 import { types } from "../props_validation";
-import { DEFAULT_SIDE_PANEL_SIZE, SidePanelStore } from "../side_panel/side_panel/side_panel_store";
+import {
+  DEFAULT_SIDE_PANEL_SIZE,
+  SidePanelStore,
+} from "../side_panel/side_panel/side_panel_plugin";
 import { SidePanels } from "../side_panel/side_panels/side_panels";
 import { SmallBottomBar } from "../small_bottom_bar/small_bottom_bar";
 import { SpreadsheetPrint } from "../spreadsheet_print/spreadsheet_print";

@@ -20,7 +20,7 @@ import { getBoundingRectAsPOJO, getElBoundingRect } from "../../helpers/dom_help
 import { MenuPopover, MenuState } from "../../menu_popover/menu_popover";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
-import { SidePanelStore } from "../../side_panel/side_panel/side_panel_store";
+import { SidePanelStore } from "../../side_panel/side_panel/side_panel_plugin";
 import { StandaloneViewport } from "../../standalone_viewport/standalone_viewport";
 import { ChartAnimationPlugin } from "../chart/chartJs/chartjs_animation_owl_plugin";
 import { ChartMenu } from "../chart/chart_menu/chart_menu";

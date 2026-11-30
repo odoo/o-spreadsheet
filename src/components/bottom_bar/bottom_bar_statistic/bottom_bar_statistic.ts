@@ -15,7 +15,7 @@ import { Store } from "../../../types/store_engine";
 import { Ripple } from "../../animation/ripple";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
-import { SidePanelStore } from "../../side_panel/side_panel/side_panel_store";
+import { SidePanelStore } from "../../side_panel/side_panel/side_panel_plugin";
 
 // -----------------------------------------------------------------------------
 // SpreadSheet

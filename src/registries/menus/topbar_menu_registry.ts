@@ -4,7 +4,7 @@ import * as ACTION_FORMAT from "../../actions/format_actions";
 import * as ACTION_INSERT from "../../actions/insert_actions";
 import * as ACTIONS from "../../actions/menu_items_actions";
 import * as ACTION_VIEW from "../../actions/view_actions";
-import { SidePanelStore } from "../../components/side_panel/side_panel/side_panel_store";
+import { SidePanelStore } from "../../components/side_panel/side_panel/side_panel_plugin";
 import { ZOOM_VALUES } from "../../constants";
 import { getPivotHighlights } from "../../helpers/pivot/pivot_highlight";
 import { HighlightPlugin } from "../../owl_plugins/highlight_plugin";

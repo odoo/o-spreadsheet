@@ -112,7 +112,7 @@ import { types } from "../props_validation";
 import { HorizontalScrollBar } from "../scrollbar/scrollbar_horizontal";
 import { VerticalScrollBar } from "../scrollbar/scrollbar_vertical";
 import { Selection } from "../selection/selection";
-import { SidePanelStore } from "../side_panel/side_panel/side_panel_store";
+import { SidePanelStore } from "../side_panel/side_panel/side_panel_plugin";
 import { TableResizer } from "../tables/table_resizer/table_resizer";
 
 /**

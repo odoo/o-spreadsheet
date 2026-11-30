@@ -10,7 +10,7 @@ import { OSComponent } from "../../os_component";
 import { ChartMenu } from "../chart/chart_menu/chart_menu";
 
 import { types } from "../../props_validation";
-import { SidePanelStore } from "../../side_panel/side_panel/side_panel_store";
+import { SidePanelStore } from "../../side_panel/side_panel/side_panel_plugin";
 
 export class ChartFigure extends OSComponent {
   static template = "o-spreadsheet-ChartFigure";

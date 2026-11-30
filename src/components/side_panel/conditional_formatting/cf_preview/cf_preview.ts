@@ -11,7 +11,7 @@ import { ICONS } from "../../../icons/icons";
 import { OSComponent } from "../../../os_component";
 import { types } from "../../../props_validation";
 import { CfTerms } from "../../../translations_terms";
-import { SidePanelStore } from "../../side_panel/side_panel_store";
+import { SidePanelStore } from "../../side_panel/side_panel_plugin";
 
 export class ConditionalFormatPreview extends OSComponent {
   static template = "o-spreadsheet-ConditionalFormatPreview";

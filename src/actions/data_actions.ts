@@ -1,4 +1,4 @@
-import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_store";
+import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_plugin";
 import { interactiveSortSelection } from "../helpers/sort_interactive";
 import { getZoneArea } from "../helpers/zones";
 import { IsSmallPlugin } from "../owl_plugins/is_small_plugin";

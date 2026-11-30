@@ -1,5 +1,5 @@
 import { CellPopoverPlugin } from "../components/popover/cell_popover_owl_plugin";
-import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_store";
+import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_plugin";
 import { getPivotTooBigErrorMessage } from "../components/translations_terms";
 import {
   DEFAULT_FIGURE_HEIGHT,

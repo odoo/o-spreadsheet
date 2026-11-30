@@ -77,7 +77,7 @@ import {
 import type { ComposerSelection } from "./composer/composer/abstract_composer_owl_plugin";
 import type { ContextMenuType } from "./grid/grid";
 import type { ZoomedMouseEvent } from "./helpers/zoom";
-import type { SidePanelComponentProps } from "./side_panel/side_panel/side_panel_store";
+import type { SidePanelComponentProps } from "./side_panel/side_panel/side_panel_plugin";
 
 /*
  * This file defines custom prop validators for our components, using the basic

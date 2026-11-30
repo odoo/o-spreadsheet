@@ -24,7 +24,7 @@ import { SelectionInput } from "../../../selection_input/selection_input";
 import { DVTerms } from "../../../translations_terms";
 import { ValidationMessages } from "../../../validation_messages/validation_messages";
 import { Section } from "../../components/section/section";
-import { SidePanelStore } from "../../side_panel/side_panel_store";
+import { SidePanelStore } from "../../side_panel/side_panel_plugin";
 
 interface State {
   rule: DataValidationRuleData;

@@ -9,7 +9,7 @@ import { getBoundingRectAsPOJO } from "../../../helpers/dom_helpers";
 import { useDragAndDropListItems } from "../../../helpers/drag_and_drop_dom_items_hook";
 import { OSComponent } from "../../../os_component";
 import { types } from "../../../props_validation";
-import { SidePanelStore } from "../../side_panel/side_panel_store";
+import { SidePanelStore } from "../../side_panel/side_panel_plugin";
 import { ConditionalFormatPreview } from "../cf_preview/cf_preview";
 
 export class ConditionalFormatPreviewList extends OSComponent {

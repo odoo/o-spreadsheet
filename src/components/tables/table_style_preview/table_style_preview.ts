@@ -9,7 +9,7 @@ import { TableMetaData } from "../../../types/table";
 import { MenuPopover, MenuState } from "../../menu_popover/menu_popover";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
-import { SidePanelStore } from "../../side_panel/side_panel/side_panel_store";
+import { SidePanelStore } from "../../side_panel/side_panel/side_panel_plugin";
 import { drawPreviewTable } from "./table_canvas_helpers";
 
 export class TableStylePreview extends OSComponent {

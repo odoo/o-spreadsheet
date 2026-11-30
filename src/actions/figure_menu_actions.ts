@@ -1,6 +1,6 @@
 import { UID } from "..";
 import { downloadFile } from "../components/helpers/dom_helpers";
-import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_store";
+import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_plugin";
 import { getPoppedOutChartAnchor } from "../helpers/carousel_helpers";
 import { chartToImageFile, chartToImageUrl } from "../helpers/figures/charts/chart_ui_common";
 import { getMaxFigureSize } from "../helpers/figures/figure/figure";

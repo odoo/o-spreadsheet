@@ -22,7 +22,7 @@ import { getElBoundingRect } from "../helpers/dom_helpers";
 import { ToolBarDropdownPlugin, useToolBarDropdownPlugin } from "../helpers/top_bar_tool_hook";
 import { MenuPopover, MenuState } from "../menu_popover/menu_popover";
 import { OSComponent } from "../os_component";
-import { SidePanelStore } from "../side_panel/side_panel/side_panel_store";
+import { SidePanelStore } from "../side_panel/side_panel/side_panel_plugin";
 import { TextInput } from "../text_input/text_input";
 
 interface State extends Omit<MenuState, "isOpen"> {

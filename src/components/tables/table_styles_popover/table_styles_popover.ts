@@ -9,7 +9,7 @@ import { isChildEvent } from "../../helpers/dom_helpers";
 import { OSComponent } from "../../os_component";
 import { Popover } from "../../popover/popover";
 import { types } from "../../props_validation";
-import { SidePanelStore } from "../../side_panel/side_panel/side_panel_store";
+import { SidePanelStore } from "../../side_panel/side_panel/side_panel_plugin";
 import { TableStylePreview } from "../table_style_preview/table_style_preview";
 
 export type CustomTablePopoverMouseEvent = MouseEvent & { hasClosedTableStylesPopover?: boolean };

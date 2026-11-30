@@ -7,7 +7,7 @@ import { Store } from "../../../../types/store_engine";
 import { useHighlightsOnHover } from "../../../helpers/highlight_hook";
 import { OSComponent } from "../../../os_component";
 import { types } from "../../../props_validation";
-import { SidePanelStore } from "../../side_panel/side_panel_store";
+import { SidePanelStore } from "../../side_panel/side_panel_plugin";
 
 export class DataValidationPreview extends OSComponent {
   static template = "o-spreadsheet-DataValidationPreview";
