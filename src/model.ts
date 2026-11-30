@@ -556,6 +556,12 @@ export class Model extends EventBus<any> implements CommandDispatcher {
     }
     switch (status) {
       case Status.Ready:
+        const result = this.checkDispatchAllowed(command);
+        if (!result.isSuccessful) {
+          this.trigger("update");
+          this.trigger("command-rejected", { command, result });
+          return result;
+        }
         if (isDispatcheableEvaluationCommand(command)) {
           this.status = Status.RunningEvaluation;
           const start = performance.now();
@@ -568,12 +574,6 @@ export class Model extends EventBus<any> implements CommandDispatcher {
           this.status = Status.Ready;
           this.trigger("update");
           break;
-        }
-        const result = this.checkDispatchAllowed(command);
-        if (!result.isSuccessful) {
-          this.trigger("update");
-          this.trigger("command-rejected", { command, result });
-          return result;
         }
         this.status = Status.Running;
         const { changes, commands } = this.state.recordChanges(() => {
