@@ -1,7 +1,8 @@
 import { Model } from "../../../src";
 import { registerCleanup } from "../../setup/jest.setup";
 import { createChart } from "../../test_helpers/commands_helpers";
-import { mountSpreadsheet, nextTick } from "../../test_helpers/helpers";
+import { click, triggerMouseEvent } from "../../test_helpers/dom_helper";
+import { createModelFromGrid, mountSpreadsheet, nextTick } from "../../test_helpers/helpers";
 import { extendMockGetBoundingClientRect } from "../../test_helpers/mock_helpers";
 
 async function mountChart(
@@ -16,7 +17,7 @@ async function mountChart(
 }
 
 /** CSS zoom changes the bounding rect of the container, not its computed size */
-function mockContainerSize(className: string, width: number, height: number, zoom: number) {
+function mockContainerSize(className: string, width: number, height: number, zoom = 1) {
   const getComputedStyle = window.getComputedStyle;
   const spy = jest.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
     const style = getComputedStyle(element, pseudo);
@@ -30,6 +31,11 @@ function mockContainerSize(className: string, width: number, height: number, zoo
   extendMockGetBoundingClientRect({
     [className]: () => ({ width: width * zoom, height: height * zoom }),
   });
+}
+
+/** Chart.js resizes and handles the events in an animation frame */
+function nextAnimationFrame() {
+  return new Promise((resolve) => requestAnimationFrame(resolve));
 }
 
 test.each([0.5, 2])("Chart is sized from its container layout size at zoom %s", async (zoom) => {
@@ -53,3 +59,35 @@ test.each([0.5, 2])(
     expect(canvas.style.height).toBe("60px");
   }
 );
+
+test.each([0.5, 2])("Hovering a pie slice activates it at zoom %s", async (zoom) => {
+  mockContainerSize("o-chart-container", 400, 300);
+  const model = createModelFromGrid({ A1: "1", A2: "2", A3: "3" });
+  const canvas = await mountChart(model, { type: "pie", dataSets: [{ dataRange: "A1:A3" }] });
+  model.dispatch("SET_ZOOM", { zoom });
+  const chart = window.Chart.getChart(canvas)!;
+  const { x, y } = chart.getDatasetMeta(0).data[1].tooltipPosition(false);
+  // in the browser, the mouse offset on the canvas includes the CSS zoom
+  triggerMouseEvent(canvas, "mousemove", x * zoom, y * zoom);
+  await nextAnimationFrame();
+  expect(chart.getActiveElements()).toMatchObject([{ index: 1 }]);
+});
+
+test("Full screen chart is not zoomed", async () => {
+  mockContainerSize("o-chart-container", 400, 300);
+  const model = createModelFromGrid({ A1: "1", A2: "2", A3: "3" });
+  await mountChart(model, { type: "pie", dataSets: [{ dataRange: "A1:A3" }] });
+  model.dispatch("SET_ZOOM", { zoom: 2 });
+  model.updateMode("dashboard");
+  await nextTick();
+  await click(document.body, ".o-figure [data-id='fullScreenChart']");
+  const canvas = document.querySelector<HTMLCanvasElement>(".o-fullscreen-figure canvas")!;
+  await nextAnimationFrame();
+  // the full screen figure is displayed outside of the zoomed dashboard
+  const chart = window.Chart.getChart(canvas)!;
+  const onHover = jest.fn();
+  chart.options.onHover = onHover;
+  triggerMouseEvent(canvas, "mousemove", 100, 50);
+  await nextAnimationFrame();
+  expect(onHover).toHaveBeenCalledWith(expect.objectContaining({ x: 100, y: 50 }), [], chart);
+});

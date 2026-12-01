@@ -154,8 +154,13 @@ export class ChartJsComponent extends Component<Props, SpreadsheetChildEnv> {
   protected createChartJsInstance(canvas: HTMLCanvasElement, config: ChartConfiguration<any>) {
     return new globalThis.Chart!(canvas.getContext("2d")!, {
       ...config,
-      platform: createZoomAwareChartJsPlatform(),
+      platform: createZoomAwareChartJsPlatform(() => this.zoom),
     });
+  }
+
+  // The full screen figure is displayed outside of the zoomed grid
+  private get zoom(): number {
+    return this.props.isFullScreen ? 1 : this.env.model.getters.getViewportZoomLevel();
   }
 
   protected updateChartJs(chartRuntime: ChartJSRuntime) {

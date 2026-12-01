@@ -16,6 +16,8 @@ export class MockCanvasRenderingContext2D {
   beginPath() {}
   moveTo() {}
   lineTo() {}
+  arc() {}
+  closePath() {}
   stroke() {}
   fillRect() {}
   strokeRect() {}
