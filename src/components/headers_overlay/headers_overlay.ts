@@ -3,11 +3,9 @@ import { MAX_HEADER_SIZE, MIN_COL_WIDTH, MIN_ROW_HEIGHT } from "../../constants"
 import { NotificationPlugin } from "../../owl_plugins/notification_owl_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
-import { useStore } from "../../store_engine/store_hooks";
 import { CommandResult } from "../../types/commands";
 import { HeaderDimensions, HeaderIndex, Pixel } from "../../types/misc";
 import { EdgeScrollInfo } from "../../types/rendering";
-import { Store } from "../../types/store_engine";
 import { ContextMenuType } from "../grid/grid";
 import { cssPropertiesToCss } from "../helpers/css";
 import { isCtrlKey, isMobileOS } from "../helpers/dom_helpers";
@@ -17,7 +15,7 @@ import { ZoomedMouseEvent } from "../helpers/zoom";
 import { OSComponent } from "../os_component";
 import { types } from "../props_validation";
 import { MergeErrorMessage, TableHeaderMoveErrorMessage } from "../translations_terms";
-import { ComposerFocusStore } from "./../composer/composer_focus_store";
+import { ComposerFocusPlugin } from "./../composer/composer_focus_store";
 import { UnhideColumnHeaders, UnhideRowHeaders } from "./unhide_headers";
 
 // -----------------------------------------------------------------------------
@@ -47,7 +45,7 @@ abstract class AbstractResizer extends OSComponent {
   protected props = useProps(resizerPropsDefinition);
 
   protected notification = usePlugin(NotificationPlugin);
-  private composerFocusStore!: Store<ComposerFocusStore>;
+  private composerFocusPlugin = usePlugin(ComposerFocusPlugin);
   protected viewPlugin = usePlugin(ViewportsPlugin);
   protected zoomPlugin = usePlugin(ZoomPlugin);
 
@@ -108,10 +106,6 @@ abstract class AbstractResizer extends OSComponent {
   abstract _getActiveElements(): Set<HeaderIndex>;
 
   abstract _getPreviousVisibleElement(index: HeaderIndex): HeaderIndex;
-
-  setup(): void {
-    this.composerFocusStore = useStore(ComposerFocusStore);
-  }
 
   _computeHandleDisplay(zoomedMouseEvent: ZoomedMouseEvent<MouseEvent>) {
     if (this.model().getters.isReadonly()) {
@@ -250,7 +244,7 @@ abstract class AbstractResizer extends OSComponent {
       }
       return;
     }
-    if (this.composerFocusStore.activeComposer.editionMode() === "editing") {
+    if (this.composerFocusPlugin.activeComposer().editionMode() === "editing") {
       this.model().selection.getBackToDefault();
     }
     this.startSelection(ev, index);

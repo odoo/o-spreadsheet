@@ -1,9 +1,8 @@
-import { useStore } from "../../../store_engine/store_hooks";
 import { GenericCriterion } from "../../../types/generic_criterion";
-import { ComposerFocusStore } from "../../composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../../composer/composer_focus_store";
 import { OSComponent } from "../../os_component";
 
-import { useProps } from "@odoo/owl";
+import { usePlugin, useProps } from "@odoo/owl";
 import { types } from "../../props_validation";
 
 interface CriterionFormProps<T extends GenericCriterion> {
@@ -24,9 +23,9 @@ export abstract class CriterionForm<
   }) as unknown as CriterionFormProps<T>;
 
   setup() {
-    const composerFocusStore = useStore(ComposerFocusStore);
-    if (composerFocusStore.activeComposer.editionMode() !== "inactive") {
-      composerFocusStore.activeComposer.stopEdition();
+    const composerFocusPlugin = usePlugin(ComposerFocusPlugin);
+    if (composerFocusPlugin.activeComposer().editionMode() !== "inactive") {
+      composerFocusPlugin.activeComposer().stopEdition();
     }
   }
 

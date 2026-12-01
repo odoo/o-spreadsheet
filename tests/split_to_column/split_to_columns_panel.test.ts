@@ -1,9 +1,9 @@
 import { PluginInstance } from "@odoo/owl";
 import { EditionMode, Model } from "../../src";
-import { ComposerFocusStore } from "../../src/components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_store";
 import { SplitToColumnsPlugin } from "../../src/components/side_panel/split_to_columns_panel/split_to_columns_owl_plugin";
 import { SplitIntoColumnsPanel } from "../../src/components/side_panel/split_to_columns_panel/split_to_columns_panel";
-import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
+import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { getCellContent } from "../test_helpers";
 import { setCellContent, setSelection } from "../test_helpers/commands_helpers";
 import {
@@ -21,13 +21,12 @@ describe("split to columns sidePanel component", () => {
   let confirmButton: HTMLButtonElement;
   let checkBox: HTMLInputElement;
   let onCloseSidePanel: jest.Mock;
-  let env: SpreadsheetActionEnv;
   let getPlugin: OwlPluginGetter;
   let splitToColumnsPlugin: PluginInstance<typeof SplitToColumnsPlugin>;
 
   beforeEach(async () => {
     onCloseSidePanel = jest.fn();
-    ({ model, fixture, env, getPlugin } = await mountComponent(SplitIntoColumnsPanel, {
+    ({ model, fixture, getPlugin } = await mountComponent(SplitIntoColumnsPanel, {
       props: { onCloseSidePanel: () => onCloseSidePanel() },
     }));
     splitToColumnsPlugin = getPlugin(SplitToColumnsPlugin);
@@ -142,8 +141,8 @@ describe("split to columns sidePanel component", () => {
 
   test("Panel is closed if the user starts to edit a cell", async () => {
     expect(onCloseSidePanel).not.toHaveBeenCalled();
-    const composerFocusStore = env.getStore(ComposerFocusStore);
-    composerFocusStore.focusComposer(
+    const composerFocusPlugin = getPlugin(ComposerFocusPlugin);
+    composerFocusPlugin.focusComposer(
       {
         id: "testComposer",
         editionMode: (): EditionMode => "editing",

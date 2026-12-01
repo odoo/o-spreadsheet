@@ -6,18 +6,16 @@ import { getFullReference } from "../../../helpers/references";
 import { fontSizeInPixels } from "../../../helpers/text_helper";
 import { positionToZone } from "../../../helpers/zones";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
-import { useStore } from "../../../store_engine/store_hooks";
 import { CellPosition, ComposerFocusType } from "../../../types/misc";
 import { PropsOf } from "../../../types/props_of";
 import { Rect } from "../../../types/rendering";
-import { Store } from "../../../types/store_engine";
 import { cssPropertiesToCss, getTextDecoration } from "../../helpers/css";
 import { isMobileOS } from "../../helpers/dom_helpers";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
 import { CellComposerPlugin } from "../composer/cell_composer_store";
 import { Composer } from "../composer/composer";
-import { ComposerFocusStore, ComposerInterface } from "../composer_focus_store";
+import { ComposerFocusPlugin, ComposerInterface } from "../composer_focus_store";
 
 const COMPOSER_BORDER_WIDTH = 3 * 0.4 * globalThis.devicePixelRatio || 1;
 const GRID_CELL_REFERENCE_TOP_OFFSET = 28;
@@ -45,7 +43,7 @@ export class GridComposer extends OSComponent {
   };
 
   private composerPlugin = usePlugin(CellComposerPlugin);
-  composerFocusStore!: Store<ComposerFocusStore>;
+  composerFocusPlugin = usePlugin(ComposerFocusPlugin);
   private viewPlugin = usePlugin(ViewportsPlugin);
 
   private composerInterface!: ComposerInterface;
@@ -55,7 +53,6 @@ export class GridComposer extends OSComponent {
   }
 
   setup() {
-    this.composerFocusStore = useStore(ComposerFocusStore);
     this.composerInterface = {
       id: "gridComposer",
       editionMode: this.composerPlugin.editionMode.bind(this.composerPlugin),
@@ -63,7 +60,7 @@ export class GridComposer extends OSComponent {
       setCurrentContent: this.composerPlugin.setCurrentContent.bind(this.composerPlugin),
       stopEdition: this.composerPlugin.stopEdition.bind(this.composerPlugin),
     };
-    this.composerFocusStore.focusComposer(this.composerInterface, { focusMode: "inactive" });
+    this.composerFocusPlugin.focusComposer(this.composerInterface, { focusMode: "inactive" });
     onWillUpdateProps(() => {
       this.updateComponentPosition();
       this.updateCellReferenceVisibility();
@@ -92,8 +89,8 @@ export class GridComposer extends OSComponent {
   }
 
   get focus(): ComposerFocusType {
-    return this.composerFocusStore.activeComposer === this.composerInterface
-      ? this.composerFocusStore.focusMode
+    return this.composerFocusPlugin.activeComposer() === this.composerInterface
+      ? this.composerFocusPlugin.focusMode()
       : "inactive";
   }
 
@@ -110,12 +107,12 @@ export class GridComposer extends OSComponent {
       focus: this.focus,
       isDefaultFocus: true,
       onComposerContentFocused: (selection) =>
-        this.composerFocusStore.focusComposer(this.composerInterface, {
+        this.composerFocusPlugin.focusComposer(this.composerInterface, {
           focusMode: "contentFocus",
           selection,
         }),
       onComposerCellFocused: (content: string) =>
-        this.composerFocusStore.focusComposer(this.composerInterface, {
+        this.composerFocusPlugin.focusComposer(this.composerInterface, {
           focusMode: "cellFocus",
           content,
         }),
@@ -190,9 +187,9 @@ export class GridComposer extends OSComponent {
   }
 
   private updateComponentPosition() {
-    const isEditing = this.composerFocusStore.activeComposer.editionMode() !== "inactive";
-    if (!isEditing && this.composerFocusStore.activeComposer !== this.composerInterface) {
-      this.composerFocusStore.focusComposer(this.composerInterface, { focusMode: "inactive" });
+    const isEditing = this.composerFocusPlugin.activeComposer().editionMode() !== "inactive";
+    if (!isEditing && this.composerFocusPlugin.activeComposer() !== this.composerInterface) {
+      this.composerFocusPlugin.focusComposer(this.composerInterface, { focusMode: "inactive" });
     }
 
     let shouldRecomputeRect = !deepEquals(
@@ -234,6 +231,6 @@ export class GridComposer extends OSComponent {
   }
 
   onFocus() {
-    this.composerFocusStore.focusComposer(this.composerInterface, { focusMode: "contentFocus" });
+    this.composerFocusPlugin.focusComposer(this.composerInterface, { focusMode: "contentFocus" });
   }
 }

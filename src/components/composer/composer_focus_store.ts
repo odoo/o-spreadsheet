@@ -1,4 +1,5 @@
-import { SpreadsheetStore } from "../../stores/spreadsheet_store";
+import { computed, signal } from "@odoo/owl";
+import { OwlPluginWithModel } from "../../owl_plugins/owl_plugin_with_model";
 import { ComposerFocusType, EditionMode } from "../../types/misc";
 import { ComposerSelection } from "./composer/abstract_composer_store";
 
@@ -30,41 +31,37 @@ const VOID_COMPOSER: ComposerInterface = {
   },
 };
 
-export class ComposerFocusStore extends SpreadsheetStore {
-  mutators = ["focusComposer", "focusActiveComposer"] as const;
+export class ComposerFocusPlugin extends OwlPluginWithModel {
+  activeComposer = signal<ComposerInterface>(VOID_COMPOSER);
 
-  activeComposer: ComposerInterface = VOID_COMPOSER;
+  private _focusMode = signal<ComposerFocusType>("inactive");
 
-  private _focusMode: ComposerFocusType = "inactive";
-
-  get focusMode(): ComposerFocusType {
-    return this.activeComposer.editionMode() === "inactive" ? "inactive" : this._focusMode;
-  }
+  focusMode = computed<ComposerFocusType>(() =>
+    this.activeComposer().editionMode() === "inactive" ? "inactive" : this._focusMode()
+  );
 
   focusComposer(listener: ComposerInterface, args: Args) {
-    this.activeComposer = listener;
-    if (this.getters.isReadonly()) {
-      return "noStateChange";
+    this.activeComposer.set(listener);
+    if (this.model().getters.isReadonly()) {
+      return;
     }
-    this._focusMode = args.focusMode || "contentFocus";
-    if (this._focusMode !== "inactive") {
+    this._focusMode.set(args.focusMode || "contentFocus");
+    if (this._focusMode() !== "inactive") {
       this.setComposerContent(args);
     }
-    return;
   }
 
   focusActiveComposer(args: Args) {
-    if (this.getters.isReadonly()) {
-      return "noStateChange";
+    if (this.model().getters.isReadonly()) {
+      return;
     }
-    if (!this.activeComposer) {
+    if (!this.activeComposer()) {
       throw new Error("No composer is registered");
     }
-    this._focusMode = args.focusMode || "contentFocus";
-    if (this._focusMode !== "inactive") {
+    this._focusMode.set(args.focusMode || "contentFocus");
+    if (this._focusMode() !== "inactive") {
       this.setComposerContent(args);
     }
-    return;
   }
 
   /**
@@ -77,10 +74,10 @@ export class ComposerFocusStore extends SpreadsheetStore {
     content?: string | undefined;
     selection?: ComposerSelection;
   }) {
-    if (this.activeComposer.editionMode() === "inactive") {
-      this.activeComposer.startEdition(content, selection);
+    if (this.activeComposer().editionMode() === "inactive") {
+      this.activeComposer().startEdition(content, selection);
     } else if (content) {
-      this.activeComposer.setCurrentContent(content, selection);
+      this.activeComposer().setCurrentContent(content, selection);
     }
   }
 }
