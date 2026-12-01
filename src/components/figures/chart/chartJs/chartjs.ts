@@ -22,7 +22,7 @@ import { chartShowValuesPlugin } from "./chartjs_show_values_plugin";
 import { sunburstHoverPlugin } from "./chartjs_sunburst_hover_plugin";
 import { sunburstLabelsPlugin } from "./chartjs_sunburst_labels_plugin";
 import { waterfallLinesPlugin } from "./chartjs_waterfall_plugin";
-import { getZoomAwareChartJsPlatform } from "./chartjs_zoom_aware_platform";
+import { getZoomAwareChartJsPlatform, rescaleChartJs } from "./chartjs_zoom_aware_platform";
 import { zoomWindowPlugin } from "./zoomable_chart/zoomable_chartjs_plugins";
 
 interface Props {
@@ -125,6 +125,14 @@ export class ChartJsComponent extends Component<Props, SpreadsheetChildEnv> {
         this.updateChartJs(deepCopy(this.currentRuntime));
       }
     });
+    useEffect(
+      () => this.rescaleCharts(),
+      () => [this.env.model.getters.getViewportZoomLevel()]
+    );
+  }
+
+  protected rescaleCharts() {
+    rescaleChartJs(this.chart);
   }
 
   protected unmount() {

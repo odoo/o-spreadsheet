@@ -10,6 +10,19 @@ export function getZoomAwareChartJsPlatform(): typeof DomPlatform | undefined {
   }
   if (!(zoomAwarePlatform?.prototype instanceof BaseDomPlatform)) {
     zoomAwarePlatform = class ZoomAwarePlatform extends BaseDomPlatform {
+      private canvas?: HTMLCanvasElement;
+
+      acquireContext(canvas: HTMLCanvasElement, options?: CanvasRenderingContext2DSettings) {
+        this.canvas = canvas;
+        return super.acquireContext(canvas, options);
+      }
+
+      // The canvas is displayed `zoom` times bigger: give it more pixels so it isn't blurry
+      getDevicePixelRatio() {
+        const zoom = this.canvas ? getCssZoom(this.canvas) : 1;
+        return super.getDevicePixelRatio() * zoom;
+      }
+
       // getBoundingClientRect() is zoomed: use the unzoomed container size to avoid a flicker
       getMaximumSize(
         canvas: HTMLCanvasElement,
@@ -58,4 +71,13 @@ function getCssZoom(element: Element): number {
     zoom *= parseFloat(getComputedStyle(el).zoom) || 1;
   }
   return zoom;
+}
+
+// Chart.js doesn't detect a zoom change, and caches the pixel ratio until the next update
+export function rescaleChartJs(chart: Chart | undefined) {
+  if (!chart || chart.currentDevicePixelRatio === chart.platform.getDevicePixelRatio()) {
+    return;
+  }
+  chart.update("none");
+  chart.resize();
 }

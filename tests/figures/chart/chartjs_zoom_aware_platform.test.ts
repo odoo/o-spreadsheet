@@ -77,3 +77,30 @@ test.each([0.5, 2])("Hovering a pie slice activates it at zoom %s", async (zoom)
   await nextAnimationFrame();
   expect(chart.getActiveElements()).toMatchObject([{ index: 1 }]);
 });
+
+test.each([0.5, 2])("Chart has enough pixels to be sharp at zoom %s", async (zoom) => {
+  mockContainerSize("o-chart-container", 400, 300);
+  const model = new Model();
+  const canvas = await mountChart(model, { type: "pie" });
+  await nextAnimationFrame();
+  expect([canvas.width, canvas.height]).toEqual([400, 300]);
+  model.dispatch("SET_ZOOM", { zoom });
+  await nextTick();
+  expect([canvas.width, canvas.height]).toEqual([400 * zoom, 300 * zoom]);
+  expect(canvas.style.width).toBe("400px");
+  expect(canvas.style.height).toBe("300px");
+});
+
+test("Zoomable chart slicer has enough pixels to be sharp at zoom 2", async () => {
+  mockContainerSize("o-master-chart-container", 400, 60);
+  const model = new Model();
+  const canvas = await mountChart(
+    model,
+    { type: "line", zoomable: true },
+    ".o-master-chart-canvas"
+  );
+  await nextAnimationFrame();
+  model.dispatch("SET_ZOOM", { zoom: 2 });
+  await nextTick();
+  expect([canvas.width, canvas.height]).toEqual([800, 120]);
+});
