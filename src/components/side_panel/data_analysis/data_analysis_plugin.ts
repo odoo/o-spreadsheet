@@ -26,6 +26,36 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
     return hasSameRowSpan(zones);
   });
 
+  hasData = computed(() => {
+    if (!this.hasSameRowSpan()) {
+      return false;
+    }
+    const sheetId = this.model().getters.getActiveSheetId();
+    const zones = this.model().getters.getSelectedZones();
+    return zones.some((zone) =>
+      this.model()
+        .getters.getEvaluatedCellsInZone(sheetId, zone)
+        .some((cell) => cell.type !== CellValueType.empty)
+    );
+  });
+
+  private analyzedColumns = computed(() => {
+    const zones = this.model().getters.getSelectedZones();
+    return analyzeColumns(zones, this.model().getters);
+  });
+
+  hasHeader = computed(() => {
+    return this.analyzedColumns().some((c) => c.headerInZone);
+  });
+
+  chartSuggestions = computed(() => {
+    return this.hasData() ? getChartSuggestions(this.analyzedColumns(), this.model().getters) : [];
+  });
+
+  // ---------------------------------------------------------------------------
+  //  General statistics
+  // ---------------------------------------------------------------------------
+
   generalStatItems = computed(() => {
     if (this.hasData() && this.analyzedColumns().length === 1) {
       const col = this.analyzedColumns()[0];
@@ -37,6 +67,18 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
     }
     return [];
   });
+
+  // ---------------------------------------------------------------------------
+  //  Occurrences statistics
+  // ---------------------------------------------------------------------------
+
+  occurrencesSortType = signal.Object<OccurrencesSortType>({ sortOn: "value", order: "desc" });
+
+  private numberOfDisplayedOccurrences = signal(OCCURRENCES_PAGE_SIZE);
+
+  hasMoreOccurrences = computed(
+    () => this.sortedOccurrencesItems().length > this.numberOfDisplayedOccurrences()
+  );
 
   occurrencesItems = computed(() => {
     if (this.hasData() && this.analyzedColumns().length === 1) {
@@ -51,36 +93,6 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
     }
     return [];
   });
-
-  dateStatSections = computed(() => {
-    if (this.hasData() && this.analyzedColumns().length === 1) {
-      const col = this.analyzedColumns()[0];
-      const sheetId = this.model().getters.getActiveSheetId();
-      switch (col.type) {
-        case "date":
-          return buildDateStatSections(this.model().getters, col, sheetId);
-        default:
-          return this.defaultDateSections;
-      }
-    }
-    return this.defaultDateSections;
-  });
-
-  dateGranularity = signal<DateGranularity>("month");
-  dateOccurenceSortType = signal<DateOccurenceSortType>("chrono");
-  displayedDateItems = computed(() => {
-    const items = [...this.dateStatSections()[this.dateGranularity()]];
-    switch (this.dateOccurenceSortType()) {
-      case "asc":
-        items.sort((a, b) => Number(a.value) - Number(b.value) || a.name.localeCompare(b.name));
-        break;
-      case "desc":
-        items.sort((a, b) => Number(b.value) - Number(a.value) || a.name.localeCompare(b.name));
-        break;
-    }
-    return items;
-  });
-  occurrencesSortType = signal.Object<OccurrencesSortType>({ sortOn: "value", order: "desc" });
 
   sortedOccurrencesItems = computed(() => {
     const { sortOn, order } = this.occurrencesSortType();
@@ -98,57 +110,9 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
     return items;
   });
 
-  private numberOfDisplayedOccurrences = signal(OCCURRENCES_PAGE_SIZE);
   displayedOccurrencesItems = computed(() =>
     this.sortedOccurrencesItems().slice(0, this.numberOfDisplayedOccurrences())
   );
-  hasMoreOccurrences = computed(
-    () => this.sortedOccurrencesItems().length > this.numberOfDisplayedOccurrences()
-  );
-
-  private analyzedColumns = computed(() => {
-    const zones = this.model().getters.getSelectedZones();
-    return analyzeColumns(zones, this.model().getters);
-  });
-
-  hasData = computed(() => {
-    if (!this.hasSameRowSpan()) {
-      return false;
-    }
-    const sheetId = this.model().getters.getActiveSheetId();
-    const zones = this.model().getters.getSelectedZones();
-    return zones.some((zone) =>
-      this.model()
-        .getters.getEvaluatedCellsInZone(sheetId, zone)
-        .some((cell) => cell.type !== CellValueType.empty)
-    );
-  });
-
-  hasHeader = computed(() => {
-    return this.analyzedColumns().some((c) => c.headerInZone);
-  });
-
-  chartSuggestions = computed(() => {
-    return this.hasData() ? getChartSuggestions(this.analyzedColumns(), this.model().getters) : [];
-  });
-
-  setDateGranularity(granularity: DateGranularity) {
-    this.dateGranularity.set(granularity);
-  }
-
-  toggleDateSort() {
-    switch (this.dateOccurenceSortType()) {
-      case "desc":
-        this.dateOccurenceSortType.set("chrono");
-        break;
-      case "asc":
-        this.dateOccurenceSortType.set("desc");
-        break;
-      case "chrono":
-        this.dateOccurenceSortType.set("asc");
-        break;
-    }
-  }
 
   toggleOccurrencesSort(sortOn: "name" | "value") {
     const sortType = this.occurrencesSortType();
@@ -173,6 +137,59 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
     this.numberOfDisplayedOccurrences.set(
       this.numberOfDisplayedOccurrences() + OCCURRENCES_PAGE_SIZE
     );
+  }
+
+  // ---------------------------------------------------------------------------
+  //  Date statistics
+  // ---------------------------------------------------------------------------
+
+  dateStatSections = computed(() => {
+    if (this.hasData() && this.analyzedColumns().length === 1) {
+      const col = this.analyzedColumns()[0];
+      const sheetId = this.model().getters.getActiveSheetId();
+      switch (col.type) {
+        case "date":
+          return buildDateStatSections(this.model().getters, col, sheetId);
+        default:
+          return this.defaultDateSections;
+      }
+    }
+    return this.defaultDateSections;
+  });
+
+  dateGranularity = signal<DateGranularity>("month");
+
+  setDateGranularity(granularity: DateGranularity) {
+    this.dateGranularity.set(granularity);
+  }
+
+  dateOccurenceSortType = signal<DateOccurenceSortType>("chrono");
+
+  displayedDateItems = computed(() => {
+    const items = [...this.dateStatSections()[this.dateGranularity()]];
+    switch (this.dateOccurenceSortType()) {
+      case "asc":
+        items.sort((a, b) => Number(a.value) - Number(b.value) || a.name.localeCompare(b.name));
+        break;
+      case "desc":
+        items.sort((a, b) => Number(b.value) - Number(a.value) || a.name.localeCompare(b.name));
+        break;
+    }
+    return items;
+  });
+
+  toggleDateSort() {
+    switch (this.dateOccurenceSortType()) {
+      case "desc":
+        this.dateOccurenceSortType.set("chrono");
+        break;
+      case "asc":
+        this.dateOccurenceSortType.set("desc");
+        break;
+      case "chrono":
+        this.dateOccurenceSortType.set("asc");
+        break;
+    }
   }
 
   get defaultDateSections() {
