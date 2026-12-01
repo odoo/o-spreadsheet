@@ -1,5 +1,4 @@
 import { PluginInstance, usePlugin } from "@odoo/owl";
-import { HoveredIconStore } from "../components/grid_overlay/hovered_icon_store";
 import { getPath2D } from "../components/icons/icons";
 import {
   CANVAS_SHIFT,
@@ -34,6 +33,7 @@ import {
 import { Model } from "../model";
 import { CellHoverOverlayPlugin } from "../owl_plugins/cell_hover_overlay_owl_plugin";
 import { FormulaFingerprintPlugin } from "../owl_plugins/formula_fingerprints_store";
+import { HoveredIconPlugin } from "../owl_plugins/hovered_icon_plugin";
 import { RendererPlugin } from "../owl_plugins/renderer_plugin";
 import { ReadonlyViewportCollection } from "../owl_plugins/viewports_owl_plugin";
 import { cellAnimationRegistry } from "../registries/cell_animation_registry";
@@ -50,7 +50,7 @@ import {
   RenderingBox,
   Viewport,
 } from "../types/rendering";
-import { Get, Store } from "../types/store_engine";
+import { Get } from "../types/store_engine";
 import { ModelStore } from "./model_store";
 
 export const CELL_ANIMATION_DURATION = 200;
@@ -68,7 +68,7 @@ export class GridRenderer extends DisposableStore {
 
   private fingerprints = usePlugin(FormulaFingerprintPlugin);
   private cellHoverOverlayPlugin = usePlugin(CellHoverOverlayPlugin);
-  private hoveredIcon: Store<HoveredIconStore>;
+  private hoveredIcon = usePlugin(HoveredIconPlugin);
 
   private lastRenderSheetId: UID | undefined = undefined;
   private lastRenderBoxes: Map<string, Box> = new Map();
@@ -89,7 +89,6 @@ export class GridRenderer extends DisposableStore {
     this.renderer = renderer ?? usePlugin(RendererPlugin);
     const model = get(ModelStore) as Model;
     this.getters = model.getters;
-    this.hoveredIcon = get(HoveredIconStore);
     this.shouldRender = shouldRender;
 
     model.on("command-dispatched", this, this.handle);
@@ -504,7 +503,7 @@ export class GridRenderer extends DisposableStore {
         }
         const isHovered = deepEquals(
           { id: icon.type, position: icon.position },
-          this.hoveredIcon.hoveredIcon
+          this.hoveredIcon.hoveredIcon()
         );
         const svg = isHovered ? icon.hoverSvg || icon.svg : icon.svg;
         if (!svg) {
