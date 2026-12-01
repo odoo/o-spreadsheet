@@ -1,6 +1,7 @@
 import { Model } from "../../../src";
 import { createChart } from "../../test_helpers/commands_helpers";
-import { mountSpreadsheet, nextTick } from "../../test_helpers/helpers";
+import { triggerMouseEvent } from "../../test_helpers/dom_helper";
+import { createModelFromGrid, mountSpreadsheet, nextTick } from "../../test_helpers/helpers";
 import { extendMockGetBoundingClientRect } from "../../test_helpers/mock_helpers";
 
 async function mountChart(
@@ -11,11 +12,16 @@ async function mountChart(
   const { fixture } = await mountSpreadsheet({ model });
   createChart(model, definition);
   await nextTick();
-  return fixture.querySelector<HTMLCanvasElement>(canvasSelector)!;
+  const canvas = fixture.querySelector<HTMLCanvasElement>(canvasSelector)!;
+  // jsdom does not implement CSS zoom: give the canvas the zoom of the grid, like a browser
+  Object.defineProperty(canvas, "currentCSSZoom", {
+    get: () => model.getters.getViewportZoomLevel(),
+  });
+  return canvas;
 }
 
 /** CSS zoom changes the bounding rect of the container, not its layout size */
-function mockContainerSize(className: string, width: number, height: number, zoom: number) {
+function mockContainerSize(className: string, width: number, height: number, zoom = 1) {
   for (const [property, size] of [
     ["clientWidth", width],
     ["clientHeight", height],
@@ -30,6 +36,11 @@ function mockContainerSize(className: string, width: number, height: number, zoo
   extendMockGetBoundingClientRect({
     [className]: () => ({ width: width * zoom, height: height * zoom }),
   });
+}
+
+/** Chart.js resizes and handles the events in an animation frame */
+function nextAnimationFrame() {
+  return new Promise((resolve) => requestAnimationFrame(resolve));
 }
 
 test.each([0.5, 2])("Chart is sized from its container layout size at zoom %s", async (zoom) => {
@@ -53,3 +64,16 @@ test.each([0.5, 2])(
     expect(canvas.style.height).toBe("60px");
   }
 );
+
+test.each([0.5, 2])("Hovering a pie slice activates it at zoom %s", async (zoom) => {
+  mockContainerSize("o-chart-container", 400, 300);
+  const model = createModelFromGrid({ A1: "1", A2: "2", A3: "3" });
+  const canvas = await mountChart(model, { type: "pie", dataSets: [{ dataRange: "A1:A3" }] });
+  model.dispatch("SET_ZOOM", { zoom });
+  const chart = window.Chart.getChart(canvas)!;
+  const { x, y } = chart.getDatasetMeta(0).data[1].tooltipPosition(false);
+  // in the browser, the mouse offset on the canvas includes the CSS zoom
+  triggerMouseEvent(canvas, "mousemove", x * zoom, y * zoom);
+  await nextAnimationFrame();
+  expect(chart.getActiveElements()).toMatchObject([{ index: 1 }]);
+});

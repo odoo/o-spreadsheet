@@ -1,4 +1,4 @@
-import type { DomPlatform } from "chart.js";
+import type { Chart, ChartEvent, DomPlatform } from "chart.js";
 
 let zoomAwarePlatform: typeof DomPlatform | undefined;
 
@@ -27,7 +27,35 @@ export function getZoomAwareChartJsPlatform(): typeof DomPlatform | undefined {
         }
         return super.getMaximumSize(canvas, width, height, aspectRatio);
       }
+
+      // offsetX/offsetY are zoomed: unzoom them so tooltips and clicks target the right element
+      addEventListener(chart: Chart, type: string, listener: (event: ChartEvent) => void) {
+        // Not mouse events: their listener doesn't receive a ChartEvent
+        if (type === "attach" || type === "detach" || type === "resize") {
+          return super.addEventListener(chart, type, listener);
+        }
+        super.addEventListener(chart, type, (event: ChartEvent) => {
+          const zoom = getCssZoom(chart.canvas);
+          if (event.x !== null && event.y !== null) {
+            event.x /= zoom;
+            event.y /= zoom;
+          }
+          listener(event);
+        });
+      }
     };
   }
   return zoomAwarePlatform;
+}
+
+function getCssZoom(element: Element): number {
+  if (typeof element.currentCSSZoom === "number") {
+    return element.currentCSSZoom;
+  }
+  // Browsers without currentCSSZoom, like Safari 17
+  let zoom = 1;
+  for (let el: Element | null = element; el; el = el.parentElement) {
+    zoom *= parseFloat(getComputedStyle(el).zoom) || 1;
+  }
+  return zoom;
 }
