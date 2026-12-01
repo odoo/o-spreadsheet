@@ -2,6 +2,7 @@ import { providePlugins, Signal, usePlugin } from "@odoo/owl";
 import { providePluginsIfNotPresent, useMaybePlugin } from "../../helpers/owl3_helpers";
 import { Model } from "../../model";
 import { CellHoverOverlayPlugin } from "../../owl_plugins/cell_hover_overlay_owl_plugin";
+import { ClientFocusPlugin } from "../../owl_plugins/client_focus_plugin";
 import { ClipboardPlugin } from "../../owl_plugins/clipboard_owl_plugin";
 import { DevicePixelRatioPlugin } from "../../owl_plugins/device_pixel_ratio_owl_plugin";
 import { ExposeViewportsPlugin } from "../../owl_plugins/expose_viewports_owl_plugin";
@@ -86,7 +87,7 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
   stores.inject(ModelStore, model);
 
   // HighlightPlugin has to be declared after RendererPlugin to capture it.
-  providePlugins([DraggedFigurePlugin, HighlightPlugin, PaintFormatPlugin]);
+  providePlugins([DraggedFigurePlugin, HighlightPlugin, PaintFormatPlugin, ClientFocusPlugin]);
 
   for (const store of globalStores.getAll()) {
     useStore(store);
