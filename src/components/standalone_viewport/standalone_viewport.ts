@@ -5,6 +5,7 @@ import {
   DelayedHoveredCellPlugin,
   HoveredCellPlugin,
 } from "../../owl_plugins/hovered_cell_owl_plugin";
+import { HoveredIconPlugin } from "../../owl_plugins/hovered_icon_plugin";
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
 import { ViewportsPlugin, ViewportsPluginInstance } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
@@ -15,7 +16,6 @@ import { Store } from "../../types/store_engine";
 import { ClickableCellsOverlay } from "../clickable_cells_overlay/clickable_cells_overlay";
 import { ClickableCellsPlugin } from "../dashboard/clickable_cell_owl_plugin";
 import { GridOverlay } from "../grid_overlay/grid_overlay";
-import { HoveredIconStore } from "../grid_overlay/hovered_icon_store";
 import { GridPopover } from "../grid_popover/grid_popover";
 import { cssPropertiesToCss } from "../helpers/css";
 import { getElBoundingRect } from "../helpers/dom_helpers";
@@ -71,8 +71,9 @@ export class StandaloneViewport extends OSComponent {
       DelayedHoveredCellPlugin,
       CellHoverOverlayPlugin,
       ClickableCellsPlugin,
+      HoveredIconPlugin,
     ]);
-    useChildStoreProvider([HoveredIconStore, CellPopoverStore]);
+    useChildStoreProvider([CellPopoverStore]);
     this.viewPlugin = usePlugin(ViewportsPlugin);
     this.store = useLocalStore(StandaloneViewportStore, this.props.range, this.props.columnWeights);
     this.cellPopoverStore = useStore(CellPopoverStore);

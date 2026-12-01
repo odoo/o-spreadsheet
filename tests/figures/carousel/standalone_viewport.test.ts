@@ -1,6 +1,5 @@
 import { PluginInstance, usePlugin } from "@odoo/owl";
 import { Model, UID } from "../../../src";
-import { HoveredIconStore } from "../../../src/components/grid_overlay/hovered_icon_store";
 import { useSpreadsheetEnv } from "../../../src/components/os_component";
 import { StandaloneViewport } from "../../../src/components/standalone_viewport/standalone_viewport";
 import { DEFAULT_CELL_HEIGHT, TABLE_HOVER_BACKGROUND_COLOR } from "../../../src/constants";
@@ -9,12 +8,13 @@ import { zoneToXc } from "../../../src/helpers/zones";
 import { CellHoverOverlayPlugin } from "../../../src/owl_plugins/cell_hover_overlay_owl_plugin";
 import { DevicePixelRatioPlugin } from "../../../src/owl_plugins/device_pixel_ratio_owl_plugin";
 import { FormulaFingerprintPlugin } from "../../../src/owl_plugins/formula_fingerprints_store";
+import { HoveredIconPlugin } from "../../../src/owl_plugins/hovered_icon_plugin";
 import { RendererPlugin } from "../../../src/owl_plugins/renderer_plugin";
 import { ViewportsPlugin } from "../../../src/owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../../src/owl_plugins/zoom_plugin";
 import { GridRenderer } from "../../../src/stores/grid_renderer_store";
 import { PropsOf } from "../../../src/types/props_of";
-import { SpreadsheetActionEnv, SpreadsheetChildEnv } from "../../../src/types/spreadsheet_env";
+import { SpreadsheetActionEnv } from "../../../src/types/spreadsheet_env";
 import {
   addDataValidation,
   clickAndDrag,
@@ -49,8 +49,6 @@ import { spyStoreCreation, StoreSpy } from "../../test_helpers/stores";
 let model: Model;
 let storeSpy: StoreSpy;
 
-// We need to use the subEnv of the standalone viewport to get the store children of the standalone viewport instead of the global ones
-let subEnv: SpreadsheetChildEnv;
 let subActionEnv: SpreadsheetActionEnv;
 
 function getLastRenderedBoxes() {
@@ -78,7 +76,6 @@ async function mountViewport(zone: string, args: MountViewportArgs = {}) {
     model,
     props: { ...args, range, size },
     callbackInComponentSetup: function (this: StandaloneViewport) {
-      subEnv = this.env;
       this.spEnv = useSpreadsheetEnv();
       subActionEnv = this.spEnv;
     },
@@ -278,11 +275,11 @@ describe("Standalone viewport", () => {
     addDataValidation(model, "A1:A2", "id", { type: "isBoolean", values: [] }, "blocking", "sh2");
 
     await mountViewport("A1:A2", { sheetId: "sh2" });
-    const iconStore = subEnv.getStore(HoveredIconStore);
-    expect(iconStore.hoveredIcon).toBeUndefined();
+    const iconStore = subActionEnv.getPlugin(HoveredIconPlugin);
+    expect(iconStore.hoveredIcon()).toBeUndefined();
 
     await hoverGridIcon(subActionEnv, "A1");
-    expect(iconStore.hoveredIcon).toMatchObject({ position: { sheetId: "sh2", col: 0, row: 0 } });
+    expect(iconStore.hoveredIcon()).toMatchObject({ position: { sheetId: "sh2", col: 0, row: 0 } });
 
     await clickGridIcon(subActionEnv, "A1");
     expect(getCellContent(model, "A1", "sh2")).toEqual("TRUE");
@@ -336,7 +333,6 @@ describe("Standalone viewport", () => {
         subActionEnv = this.spEnv;
         this.spEnv = useSpreadsheetEnv();
         subZoomPlugin = usePlugin(ZoomPlugin);
-        subEnv = this.env;
       });
     const { env } = await mountSpreadsheet({ model });
 

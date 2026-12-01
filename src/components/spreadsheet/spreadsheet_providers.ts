@@ -12,6 +12,7 @@ import {
   DelayedHoveredCellPlugin,
   HoveredCellPlugin,
 } from "../../owl_plugins/hovered_cell_owl_plugin";
+import { HoveredIconPlugin } from "../../owl_plugins/hovered_icon_plugin";
 import { ImageProviderPlugin } from "../../owl_plugins/image_provider_owl_plugin";
 import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
 import { ModelPlugin } from "../../owl_plugins/model_owl_plugin";
@@ -81,6 +82,7 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
       ViewportsPlugin,
       TopBarToolPlugin,
       AutoCompletePlugin,
+      HoveredIconPlugin,
       ...additionalSpreadsheetProviders.getAll(),
     ],
     {

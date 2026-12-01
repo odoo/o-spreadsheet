@@ -15,6 +15,7 @@ import {
   DelayedHoveredCellPlugin,
   HoveredCellPlugin,
 } from "../../owl_plugins/hovered_cell_owl_plugin";
+import { HoveredIconPlugin } from "../../owl_plugins/hovered_icon_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { useStore } from "../../store_engine/store_hooks";
@@ -31,7 +32,6 @@ import { OSComponent } from "../os_component";
 import { PaintFormatPlugin } from "../paint_format_button/paint_format_plugin";
 import { CellPopoverStore } from "../popover/cell_popover_store";
 import { types } from "../props_validation";
-import { HoveredIconStore } from "./hovered_icon_store";
 
 function useCellHovered(
   env: SpreadsheetChildEnv,
@@ -186,7 +186,8 @@ export class GridOverlay extends OSComponent {
   private gridOverlayRef = signal.ref();
   private cellPopovers!: Store<CellPopoverStore>;
   private paintFormatPlugin = usePlugin(PaintFormatPlugin);
-  private hoveredIconStore!: Store<HoveredIconStore>;
+  private hoveredIconPlugin = usePlugin(HoveredIconPlugin);
+
   viewPlugin = usePlugin(ViewportsPlugin);
   private zoomPlugin = usePlugin(ZoomPlugin);
 
@@ -203,7 +204,6 @@ export class GridOverlay extends OSComponent {
     });
 
     this.cellPopovers = useStore(CellPopoverStore);
-    this.hoveredIconStore = useStore(HoveredIconStore);
   }
 
   get gridOverlayEl(): HTMLElement {
@@ -217,7 +217,7 @@ export class GridOverlay extends OSComponent {
   get style() {
     return (
       this.props.gridOverlayDimensions +
-      cssPropertiesToCss({ cursor: this.hoveredIconStore.hoveredIcon ? "pointer" : "inherit" })
+      cssPropertiesToCss({ cursor: this.hoveredIconPlugin.hoveredIcon() ? "pointer" : "inherit" })
     );
   }
 
@@ -231,8 +231,8 @@ export class GridOverlay extends OSComponent {
     }
     const icon = this.getInteractiveIconAtEvent(this.zoomPlugin.getZoomedEvent(ev));
     const hoveredIcon = icon?.type ? { id: icon.type, position: icon.position } : undefined;
-    if (!deepEquals(hoveredIcon, this.hoveredIconStore.hoveredIcon)) {
-      this.hoveredIconStore.setHoveredIcon(hoveredIcon);
+    if (!deepEquals(hoveredIcon, this.hoveredIconPlugin.hoveredIcon())) {
+      this.hoveredIconPlugin.setHoveredIcon(hoveredIcon);
     }
   }
 
