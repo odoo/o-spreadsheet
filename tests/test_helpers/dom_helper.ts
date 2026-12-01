@@ -23,52 +23,94 @@ export async function simulateClick(
 ) {
   const target = getTarget(selector);
   const pointerDownEv = triggerMouseEvent(selector, "pointerdown", x, y, extra);
-  if (target !== document.activeElement) {
-    const oldActiveEl = document.activeElement;
-    // Only trigger blur if  the pointerdown event was not prevented
-    if (!pointerDownEv.defaultPrevented) {
-      (document.activeElement as HTMLElement | null)?.dispatchEvent(
-        new FocusEvent("blur", { relatedTarget: getFocusableParent(target) })
-      );
-    }
-    /** Dispatching a crafted FocusEvent does not actually focus the target.
-     * JSDom pretty much requires us to rely on Element.focus()
-     * Because of the problematic behavior addressed in 71a9c8c2,
-     * we have to check a posteriori if the target has been properly focused
-     * and if not, dispatch a FocusEvent with the relatedTarget to ensure a proper
-     * fallback behaviour.
-     */
-    if (target instanceof HTMLElement) {
-      target.focus();
-    }
-    if (document.activeElement !== target) {
-      target.dispatchEvent(new FocusEvent("focus", { relatedTarget: oldActiveEl }));
-    }
+  if (!pointerDownEv.defaultPrevented) {
+    clickFocus(target);
   }
   triggerMouseEvent(selector, "pointerup", x, y, extra);
   triggerMouseEvent(selector, "click", x, y, extra);
   await nextTick();
 }
 
-function getFocusableParent(el: Element | Document | Window): Element | undefined {
-  if (el instanceof Window) {
-    return el.document.body;
+const FOCUS_EVENTS = ["focus", "focusin", "blur", "focusout"];
+
+/**
+ * Moves the focus the way a real mouse click does. Dispatched (untrusted) mouse
+ * events have no default action, so they never move the focus by themselves,
+ * be it in jsdom or in a real browser.
+ *
+ * A click focuses the closest focusable ancestor of the clicked element (itself
+ * included), or just blurs the active element if there is none.
+ */
+function clickFocus(target: Element | Document | Window) {
+  for (let el = target instanceof Element ? target : null; el; el = el.parentElement) {
+    if (el === document.activeElement) {
+      return; // clicking inside the focused element keeps the focus
+    }
+    if (el instanceof HTMLElement && tryFocus(el)) {
+      return;
+    }
   }
-  if (el instanceof Document) {
-    return el.body;
+  (document.activeElement as HTMLElement | null)?.blur();
+}
+
+/**
+ * Calls `el.focus()` and returns whether `el` was focusable, i.e. whether
+ * `focus()` did anything: on a non-focusable element, it silently does nothing,
+ * while it always fires at least one focus event on a focusable one.
+ *
+ * It also fixes jsdom's behaviour when a blur handler moves the focus elsewhere
+ * (e.g. the composer taking the focus back on blur). Browsers then cancel the
+ * focus change, but jsdom completes it anyway (the HTML spec does not cover
+ * this case), stealing the focus from the element that just took it.
+ */
+function tryFocus(el: HTMLElement): boolean {
+  // Event order of `el.focus()` in jsdom:
+  //   blur(old), [focus(X) if a blur handler focuses X], focusout(old), focus(el), focusin(el)
+  let focusEventFired = false;
+  let focusTakenBy: HTMLElement | null = null;
+  let elWasFocused = false;
+  const watchFocusEvents = (ev: Event) => {
+    focusEventFired = true;
+    if (elWasFocused) {
+      return; // the focus change is over, what happens next is none of our business
+    }
+    if (ev.target !== el) {
+      if (ev.type === "focus" && ev.target instanceof HTMLElement) {
+        focusTakenBy ??= ev.target; // a blur handler focused another element
+      }
+    } else if (focusTakenBy) {
+      ev.stopImmediatePropagation(); // a browser would not have focused `el`: hide it
+    } else {
+      elWasFocused = true; // regular case
+    }
+  };
+  withWindowCaptureListener(FOCUS_EVENTS, watchFocusEvents, () => el.focus());
+
+  if (focusTakenBy) {
+    // jsdom left the focus on `el`: silently give it back to the element that
+    // took it. No event at all, as in the browser nothing happened.
+    const focusThief: HTMLElement = focusTakenBy;
+    const swallow = (ev: Event) => ev.stopImmediatePropagation();
+    withWindowCaptureListener(FOCUS_EVENTS, swallow, () => focusThief.focus());
   }
-  if (el.attributes["tabindex"] || el.attributes["contenteditable"]) {
-    return el;
+  return focusEventFired;
+}
+
+/**
+ * Runs `callback` with `listener` registered on the window during the capture
+ * phase, i.e. before any listener of the event targets themselves.
+ */
+function withWindowCaptureListener(
+  types: string[],
+  listener: (ev: Event) => void,
+  callback: () => void
+) {
+  types.forEach((type) => window.addEventListener(type, listener, { capture: true }));
+  try {
+    callback();
+  } finally {
+    types.forEach((type) => window.removeEventListener(type, listener, { capture: true }));
   }
-  if (
-    el.tagName === "A" ||
-    el.tagName === "BUTTON" ||
-    el.tagName === "INPUT" ||
-    el.tagName === "TEXTAREA"
-  ) {
-    return el;
-  }
-  return el.parentElement ? getFocusableParent(el.parentElement) : undefined;
 }
 
 export function getTarget(target: DOMTarget): Element | Document | Window {
