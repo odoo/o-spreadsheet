@@ -74,7 +74,7 @@ import {
   TableConfig,
   TableStyle,
 } from "../types/table";
-import type { ComposerSelection } from "./composer/composer/abstract_composer_store";
+import type { ComposerSelection } from "./composer/composer/abstract_composer_owl_plugin";
 import type { ContextMenuType } from "./grid/grid";
 import type { ZoomedMouseEvent } from "./helpers/zoom";
 import type { SidePanelComponentProps } from "./side_panel/side_panel/side_panel_store";

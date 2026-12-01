@@ -1,4 +1,4 @@
-import { ComposerFocusPlugin } from "../components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../components/composer/composer_focus_owl_plugin";
 import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_store";
 import { functionRegistry } from "../functions/function_registry";
 import { isDefined } from "../helpers/misc";

@@ -2,7 +2,7 @@ import "./dom_mock"; // for node.js environment
 
 import { createAction, createActions } from "./actions/action";
 import { transformRangeData } from "./collaborative/ot/ot_helpers";
-import { ComposerFocusPlugin } from "./components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "./components/composer/composer_focus_owl_plugin";
 import { ChartJsComponent } from "./components/figures/chart/chartJs/chartjs";
 import { ScorecardChart } from "./components/figures/chart/scorecard/chart_scorecard";
 import { FigureComponent } from "./components/figures/figure/figure";
@@ -164,7 +164,7 @@ import {
 import { migrationStepRegistry } from "./migrations/migration_steps";
 
 import { inverseCommandRegistry } from "./command_registry";
-import { CellComposerPlugin } from "./components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "./components/composer/composer/cell_composer_owl_plugin";
 import { HighlightPlugin } from "./owl_plugins/highlight_plugin";
 import { ViewportsPlugin } from "./owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "./owl_plugins/zoom_plugin";

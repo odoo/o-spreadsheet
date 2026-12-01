@@ -6,6 +6,7 @@ import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { CommandResult } from "../../types/commands";
 import { HeaderDimensions, HeaderIndex, Pixel } from "../../types/misc";
 import { EdgeScrollInfo } from "../../types/rendering";
+import { ComposerFocusPlugin } from "../composer/composer_focus_owl_plugin";
 import { ContextMenuType } from "../grid/grid";
 import { cssPropertiesToCss } from "../helpers/css";
 import { isCtrlKey, isMobileOS } from "../helpers/dom_helpers";
@@ -15,7 +16,6 @@ import { ZoomedMouseEvent } from "../helpers/zoom";
 import { OSComponent } from "../os_component";
 import { types } from "../props_validation";
 import { MergeErrorMessage, TableHeaderMoveErrorMessage } from "../translations_terms";
-import { ComposerFocusPlugin } from "./../composer/composer_focus_store";
 import { UnhideColumnHeaders, UnhideRowHeaders } from "./unhide_headers";
 
 // -----------------------------------------------------------------------------

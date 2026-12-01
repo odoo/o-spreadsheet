@@ -1,6 +1,6 @@
 import { PluginInstance } from "@odoo/owl";
 import { Model } from "../../src";
-import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import { SelectionInputPlugin } from "../../src/components/selection_input/selection_input_plugin";
 import { toZone, zoneToXc } from "../../src/helpers/zones";
 import { HighlightPlugin } from "../../src/owl_plugins/highlight_plugin";

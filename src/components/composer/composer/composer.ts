@@ -31,7 +31,7 @@ import { TextValueProvider } from "../autocomplete_dropdown/autocomplete_dropdow
 import { ContentEditableHelper } from "../content_editable_helper";
 import { FunctionDescriptionProvider } from "../formula_assistant/formula_assistant";
 import { SpeechBubble } from "../speech_bubble/speech_bubble";
-import { AbstractComposerPlugin, ComposerSelection } from "./abstract_composer_store";
+import { AbstractComposerPlugin, ComposerSelection } from "./abstract_composer_owl_plugin";
 
 const functions = functionRegistry.content;
 

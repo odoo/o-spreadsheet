@@ -35,7 +35,7 @@ import { Format } from "../../../types/format";
 import { Locale } from "../../../types/locale";
 import { CellPosition, Direction } from "../../../types/misc";
 import { moveAnchorWithinSelection } from "../../helpers/selection_helpers";
-import { AbstractComposerPlugin, ComposerSelection } from "./abstract_composer_store";
+import { AbstractComposerPlugin, ComposerSelection } from "./abstract_composer_owl_plugin";
 
 const CELL_DELETED_MESSAGE = _t("The cell you are trying to edit has been deleted.");
 

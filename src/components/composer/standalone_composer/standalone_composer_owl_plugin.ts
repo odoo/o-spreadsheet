@@ -6,7 +6,7 @@ import { canonicalizeContent, localizeContent } from "../../../helpers/locale";
 import { setXcToFixedReferenceType } from "../../../helpers/references";
 import { AutoCompleteProviderDefinition } from "../../../registries/auto_completes/auto_complete_registry";
 import { Color, UID, UnboundedZone, Zone } from "../../../types/misc";
-import { AbstractComposerPlugin } from "../composer/abstract_composer_store";
+import { AbstractComposerPlugin } from "../composer/abstract_composer_owl_plugin";
 
 export interface StandaloneComposerArgs {
   onConfirm: (content: string) => void;

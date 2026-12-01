@@ -10,7 +10,7 @@ import { topbarMenuRegistry } from "../../registries/menus/topbar_menu_registry"
 import { topbarComponentRegistry } from "../../registries/topbar_component_registry";
 import { Color, UID } from "../../types/misc";
 import { PropsOf } from "../../types/props_of";
-import { ComposerFocusPlugin } from "../composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../composer/composer_focus_owl_plugin";
 import { TopBarComposer } from "../composer/top_bar_composer/top_bar_composer";
 import { getBoundingRectAsPOJO, keyboardEventToShortcutString } from "../helpers/dom_helpers";
 import { useElementRect } from "../helpers/position_hook";

@@ -2,7 +2,7 @@ import { PluginInstance } from "@odoo/owl";
 import { Model, UID } from "../../src";
 import { AutofillPlugin } from "../../src/components/autofill/autofill_owl_plugin";
 import { TableAutofillPlugin } from "../../src/components/autofill/table_autofill_plugin";
-import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import { DEFAULT_TABLE_CONFIG } from "../../src/helpers/table_presets";
 import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import {

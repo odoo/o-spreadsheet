@@ -1,6 +1,6 @@
 import { PluginInstance } from "@odoo/owl";
 import { DEFAULT_LOCALE, setTranslationMethod } from "../../src";
-import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import { arg } from "../../src/functions/arguments";
 import { functionRegistry } from "../../src/functions/function_registry";
 import type { Model } from "../../src/model";

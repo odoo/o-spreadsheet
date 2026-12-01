@@ -1,6 +1,6 @@
 import { PluginInstance } from "@odoo/owl";
 import { Model } from "../../src";
-import type { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
+import type { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import {
   activateSheet,
   addColumns,

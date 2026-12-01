@@ -3,10 +3,10 @@ import { DESKTOP_TOPBAR_TOOLBAR_HEIGHT } from "../../../constants";
 import { CSSProperties, ComposerFocusType } from "../../../types/misc";
 import { cssPropertiesToCss } from "../../helpers/css";
 import { OSComponent } from "../../os_component";
-import { ComposerSelection } from "../composer/abstract_composer_store";
-import { CellComposerPlugin } from "../composer/cell_composer_store";
+import { ComposerSelection } from "../composer/abstract_composer_owl_plugin";
+import { CellComposerPlugin } from "../composer/cell_composer_owl_plugin";
 import { Composer } from "../composer/composer";
-import { ComposerFocusPlugin, ComposerInterface } from "../composer_focus_store";
+import { ComposerFocusPlugin, ComposerInterface } from "../composer_focus_owl_plugin";
 
 const COMPOSER_MAX_HEIGHT = 300;
 

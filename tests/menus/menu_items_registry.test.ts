@@ -50,8 +50,8 @@ import { Currency, Model } from "../../src";
 
 import { ActionSpec, createAction, createActions } from "../../src/actions/action";
 import { FIRST_TABLE_IN_SELECTION } from "../../src/actions/menu_items_actions";
-import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
-import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
+import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_owl_plugin";
 import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
 import { FONT_SIZES, POSSIBLE_FONTS } from "../../src/constants";
 import { functionRegistry } from "../../src/functions/function_registry";
