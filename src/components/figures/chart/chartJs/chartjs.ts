@@ -26,6 +26,7 @@ import { chartShowValuesPlugin } from "./chartjs_show_values_plugin";
 import { sunburstHoverPlugin } from "./chartjs_sunburst_hover_plugin";
 import { sunburstLabelsPlugin } from "./chartjs_sunburst_labels_plugin";
 import { waterfallLinesPlugin } from "./chartjs_waterfall_plugin";
+import { createZoomAwareChartJsPlatform, rescaleChartJs } from "./chartjs_zoom_aware_platform";
 import { zoomWindowPlugin } from "./zoomable_chart/zoomable_chartjs_plugins";
 
 chartJsExtensionRegistry.add("chartShowValuesPlugin", {
@@ -95,8 +96,6 @@ export class ChartJsComponent extends Component<SpreadsheetChildEnv> {
   protected currentRuntime!: ChartJSRuntime;
   protected animationStore: Store<ChartAnimationStore> | undefined;
 
-  private currentDevicePixelRatio = window.devicePixelRatio;
-
   get chartRuntime(): ChartJSRuntime {
     const runtime = this.env.model.getters.getChartRuntime(this.props.chartId);
     if (!("chartJsConfig" in runtime)) {
@@ -130,11 +129,13 @@ export class ChartJsComponent extends Component<SpreadsheetChildEnv> {
           this.updateChartJs(deepCopy(runtime));
         }
         this.currentRuntime = runtime;
-      } else if (this.currentDevicePixelRatio !== window.devicePixelRatio) {
-        this.currentDevicePixelRatio = window.devicePixelRatio;
-        this.updateChartJs(deepCopy(this.currentRuntime));
       }
+      this.rescaleCharts();
     });
+  }
+
+  protected rescaleCharts() {
+    rescaleChartJs(this.chart);
   }
 
   protected unmount() {
@@ -162,8 +163,19 @@ export class ChartJsComponent extends Component<SpreadsheetChildEnv> {
     if (!canvas) {
       return;
     }
-    const ctx = canvas.getContext("2d")!;
-    this.chart = new globalThis.Chart(ctx, chartData);
+    this.chart = this.createChartJsInstance(canvas, chartData);
+  }
+
+  protected createChartJsInstance(canvas: HTMLCanvasElement, config: ChartConfiguration<any>) {
+    return new globalThis.Chart!(canvas.getContext("2d")!, {
+      ...config,
+      platform: createZoomAwareChartJsPlatform(() => this.zoom),
+    });
+  }
+
+  // The full screen figure is displayed outside of the zoomed grid
+  private get zoom(): number {
+    return this.props.isFullScreen ? 1 : this.env.model.getters.getViewportZoomLevel();
   }
 
   protected updateChartJs(chartRuntime: ChartJSRuntime) {

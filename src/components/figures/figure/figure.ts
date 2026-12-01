@@ -8,7 +8,6 @@ import { Rect } from "../../../types/rendering";
 import { SpreadsheetChildEnv } from "../../../types/spreadsheet_env";
 import { cssPropertiesToCss } from "../../helpers/css";
 import { keyboardEventToShortcutString } from "../../helpers/dom_helpers";
-import { withZoom } from "../../helpers/zoom";
 import { MenuPopover, MenuState } from "../../menu_popover/menu_popover";
 import { types } from "../../props_validation";
 
@@ -287,10 +286,9 @@ export class FigureComponent extends Component<SpreadsheetChildEnv> {
     if (this.env.model.getters.isDashboard()) {
       return;
     }
-    const zoomedMouseEvent = withZoom(this.env, ev);
     this.openContextMenu({
-      x: zoomedMouseEvent.clientX,
-      y: zoomedMouseEvent.clientY,
+      x: ev.clientX,
+      y: ev.clientY,
       width: 0,
       height: 0,
     });
