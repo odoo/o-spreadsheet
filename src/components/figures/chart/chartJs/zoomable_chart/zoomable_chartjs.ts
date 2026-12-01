@@ -12,6 +12,7 @@ import { ChartJSRuntime } from "../../../../../types";
 import { cssPropertiesToCss } from "../../../../helpers/css";
 import { withZoom } from "../../../../helpers/zoom";
 import { ChartJsComponent } from "../chartjs";
+import { rescaleChartJs } from "../chartjs_zoom_aware_platform";
 import { Boundaries, ZoomableChartStore } from "./zoomable_chart_store";
 
 export class ZoomableChartJsComponent extends ChartJsComponent {
@@ -32,6 +33,11 @@ export class ZoomableChartJsComponent extends ChartJsComponent {
   setup() {
     this.store = useStore(ZoomableChartStore);
     super.setup();
+  }
+
+  protected rescaleCharts() {
+    super.rescaleCharts();
+    rescaleChartJs(this.masterChart);
   }
 
   protected unmount() {
@@ -155,11 +161,9 @@ export class ZoomableChartJsComponent extends ChartJsComponent {
     }
 
     this.masterChart?.destroy();
-    const masterChartCtx = (this.masterChartCanvas?.el as HTMLCanvasElement).getContext("2d")!;
-
     this.setMasterChartCursor(chartRuntime);
-    this.masterChart = new globalThis.Chart(
-      masterChartCtx,
+    this.masterChart = this.createChartJsInstance(
+      this.masterChartCanvas?.el as HTMLCanvasElement,
       this.getMasterChartConfiguration(chartRuntime["masterChartConfig"] as ChartConfiguration<any>)
     );
     this.resetAxesLimits();
@@ -196,8 +200,10 @@ export class ZoomableChartJsComponent extends ChartJsComponent {
         chartRuntime["masterChartConfig"] as ChartConfiguration<any>
       );
       if (!this.masterChart) {
-        const masterChartCtx = (this.masterChartCanvas!.el as HTMLCanvasElement).getContext("2d")!;
-        this.masterChart = new globalThis.Chart(masterChartCtx, masterChartConfig);
+        this.masterChart = this.createChartJsInstance(
+          this.masterChartCanvas!.el as HTMLCanvasElement,
+          masterChartConfig
+        );
       } else {
         this.masterChart.data = masterChartConfig.data;
         this.masterChart.config.options = masterChartConfig.options;
