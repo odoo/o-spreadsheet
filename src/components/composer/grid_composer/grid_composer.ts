@@ -1,7 +1,8 @@
-import { onWillUpdateProps, usePlugin, useProps } from "@odoo/owl";
+import { onWillUpdateProps, useProps } from "@odoo/owl";
 import { SELECTION_BORDER_COLOR } from "../../../constants";
 import { toXC } from "../../../helpers/coordinates";
 import { deepEquals, isFormula } from "../../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { getFullReference } from "../../../helpers/references";
 import { fontSizeInPixels } from "../../../helpers/text_helper";
 import { positionToZone } from "../../../helpers/zones";
@@ -46,7 +47,7 @@ export class GridComposer extends OSComponent {
 
   private composerStore!: Store<CellComposerStore>;
   composerFocusStore!: Store<ComposerFocusStore>;
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   private composerInterface!: ComposerInterface;
 

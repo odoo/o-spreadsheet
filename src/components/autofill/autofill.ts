@@ -1,5 +1,6 @@
-import { proxy, usePlugin, useProps, xml } from "@odoo/owl";
+import { proxy, useProps, xml } from "@odoo/owl";
 import { clip } from "../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { Component } from "../../owl3_compatibility_layer";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { HeaderIndex } from "../../types/misc";
@@ -31,8 +32,8 @@ export class Autofill extends OSComponent {
   });
 
   dragNDropGrid = useDragAndDropBeyondTheViewport(this.spEnv);
-  private zoomPlugin = usePlugin(ZoomPlugin);
-  private autofillPlugin = usePlugin(AutofillPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
+  private autofillPlugin = usePluginButTheCorrectVersion(AutofillPlugin);
 
   get handlerStyle() {
     const { x, y } = this.state.handler ? this.state.position : this.props.position;

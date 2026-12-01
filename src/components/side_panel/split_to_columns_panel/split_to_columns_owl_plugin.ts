@@ -1,7 +1,8 @@
-import { computed, signal, usePlugin } from "@odoo/owl";
+import { computed, signal } from "@odoo/owl";
 import { NEWLINE } from "../../../constants";
 import { canonicalizeNumberContent } from "../../../helpers/locale";
 import { range } from "../../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { NotificationPlugin } from "../../../owl_plugins/notification_owl_plugin";
 import { OwlPluginWithModel } from "../../../owl_plugins/owl_plugin_with_model";
 import { _t } from "../../../translation";
@@ -12,7 +13,7 @@ import { CellPosition, Zone } from "../../../types/misc";
 export type SplitToColumnsSeparatorValue = "auto" | "custom" | " " | "," | ";" | typeof NEWLINE;
 
 export class SplitToColumnsPlugin extends OwlPluginWithModel {
-  notificationPlugin = usePlugin(NotificationPlugin);
+  notificationPlugin = usePluginButTheCorrectVersion(NotificationPlugin);
 
   separatorValue = signal<SplitToColumnsSeparatorValue>("auto");
   customSeparator = signal("");

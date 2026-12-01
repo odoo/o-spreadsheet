@@ -5,10 +5,10 @@ import {
   signal,
   untrack,
   useEffect,
-  usePlugin,
   useProps,
 } from "@odoo/owl";
 import { sumArray } from "../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { CellHoverOverlayPlugin } from "../../owl_plugins/cell_hover_overlay_owl_plugin";
 import {
   DelayedHoveredCellPlugin,
@@ -70,7 +70,7 @@ export class StandaloneViewport extends OSComponent {
   onMouseWheel!: (ev: WheelEvent) => void;
 
   viewPlugin!: ViewportsPluginInstance;
-  zoomPlugin = usePlugin(ZoomPlugin);
+  zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
   cellPopovers!: PluginInstance<typeof CellPopoverPlugin>;
 
   setup() {
@@ -83,11 +83,11 @@ export class StandaloneViewport extends OSComponent {
       HoveredIconPlugin,
       CellPopoverPlugin,
     ]);
-    this.viewPlugin = usePlugin(ViewportsPlugin);
+    this.viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
     this.store = useLocalStore(StandaloneViewportStore, this.props.range, this.props.columnWeights);
-    this.cellPopovers = usePlugin(CellPopoverPlugin);
+    this.cellPopovers = usePluginButTheCorrectVersion(CellPopoverPlugin);
     providePlugins([RendererPlugin], { layers: ["Background", "Chart"] });
-    const rendererPlugin = usePlugin(RendererPlugin);
+    const rendererPlugin = usePluginButTheCorrectVersion(RendererPlugin);
     useEffect(() => {
       this.store.setRange(this.props.range);
       if (this.dndState.col === undefined) {

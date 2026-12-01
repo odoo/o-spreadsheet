@@ -1,10 +1,11 @@
-import { signal, useEffect, useListener, usePlugin, useProps } from "@odoo/owl";
+import { signal, useEffect, useListener, useProps } from "@odoo/owl";
 import {
   DEFAULT_CELL_WIDTH,
   MAX_HEADER_SIZE,
   MIN_COL_WIDTH,
   MIN_ROW_HEIGHT,
 } from "../../constants";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
@@ -36,9 +37,9 @@ export class HeaderResizeEditor extends OSComponent {
   isInputEmpty = signal(false);
   private inputRef = signal.ref(HTMLInputElement);
   private editorRef = signal.ref();
-  private viewPlugin = usePlugin(ViewportsPlugin);
-  private zoomPlugin = usePlugin(ZoomPlugin);
-  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
+  private domFocusableElementPlugin = usePluginButTheCorrectVersion(DOMFocusableElementPlugin);
 
   setup() {
     useListener(window, "click", this.onExternalClick.bind(this), { capture: true });

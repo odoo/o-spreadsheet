@@ -1,5 +1,6 @@
-import { onMounted, usePlugin, useProps } from "@odoo/owl";
+import { onMounted, useProps } from "@odoo/owl";
 import { Token } from "../../../formulas/tokenizer";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { SpreadsheetRectPlugin } from "../../../owl_plugins/spreadsheet_rect_plugin";
 import { useLocalStore, useStore } from "../../../store_engine/store_hooks";
 import { Color, ComposerFocusType } from "../../../types/misc";
@@ -33,7 +34,7 @@ export class StandaloneComposer extends OSComponent {
   private composerFocusStore!: Store<ComposerFocusStore>;
   private standaloneComposerStore!: Store<StandaloneComposerStore>;
   private composerInterface!: ComposerInterface;
-  spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
+  spreadsheetRectPlugin = usePluginButTheCorrectVersion(SpreadsheetRectPlugin);
 
   setup() {
     this.composerFocusStore = useStore(ComposerFocusStore);

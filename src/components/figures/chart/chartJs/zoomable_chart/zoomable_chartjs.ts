@@ -1,4 +1,4 @@
-import { signal, usePlugin } from "@odoo/owl";
+import { signal } from "@odoo/owl";
 import { Chart, ChartConfiguration } from "chart.js/auto";
 import { MASTER_CHART_HEIGHT } from "../../../../../constants";
 import {
@@ -6,6 +6,7 @@ import {
   TREND_LINE_XAXIS_ID,
 } from "../../../../../helpers/figures/charts/chart_common";
 import { clip, largeMax, largeMin } from "../../../../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../../../../helpers/owl3_helpers";
 import { ZoomPlugin } from "../../../../../owl_plugins/zoom_plugin";
 import { ChartJSRuntime } from "../../../../../types/chart/chart";
 import { cssPropertiesToCss } from "../../../../helpers/css";
@@ -15,8 +16,8 @@ import { Boundaries, ZoomableChartPlugin } from "./zoomable_chart_owl_plugin";
 export class ZoomableChartJsComponent extends ChartJsComponent {
   static template = "o-spreadsheet-ZoomableChartJsComponent";
 
-  private zoomableChartPlugin = usePlugin(ZoomableChartPlugin);
-  private zoomPlugin = usePlugin(ZoomPlugin);
+  private zoomableChartPlugin = usePluginButTheCorrectVersion(ZoomableChartPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
 
   private masterChartCanvas = signal.ref(HTMLCanvasElement);
   private masterChart?: Chart;

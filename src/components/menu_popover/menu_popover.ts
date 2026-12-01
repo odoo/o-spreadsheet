@@ -5,11 +5,11 @@ import {
   signal,
   useEffect,
   useListener,
-  usePlugin,
   useProps,
 } from "@odoo/owl";
 import { Action, getMenuItemsAndSeparators, isMenuItemEnabled } from "../../actions/action";
 import { DESKTOP_MENU_ITEM_HEIGHT, MENU_VERTICAL_PADDING, MENU_WIDTH } from "../../constants";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
 import { MenuMouseEvent, Pixel, UID } from "../../types/misc";
 import { PropsOf } from "../../types/props_of";
@@ -84,7 +84,7 @@ export class MenuPopover extends OSComponent {
   private openingTimeOut = useTimeOut();
 
   setup() {
-    const domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+    const domFocusableElementPlugin = usePluginButTheCorrectVersion(DOMFocusableElementPlugin);
     useEffect(() => {
       if (
         !this.props.disableKeyboardNavigation &&

@@ -1,5 +1,6 @@
-import { proxy, usePlugin, useProps } from "@odoo/owl";
+import { proxy, useProps } from "@odoo/owl";
 import { clip } from "../../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { isEqual } from "../../../helpers/zones";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../../owl_plugins/zoom_plugin";
@@ -34,8 +35,8 @@ export class Highlight extends OSComponent {
     shiftingMode: "none",
   });
   dragNDropGrid = useDragAndDropBeyondTheViewport(this.spEnv);
-  private viewPlugin = usePlugin(ViewportsPlugin);
-  private zoomPlugin = usePlugin(ZoomPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
 
   get cornerOrientations(): Array<"nw" | "ne" | "sw" | "se" | "n" | "s" | "e" | "w"> {
     if (!this.isMobile) {

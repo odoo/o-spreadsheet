@@ -1,5 +1,6 @@
-import { usePlugin, useProps } from "@odoo/owl";
+import { useProps } from "@odoo/owl";
 import { HEADER_HEIGHT, HEADER_WIDTH } from "../../constants";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { positionToZone } from "../../helpers/zones";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { HeaderIndex } from "../../types/misc";
@@ -19,7 +20,7 @@ export class UnhideRowHeaders extends OSComponent {
     offset: types.number().optional(0),
   });
 
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   get sheetId() {
     return this.model().getters.getActiveSheetId();
@@ -66,7 +67,7 @@ export class UnhideColumnHeaders extends OSComponent {
     offset: types.number().optional(0),
   });
 
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   get sheetId() {
     return this.model().getters.getActiveSheetId();

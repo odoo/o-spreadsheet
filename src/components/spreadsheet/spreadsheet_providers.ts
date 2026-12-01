@@ -1,5 +1,9 @@
-import { PluginConstructor, providePlugins, Signal, usePlugin } from "@odoo/owl";
-import { providePluginsIfNotPresent, useMaybePlugin } from "../../helpers/owl3_helpers";
+import { PluginConstructor, providePlugins, Signal } from "@odoo/owl";
+import {
+  providePluginsIfNotPresent,
+  useMaybePlugin,
+  usePluginButTheCorrectVersion,
+} from "../../helpers/owl3_helpers";
 import { Model } from "../../model";
 import { CellHoverOverlayPlugin } from "../../owl_plugins/cell_hover_overlay_owl_plugin";
 import { ClientFocusPlugin } from "../../owl_plugins/client_focus_plugin";
@@ -60,7 +64,7 @@ export const additionalSpreadsheetProviders = new Registry<PluginConstructor>();
 export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
   const { model, spreadsheetRef } = config;
   provideSpreadsheetRect(spreadsheetRef);
-  const spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
+  const spreadsheetRectPlugin = usePluginButTheCorrectVersion(SpreadsheetRectPlugin);
   providePlugins(
     [
       ZoomPlugin,
@@ -116,7 +120,7 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
 
   const exposeViewportsPlugin = useMaybePlugin(ExposeViewportsPlugin);
   if (exposeViewportsPlugin) {
-    exposeViewportsPlugin.exposeViewports(usePlugin(ViewportsPlugin));
+    exposeViewportsPlugin.exposeViewports(usePluginButTheCorrectVersion(ViewportsPlugin));
   }
 
   return { stores };

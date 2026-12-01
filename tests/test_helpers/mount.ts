@@ -1,12 +1,4 @@
-import {
-  PluginConstructor,
-  providePlugins,
-  signal,
-  usePlugin,
-  useProps,
-  useScope,
-  xml,
-} from "@odoo/owl";
+import { PluginConstructor, providePlugins, signal, useProps, useScope, xml } from "@odoo/owl";
 import { EditionMode, StoreConstructor } from "../../src";
 import { ComposerFocusStore } from "../../src/components/composer/composer_focus_store";
 import {
@@ -18,7 +10,7 @@ import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_
 import { Spreadsheet } from "../../src/components/spreadsheet/spreadsheet";
 import { useSpreadsheetProviders } from "../../src/components/spreadsheet/spreadsheet_providers";
 import { batched } from "../../src/helpers/misc";
-import { render } from "../../src/helpers/owl3_helpers";
+import { render, usePluginButTheCorrectVersion } from "../../src/helpers/owl3_helpers";
 import { Model } from "../../src/model";
 import { App, Component, ComponentConstructor } from "../../src/owl3_compatibility_layer";
 import { ModelPlugin } from "../../src/owl_plugins/model_owl_plugin";
@@ -115,7 +107,7 @@ export function makeSpreadsheetActionTestEnv(
 type ComponentProps = { [key: string]: any };
 
 function mockNotificationCallbacks() {
-  usePlugin(NotificationPlugin).updateNotificationCallbacks({
+  usePluginButTheCorrectVersion(NotificationPlugin).updateNotificationCallbacks({
     notifyUser: jest.fn(),
     raiseError: jest.fn(),
     askConfirmation: jest.fn(),

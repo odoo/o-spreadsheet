@@ -1,5 +1,6 @@
-import { onMounted, usePlugin, useProps } from "@odoo/owl";
+import { onMounted, useProps } from "@odoo/owl";
 import { NEWLINE } from "../../../constants";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { useLayoutEffect } from "../../../owl3_compatibility_layer";
 import { useStore } from "../../../store_engine/store_hooks";
 import { _t } from "../../../translation";
@@ -32,7 +33,7 @@ export class SplitIntoColumnsPanel extends OSComponent {
     onCloseSidePanel: types.function(),
   });
 
-  splitToColumnPlugin = usePlugin(SplitToColumnsPlugin);
+  splitToColumnPlugin = usePluginButTheCorrectVersion(SplitToColumnsPlugin);
 
   setup() {
     const composerFocusStore = useStore(ComposerFocusStore);

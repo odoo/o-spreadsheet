@@ -19,7 +19,7 @@ import {
 } from "../../../../types/pivot";
 import { Get } from "../../../../types/store_engine";
 
-import { usePlugin } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../../../helpers/owl3_helpers";
 import { getFirstPivotFunction } from "../../../../helpers/pivot/pivot_composer_helpers";
 import { NotificationPlugin } from "../../../../owl_plugins/notification_owl_plugin";
 import { getPivotTooBigErrorMessage } from "../../../translations_terms";
@@ -29,8 +29,8 @@ export class PivotSidePanelStore extends SpreadsheetStore {
 
   private _updatesAreDeferred: boolean;
   private draft: PivotCoreDefinition | null = null;
-  private notification = usePlugin(NotificationPlugin);
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private notification = usePluginButTheCorrectVersion(NotificationPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
   private alreadyNotified = false;
   private alreadyNotifiedForPivotSize = false;
 

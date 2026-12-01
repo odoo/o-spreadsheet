@@ -1,4 +1,4 @@
-import { computed, onWillDestroy, signal, usePlugin } from "@odoo/owl";
+import { computed, onWillDestroy, signal } from "@odoo/owl";
 import { ClipboardHandler } from "../../clipboard_handlers/abstract_clipboard_handler";
 import { SELECTION_BORDER_COLOR } from "../../constants";
 import {
@@ -8,6 +8,7 @@ import {
   getPasteTargetFromHandlers,
   selectPastedZone,
 } from "../../helpers/clipboard/clipboard_helpers";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { HighlightPlugin } from "../../owl_plugins/highlight_plugin";
 import { OwlPluginWithModel } from "../../owl_plugins/owl_plugin_with_model";
 import { clipboardHandlersRegistries } from "../../registries/clipboard_handlers_registries";
@@ -31,7 +32,7 @@ const PAINT_FORMAT_HANDLER_KEYS = [
 ] as const;
 
 export class PaintFormatPlugin extends OwlPluginWithModel {
-  protected highlightPlugin = usePlugin(HighlightPlugin);
+  protected highlightPlugin = usePluginButTheCorrectVersion(HighlightPlugin);
 
   private status = signal<"inactive" | "oneOff" | "persistent">("inactive");
   private copiedData = signal<ClipboardContent | undefined>(undefined);

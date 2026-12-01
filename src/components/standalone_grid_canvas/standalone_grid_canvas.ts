@@ -3,11 +3,11 @@ import {
   onWillUpdateProps,
   PluginInstance,
   providePlugins,
-  usePlugin,
   useProps,
 } from "@odoo/owl";
 import { getCarouselLayout } from "../../helpers/carousel_helpers";
 import { isDefined } from "../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
 import { PropsOf } from "../../types/props_of";
 import { GridRenderingContext } from "../../types/rendering";
@@ -34,8 +34,8 @@ export class StandaloneGridCanvas extends OSComponent {
     providePlugins([RendererPlugin, FigureRendererPlugin], {
       layers: ["Background", "Chart"],
     });
-    this.rendererPlugin = usePlugin(RendererPlugin);
-    this.figureRendererPlugin = usePlugin(FigureRendererPlugin);
+    this.rendererPlugin = usePluginButTheCorrectVersion(RendererPlugin);
+    this.figureRendererPlugin = usePluginButTheCorrectVersion(FigureRendererPlugin);
     useGridDrawing({
       canvasRef: () => this.props.canvas,
       renderingCtx: () => this.props.renderingCtx,

@@ -1,5 +1,6 @@
-import { PluginInstance, providePlugins, usePlugin, useProps } from "@odoo/owl";
+import { PluginInstance, providePlugins, useProps } from "@odoo/owl";
 import { numberToLetters } from "../../../helpers/coordinates";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { zoneToDimension } from "../../../helpers/zones";
 import { DataCleanupPlugin } from "../../../owl_plugins/data_cleanup_plugin";
 import { _t } from "../../../translation";
@@ -22,7 +23,7 @@ export class RemoveDuplicatesPanel extends OSComponent {
 
   setup() {
     providePlugins([DataCleanupPlugin]);
-    this.dataCleanupPlugin = usePlugin(DataCleanupPlugin);
+    this.dataCleanupPlugin = usePluginButTheCorrectVersion(DataCleanupPlugin);
   }
 
   toggleHasHeader() {

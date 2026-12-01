@@ -1,4 +1,5 @@
-import { usePlugin, useProps } from "@odoo/owl";
+import { useProps } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
 import { cssPropertiesToCss } from "../../helpers/css";
 import { OSComponent } from "../../os_component";
@@ -18,7 +19,7 @@ export class Border extends OSComponent {
     isMoving: types.boolean(),
     onMoveHighlight: types.function<(ev: PointerEvent) => void>(),
   });
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   get style() {
     const isTop = ["n", "w", "e"].includes(this.props.orientation);

@@ -1,8 +1,9 @@
-import { onPatched, proxy, signal, usePlugin, useProps } from "@odoo/owl";
+import { onPatched, proxy, signal, useProps } from "@odoo/owl";
 import { ActionSpec, createActions } from "../../../actions/action";
 import { DEFAULT_CAROUSEL_TITLE_STYLE } from "../../../constants";
 import { getCarouselItemTitle, getCarouselLayout } from "../../../helpers/carousel_helpers";
 import { chartStyleToCellStyle } from "../../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { cellPositions } from "../../../helpers/zones";
 import { Component } from "../../../owl3_compatibility_layer";
 import { chartComponentRegistry } from "../../../registries/chart_component_registry";
@@ -42,8 +43,8 @@ export class CarouselFigure extends OSComponent {
   private menuState = proxy<MenuState>({ isOpen: false, anchorRect: null, menuItems: [] });
   private hiddenItems: CarouselItem[] = [];
 
-  protected chartAnimationPlugin = usePlugin(ChartAnimationPlugin);
-  private fullScreenFigurePlugin = usePlugin(FullScreenFigurePlugin);
+  protected chartAnimationPlugin = usePluginButTheCorrectVersion(ChartAnimationPlugin);
+  private fullScreenFigurePlugin = usePluginButTheCorrectVersion(FullScreenFigurePlugin);
   private sidePanelStore!: Store<SidePanelStore>;
 
   setup(): void {

@@ -1,7 +1,8 @@
-import { signal, usePlugin } from "@odoo/owl";
+import { signal } from "@odoo/owl";
 import { AUTOFILL_EDGE_LENGTH, CANVAS_SHIFT, SELECTION_BORDER_COLOR } from "../../constants";
 import { toCartesian, toXC } from "../../helpers/coordinates";
 import { clip, toReplacingBorder } from "../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { recomputeZones } from "../../helpers/recompute_zones";
 import { isInside, positionToZone, toZone } from "../../helpers/zones";
 import { OwlPluginWithModel } from "../../owl_plugins/owl_plugin_with_model";
@@ -88,8 +89,8 @@ export class AutofillPlugin extends OwlPluginWithModel {
   private direction: DIRECTION | undefined;
   tooltip = signal<Tooltip | undefined>(undefined);
 
-  private viewPlugin = usePlugin(ViewportsPlugin);
-  private selectionRendererPlugin = usePlugin(SelectionRendererPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
+  private selectionRendererPlugin = usePluginButTheCorrectVersion(SelectionRendererPlugin);
 
   // ---------------------------------------------------------------------------
   // Command Handling

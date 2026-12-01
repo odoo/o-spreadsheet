@@ -1,6 +1,6 @@
-import { usePlugin } from "@odoo/owl";
 import { invalidateEvaluationCommands } from "../../command_registry";
 import { toXC } from "../../helpers/coordinates";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { positionToZone } from "../../helpers/zones";
 import { ComponentConstructor } from "../../owl3_compatibility_layer";
 import { OwlPluginWithModel } from "../../owl_plugins/owl_plugin_with_model";
@@ -21,7 +21,7 @@ export interface ClickableCell {
 }
 
 export class ClickableCellsPlugin extends OwlPluginWithModel {
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
   private _clickableCells: Record<UID, Record<string, CellClickableItem | undefined>> = {};
   private _registryItems: CellClickableItem[] = clickableCellRegistry
     .getAll()

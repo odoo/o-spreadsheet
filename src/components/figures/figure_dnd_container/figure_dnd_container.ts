@@ -1,4 +1,4 @@
-import { usePlugin } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { ZoomPlugin } from "../../../owl_plugins/zoom_plugin";
 import { FigureUI } from "../../../types/figure";
 import { cssPropertiesToCss, rectToCss } from "../../helpers/css";
@@ -10,8 +10,8 @@ export class FiguresDragAndDropContainer extends OSComponent {
   static template = "o-spreadsheet-FiguresDragAndDropContainer";
   static components = { FigureComponent };
 
-  figureDndPlugin = usePlugin(DraggedFigurePlugin);
-  private zoomPlugin = usePlugin(ZoomPlugin);
+  figureDndPlugin = usePluginButTheCorrectVersion(DraggedFigurePlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
 
   get draggedFigures(): FigureUI[] {
     return this.figureDndPlugin.dnd.selectedFigures || [];

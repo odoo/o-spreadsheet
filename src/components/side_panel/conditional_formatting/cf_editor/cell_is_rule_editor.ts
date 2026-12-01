@@ -1,4 +1,4 @@
-import { usePlugin } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../../../helpers/owl3_helpers";
 import { ColorPickerWidget } from "../../../color_picker/color_picker_widget";
 import { getTextDecoration } from "../../../helpers/css";
 import { OSComponent } from "../../../os_component";
@@ -11,7 +11,7 @@ export class CellIsRuleEditor extends OSComponent {
     ColorPickerWidget,
     Select,
   };
-  cfEditorPlugin = usePlugin(ConditionalFormattingEditorPlugin);
+  cfEditorPlugin = usePluginButTheCorrectVersion(ConditionalFormattingEditorPlugin);
 
   getTextDecoration = getTextDecoration;
 

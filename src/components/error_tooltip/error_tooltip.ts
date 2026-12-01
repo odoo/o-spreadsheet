@@ -6,7 +6,8 @@ import { CellValueType } from "../../types/cells";
 import { CellErrorType } from "../../types/errors";
 import { OSComponent } from "../os_component";
 
-import { usePlugin, useProps } from "@odoo/owl";
+import { useProps } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { types } from "../props_validation";
 const ERROR_TOOLTIP_MAX_HEIGHT = 80;
@@ -20,7 +21,7 @@ export class ErrorToolTip extends OSComponent {
     onClosed: types.function().optional(),
   });
 
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   get dataValidationErrorMessage() {
     return this.model().getters.getInvalidDataValidationMessage(this.props.cellPosition);

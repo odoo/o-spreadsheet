@@ -1,4 +1,4 @@
-import { onMounted, onWillUnmount, signal, useEffect, usePlugin, useProps } from "@odoo/owl";
+import { onMounted, onWillUnmount, signal, useEffect, useProps } from "@odoo/owl";
 import { Chart, ChartConfiguration } from "chart.js/auto";
 import { SpreadsheetChart } from "../../../../helpers/figures/chart";
 import { registerChartJSExtensions } from "../../../../helpers/figures/charts/chart_js_extension";
@@ -6,6 +6,7 @@ import { limitChartConfigDataPoints } from "../../../../helpers/figures/charts/c
 import { drawGaugeChart } from "../../../../helpers/figures/charts/gauge_chart_rendering";
 import { drawScoreChart } from "../../../../helpers/figures/charts/scorecard_chart";
 import { getScorecardConfiguration } from "../../../../helpers/figures/charts/scorecard_chart_config_builder";
+import { usePluginButTheCorrectVersion } from "../../../../helpers/owl3_helpers";
 import { DevicePixelRatioPlugin } from "../../../../owl_plugins/device_pixel_ratio_owl_plugin";
 import { GaugeChartRuntime } from "../../../../types/chart/gauge_chart";
 import { ScorecardChartRuntime } from "../../../../types/chart/scorecard_chart";
@@ -25,7 +26,7 @@ export class ChartSuggestionPreview extends OSComponent {
 
   private chartCanvasRef = signal.ref(HTMLCanvasElement);
   private chart?: Chart;
-  private devicePixelRatioPlugin = usePlugin(DevicePixelRatioPlugin);
+  private devicePixelRatioPlugin = usePluginButTheCorrectVersion(DevicePixelRatioPlugin);
 
   setup() {
     onMounted(() => registerChartJSExtensions());

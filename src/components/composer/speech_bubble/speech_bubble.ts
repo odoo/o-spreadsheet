@@ -1,4 +1,5 @@
-import { signal, useEffect, usePlugin, useProps } from "@odoo/owl";
+import { signal, useEffect, useProps } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { SpreadsheetRectPlugin } from "../../../owl_plugins/spreadsheet_rect_plugin";
 import { useElementRect } from "../../helpers/position_hook";
 import { OSComponent } from "../../os_component";
@@ -15,7 +16,7 @@ export class SpeechBubble extends OSComponent {
     anchorRect: types.Rect(),
   });
 
-  private spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
+  private spreadsheetRectPlugin = usePluginButTheCorrectVersion(SpreadsheetRectPlugin);
   private bubbleRef = signal.ref();
   private bubbleDimensions = useElementRect(this.bubbleRef);
 

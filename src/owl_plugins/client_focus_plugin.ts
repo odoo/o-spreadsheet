@@ -1,4 +1,5 @@
-import { computed, onWillDestroy, signal, usePlugin } from "@odoo/owl";
+import { computed, onWillDestroy, signal } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { ClientId } from "../types/collaborative/session";
 import { OwlPluginWithModel } from "./owl_plugin_with_model";
 import { ViewportsPlugin } from "./viewports_owl_plugin";
@@ -15,7 +16,7 @@ export class ClientFocusPlugin extends OwlPluginWithModel {
   private _showClientTag = signal(false);
   private focusedIds = signal<ReadonlySet<ClientId>>(new Set());
   private clientFocusTimeout: Record<ClientId, ReturnType<typeof setTimeout>> = {};
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   setup() {
     super.setup();

@@ -1,5 +1,6 @@
-import { usePlugin, useProps } from "@odoo/owl";
+import { useProps } from "@odoo/owl";
 import { MAX_ZOOM, MIN_ZOOM, ZOOM_VALUES } from "../../../constants";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { ZoomPlugin } from "../../../owl_plugins/zoom_plugin";
 import { ToolBarDropdownPlugin, useToolBarDropdownPlugin } from "../../helpers/top_bar_tool_hook";
 import { NumberEditor } from "../../number_editor/number_editor";
@@ -12,7 +13,7 @@ export class ToolBarZoom extends OSComponent {
 
   protected props = useProps({ class: types.string() });
   topBarToolPlugin!: ToolBarDropdownPlugin;
-  private zoomPlugin = usePlugin(ZoomPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
 
   valueList = ZOOM_VALUES;
   minZoom = MIN_ZOOM * 100;

@@ -1,7 +1,8 @@
-import { proxy, signal, useEffect, useListener, usePlugin, useProps } from "@odoo/owl";
+import { proxy, signal, useEffect, useListener, useProps } from "@odoo/owl";
 import { Action } from "../../actions/action";
 import { setStyle } from "../../actions/menu_items_actions";
 import { DEFAULT_FONT_SIZE } from "../../constants";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { FormulaFingerprintPlugin } from "../../owl_plugins/formula_fingerprints_store";
 import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
 import { SpreadsheetRectPlugin } from "../../owl_plugins/spreadsheet_rect_plugin";
@@ -63,8 +64,8 @@ export class TopBar extends OSComponent {
   formatNumberMenuItemSpec = formatNumberMenuItemSpec;
   isntToolbarMenu = false;
   composerFocusStore!: Store<ComposerFocusStore>;
-  fingerprints = usePlugin(FormulaFingerprintPlugin);
-  topBarToolPlugin = usePlugin(TopBarToolPlugin);
+  fingerprints = usePluginButTheCorrectVersion(FormulaFingerprintPlugin);
+  topBarToolPlugin = usePluginButTheCorrectVersion(TopBarToolPlugin);
 
   toolBarContainerRef = signal.ref();
   toolBarContainerDimensions = useElementRect(this.toolBarContainerRef);
@@ -82,8 +83,8 @@ export class TopBar extends OSComponent {
   moreToolsButtonRef = signal.ref();
   moreToolsButtonDimensions = useElementRect(this.moreToolsButtonRef);
 
-  spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
-  isSmallPlugin = usePlugin(IsSmallPlugin);
+  spreadsheetRectPlugin = usePluginButTheCorrectVersion(SpreadsheetRectPlugin);
+  isSmallPlugin = usePluginButTheCorrectVersion(IsSmallPlugin);
 
   setup() {
     this.composerFocusStore = useStore(ComposerFocusStore);

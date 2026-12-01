@@ -1,5 +1,6 @@
-import { usePlugin, useProps } from "@odoo/owl";
+import { useProps } from "@odoo/owl";
 import { AUTOFILL_EDGE_LENGTH } from "../../../constants";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
 import { ResizeDirection } from "../../../types/figure";
 import { cssPropertiesToCss } from "../../helpers/css";
@@ -33,7 +34,7 @@ export class Corner extends OSComponent {
   });
   private dirX!: ResizeDirection;
   private dirY!: ResizeDirection;
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   setup(): void {
     const { dirX, dirY } = orientationToDir(this.props.orientation);

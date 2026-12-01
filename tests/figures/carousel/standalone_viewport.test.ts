@@ -1,9 +1,10 @@
-import { PluginInstance, usePlugin } from "@odoo/owl";
+import { PluginInstance } from "@odoo/owl";
 import { Model, UID } from "../../../src";
 import { useSpreadsheetEnv } from "../../../src/components/os_component";
 import { StandaloneViewport } from "../../../src/components/standalone_viewport/standalone_viewport";
 import { DEFAULT_CELL_HEIGHT, TABLE_HOVER_BACKGROUND_COLOR } from "../../../src/constants";
 import { buildSheetLink, range } from "../../../src/helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../../src/helpers/owl3_helpers";
 import { zoneToXc } from "../../../src/helpers/zones";
 import { CellHoverOverlayPlugin } from "../../../src/owl_plugins/cell_hover_overlay_owl_plugin";
 import { DevicePixelRatioPlugin } from "../../../src/owl_plugins/device_pixel_ratio_owl_plugin";
@@ -332,7 +333,7 @@ describe("Standalone viewport", () => {
         originalSetup.call(this);
         subActionEnv = this.spEnv;
         this.spEnv = useSpreadsheetEnv();
-        subZoomPlugin = usePlugin(ZoomPlugin);
+        subZoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
       });
     const { env } = await mountSpreadsheet({ model });
 

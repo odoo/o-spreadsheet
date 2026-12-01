@@ -1,6 +1,7 @@
-import { proxy, usePlugin, useProps } from "@odoo/owl";
+import { proxy, useProps } from "@odoo/owl";
 import { Action } from "../../actions/action";
 import { GROUP_LAYER_WIDTH, HEADER_HEIGHT, HEADER_WIDTH } from "../../constants";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { createHeaderGroupContainerContextMenu } from "../../registries/menus/header_group_registry";
 import { CSSProperties, Pixel } from "../../types/misc";
@@ -21,7 +22,7 @@ export class HeaderGroupContainer extends OSComponent {
   });
 
   menu: MenuState = proxy({ isOpen: false, anchorRect: null, menuItems: [] });
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   getLayerOffset(layerIndex: number): number {
     return layerIndex * GROUP_LAYER_WIDTH;

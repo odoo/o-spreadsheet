@@ -1,12 +1,5 @@
-import {
-  onWillDestroy,
-  Plugin,
-  PluginInstance,
-  signal,
-  types,
-  useConfig,
-  usePlugin,
-} from "@odoo/owl";
+import { onWillDestroy, Plugin, PluginInstance, signal, types, useConfig } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { DependencyContainer } from "../store_engine/dependency_container";
 import { OrderedLayers } from "../types/rendering";
 import { ModelPlugin } from "./model_owl_plugin";
@@ -21,7 +14,7 @@ export class StoreRendererPlugin extends Plugin {
   renderer = useConfig("rendererPlugin", types.object<PluginInstance<typeof RendererPlugin>>());
 
   storeSignal = signal(1);
-  modelPlugin = usePlugin(ModelPlugin);
+  modelPlugin = usePluginButTheCorrectVersion(ModelPlugin);
 
   setup() {
     this.stores.on("store-updated", this, () => {

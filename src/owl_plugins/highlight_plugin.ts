@@ -1,4 +1,5 @@
-import { signal, untrack, usePlugin } from "@odoo/owl";
+import { signal, untrack } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { drawHighlight } from "../helpers/rendering";
 import { zoneToDimension } from "../helpers/zones";
 import { Highlight } from "../types/misc";
@@ -12,7 +13,7 @@ export interface HighlightProvider {
 
 export class HighlightPlugin extends OwlPluginWithModel {
   private providers = signal.Array<HighlightProvider>([]);
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   get renderingLayers() {
     return ["Highlights"] as const;

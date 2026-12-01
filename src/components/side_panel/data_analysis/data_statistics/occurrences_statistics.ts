@@ -1,6 +1,6 @@
-import { usePlugin } from "@odoo/owl";
 import { StatValue } from "../../../../helpers/data_statistics/statistics_items";
 import { generateItemIdFromValue } from "../../../../helpers/data_statistics/statistics_suggestion";
+import { usePluginButTheCorrectVersion } from "../../../../helpers/owl3_helpers";
 import { OSComponent } from "../../../os_component";
 import { DataAnalysisPlugin } from "../data_analysis_plugin";
 import { useStatHighlights } from "./stat_highlights_hook";
@@ -12,7 +12,7 @@ export class OccurrencesStatistics extends OSComponent {
     StatisticItem,
   };
 
-  private dataAnalysisPlugin = usePlugin(DataAnalysisPlugin);
+  private dataAnalysisPlugin = usePluginButTheCorrectVersion(DataAnalysisPlugin);
 
   onStatHovered!: (stat: StatValue, isHovered: boolean) => void;
 

@@ -1,13 +1,6 @@
-import {
-  PluginInstance,
-  providePlugins,
-  signal,
-  useEffect,
-  useListener,
-  usePlugin,
-} from "@odoo/owl";
+import { PluginInstance, providePlugins, signal, useEffect, useListener } from "@odoo/owl";
 import { CANVAS_SHIFT } from "../../constants";
-import { useEffectAfterPatch } from "../../helpers/owl3_helpers";
+import { useEffectAfterPatch, usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
 import { StoreRendererPlugin } from "../../owl_plugins/stores_render_owl_plugin";
 import { useLocalStore, useStoreProvider } from "../../store_engine/store_hooks";
@@ -28,7 +21,7 @@ export function useGridDrawing({
   rendererPlugin,
   changeCanvasSizeOnZoom,
 }: GridDrawingArgs) {
-  const renderer = rendererPlugin ?? usePlugin(RendererPlugin);
+  const renderer = rendererPlugin ?? usePluginButTheCorrectVersion(RendererPlugin);
 
   providePlugins([StoreRendererPlugin], {
     stores: useStoreProvider(),

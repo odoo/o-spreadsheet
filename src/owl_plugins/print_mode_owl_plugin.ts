@@ -1,9 +1,10 @@
-import { Plugin, signal, usePlugin } from "@odoo/owl";
+import { Plugin, signal } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { ColorThemeName } from "../types/rendering";
 import { ModelPlugin } from "./model_owl_plugin";
 
 export class PrintModePlugin extends Plugin {
-  modelPlugin = usePlugin(ModelPlugin);
+  modelPlugin = usePluginButTheCorrectVersion(ModelPlugin);
   printModeEnabled = signal(false);
   colorThemeBeforePrint: ColorThemeName = "light";
 

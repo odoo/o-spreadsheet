@@ -1,4 +1,5 @@
-import { onMounted, onPatched, proxy, signal, usePlugin, useProps } from "@odoo/owl";
+import { onMounted, onPatched, proxy, signal, useProps } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { useStore } from "../../store_engine/store_hooks";
 import { ComposerFocusType } from "../../types/misc";
@@ -26,7 +27,7 @@ export class SmallBottomBar extends OSComponent {
 
   private composerFocusStore!: Store<ComposerFocusStore>;
   private composerStore!: Store<CellComposerStore>;
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
   private composerInterface!: ComposerInterface;
   private composerRef = signal.ref();
 

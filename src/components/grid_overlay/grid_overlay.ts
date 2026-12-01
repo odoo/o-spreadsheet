@@ -1,14 +1,7 @@
-import {
-  onMounted,
-  onWillUnmount,
-  signal,
-  Signal,
-  useListener,
-  usePlugin,
-  useProps,
-} from "@odoo/owl";
+import { onMounted, onWillUnmount, signal, Signal, useListener, useProps } from "@odoo/owl";
 import { FOOTER_HEIGHT } from "../../constants";
 import { deepEquals } from "../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { isPointInsideRect } from "../../helpers/rectangle";
 import { positionToZone } from "../../helpers/zones";
 import {
@@ -35,10 +28,10 @@ function useCellHovered(
   env: SpreadsheetChildEnv,
   gridRef: Signal<HTMLElement | null>
 ): Partial<Position> {
-  const delayedHoveredCell = usePlugin(DelayedHoveredCellPlugin);
-  const hoveredCell = usePlugin(HoveredCellPlugin);
-  const viewPlugin = usePlugin(ViewportsPlugin);
-  const zoomPlugin = usePlugin(ZoomPlugin);
+  const delayedHoveredCell = usePluginButTheCorrectVersion(DelayedHoveredCellPlugin);
+  const hoveredCell = usePluginButTheCorrectVersion(HoveredCellPlugin);
+  const viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
+  const zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
   const hoveredPosition: Partial<Position> = {
     col: undefined,
     row: undefined,
@@ -182,12 +175,12 @@ export class GridOverlay extends OSComponent {
     hasFooter: types.boolean().optional(() => true),
   });
   private gridOverlayRef = signal.ref();
-  private cellPopovers = usePlugin(CellPopoverPlugin);
-  private paintFormatPlugin = usePlugin(PaintFormatPlugin);
-  private hoveredIconPlugin = usePlugin(HoveredIconPlugin);
+  private cellPopovers = usePluginButTheCorrectVersion(CellPopoverPlugin);
+  private paintFormatPlugin = usePluginButTheCorrectVersion(PaintFormatPlugin);
+  private hoveredIconPlugin = usePluginButTheCorrectVersion(HoveredIconPlugin);
 
-  viewPlugin = usePlugin(ViewportsPlugin);
-  private zoomPlugin = usePlugin(ZoomPlugin);
+  viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
 
   setup() {
     useCellHovered(this.env, this.gridOverlayRef);

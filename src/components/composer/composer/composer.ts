@@ -1,7 +1,8 @@
-import { onMounted, onWillUnmount, proxy, signal, usePlugin, useProps } from "@odoo/owl";
+import { onMounted, onWillUnmount, proxy, signal, useProps } from "@odoo/owl";
 import { NEWLINE, SCROLLBAR_WIDTH } from "../../../constants";
 import { setColorAlpha } from "../../../helpers/color";
 import { debounce, deepEquals, isFormula } from "../../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { useLayoutEffect } from "../../../owl3_compatibility_layer";
 import { OSComponent } from "../../os_component";
 
@@ -75,7 +76,7 @@ export class Composer extends OSComponent {
     showAssistant: types.boolean().optional(true),
   });
 
-  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+  private domFocusableElementPlugin = usePluginButTheCorrectVersion(DOMFocusableElementPlugin);
 
   composerRef = signal.ref();
   containerRef = signal.ref();
@@ -100,7 +101,7 @@ export class Composer extends OSComponent {
     forcedClosed: false,
   });
   private compositionActive: boolean = false;
-  private spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
+  private spreadsheetRectPlugin = usePluginButTheCorrectVersion(SpreadsheetRectPlugin);
   private lastHoveredTokenIndex: number | undefined = undefined;
 
   private debouncedHover = debounce(

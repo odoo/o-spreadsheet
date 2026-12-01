@@ -1,9 +1,10 @@
-import { computed, Plugin, usePlugin } from "@odoo/owl";
+import { computed, Plugin } from "@odoo/owl";
 import { MOBILE_WIDTH_BREAKPOINT } from "../constants";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { SpreadsheetRectPlugin } from "./spreadsheet_rect_plugin";
 
 export class IsSmallPlugin extends Plugin {
-  spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
+  spreadsheetRectPlugin = usePluginButTheCorrectVersion(SpreadsheetRectPlugin);
 
   isSmall = computed(() => {
     const rect = this.spreadsheetRectPlugin.rect();

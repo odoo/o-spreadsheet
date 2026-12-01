@@ -1,4 +1,4 @@
-import { PluginInstance, signal, usePlugin } from "@odoo/owl";
+import { PluginInstance, signal } from "@odoo/owl";
 import {
   CellPosition,
   FigureUI,
@@ -15,6 +15,7 @@ import {
 import { invalidateEvaluationCommands } from "../command_registry";
 import { FOOTER_HEIGHT, getDefaultSheetViewSize } from "../constants";
 import { deepEquals } from "../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { ViewportCollection } from "../helpers/viewport_collection";
 import { Command } from "../types/commands";
 import {
@@ -44,7 +45,7 @@ export type ViewportsPluginInstance = PluginInstance<typeof ViewportsPlugin>;
  *
  */
 export class ViewportsPlugin extends OwlPluginWithModel {
-  private zoomPlugin = usePlugin(ZoomPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
   private getHeaderDimensionsCallback = this.model().getters.getHeaderDimensions;
   private getFooterSizeCallback = this.getFooterSize.bind(this);
   private getZoomLevelCallback = () => this.zoomPlugin.zoomLevel();

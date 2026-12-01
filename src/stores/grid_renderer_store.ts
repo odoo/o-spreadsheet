@@ -1,4 +1,4 @@
-import { PluginInstance, usePlugin } from "@odoo/owl";
+import { PluginInstance } from "@odoo/owl";
 import { getPath2D } from "../components/icons/icons";
 import {
   CANVAS_SHIFT,
@@ -13,6 +13,7 @@ import { blendColors, setColorAlpha, toHex } from "../helpers/color";
 import { numberToLetters } from "../helpers/coordinates";
 import { formatHasRepeatedChar } from "../helpers/format/format";
 import { deepCopy, deepEquals } from "../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { recomputeZones } from "../helpers/recompute_zones";
 import {
   computeRotationPosition,
@@ -66,9 +67,9 @@ export class GridRenderer extends DisposableStore {
   private renderer: PluginInstance<typeof RendererPlugin>;
   storeGetters = ["drawLayer"] as const;
 
-  private fingerprints = usePlugin(FormulaFingerprintPlugin);
-  private cellHoverOverlayPlugin = usePlugin(CellHoverOverlayPlugin);
-  private hoveredIcon = usePlugin(HoveredIconPlugin);
+  private fingerprints = usePluginButTheCorrectVersion(FormulaFingerprintPlugin);
+  private cellHoverOverlayPlugin = usePluginButTheCorrectVersion(CellHoverOverlayPlugin);
+  private hoveredIcon = usePluginButTheCorrectVersion(HoveredIconPlugin);
 
   private lastRenderSheetId: UID | undefined = undefined;
   private lastRenderBoxes: Map<string, Box> = new Map();
@@ -86,7 +87,7 @@ export class GridRenderer extends DisposableStore {
     }: { shouldRender?: boolean; renderer?: PluginInstance<typeof RendererPlugin> } = {}
   ) {
     super(get);
-    this.renderer = renderer ?? usePlugin(RendererPlugin);
+    this.renderer = renderer ?? usePluginButTheCorrectVersion(RendererPlugin);
     const model = get(ModelStore) as Model;
     this.getters = model.getters;
     this.shouldRender = shouldRender;

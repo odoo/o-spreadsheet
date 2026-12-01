@@ -1,12 +1,5 @@
-import {
-  onMounted,
-  onPatched,
-  providePlugins,
-  shallowEqual,
-  signal,
-  Signal,
-  usePlugin,
-} from "@odoo/owl";
+import { onMounted, onPatched, providePlugins, shallowEqual, signal, Signal } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { SpreadsheetRectPlugin } from "../../owl_plugins/spreadsheet_rect_plugin";
 import { Rect } from "../../types/rendering";
 import { getBoundingRectAsPOJO } from "./dom_helpers";
@@ -14,7 +7,7 @@ import { useResizeObserver } from "./listener_hook";
 
 export function provideSpreadsheetRect(spreadsheetRef: Signal<HTMLElement | null>) {
   providePlugins([SpreadsheetRectPlugin]);
-  const spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
+  const spreadsheetRectPlugin = usePluginButTheCorrectVersion(SpreadsheetRectPlugin);
   function updatePosition() {
     const spreadsheetElement = spreadsheetRef();
     if (spreadsheetElement) {

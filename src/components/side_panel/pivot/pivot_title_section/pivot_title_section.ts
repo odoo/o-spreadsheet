@@ -1,5 +1,6 @@
-import { usePlugin, useProps } from "@odoo/owl";
+import { useProps } from "@odoo/owl";
 import { ActionSpec } from "../../../../actions/action";
+import { usePluginButTheCorrectVersion } from "../../../../helpers/owl3_helpers";
 import { UuidGenerator } from "../../../../helpers/uuid";
 import { NotificationPlugin } from "../../../../owl_plugins/notification_owl_plugin";
 import { useStore } from "../../../../store_engine/store_hooks";
@@ -22,7 +23,7 @@ export class PivotTitleSection extends OSComponent {
   });
 
   private sidePanelStore!: Store<SidePanelStore>;
-  private notification = usePlugin(NotificationPlugin);
+  private notification = usePluginButTheCorrectVersion(NotificationPlugin);
 
   setup() {
     this.sidePanelStore = useStore(SidePanelStore);

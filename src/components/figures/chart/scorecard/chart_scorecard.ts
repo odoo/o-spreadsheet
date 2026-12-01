@@ -1,7 +1,10 @@
-import { signal, usePlugin, useProps } from "@odoo/owl";
+import { signal, useProps } from "@odoo/owl";
 import { drawScoreChart } from "../../../../helpers/figures/charts/scorecard_chart";
 import { getScorecardConfiguration } from "../../../../helpers/figures/charts/scorecard_chart_config_builder";
-import { useEffectAfterPatch } from "../../../../helpers/owl3_helpers";
+import {
+  useEffectAfterPatch,
+  usePluginButTheCorrectVersion,
+} from "../../../../helpers/owl3_helpers";
 import { getZoomedRect } from "../../../../helpers/rectangle";
 import { DevicePixelRatioPlugin } from "../../../../owl_plugins/device_pixel_ratio_owl_plugin";
 import { ZoomPlugin } from "../../../../owl_plugins/zoom_plugin";
@@ -20,8 +23,8 @@ export class ScorecardChart extends OSComponent {
   });
   private canvas = signal.ref(HTMLCanvasElement);
   private canvasRect = useElementRect(this.canvas);
-  private zoomPlugin = usePlugin(ZoomPlugin);
-  private devicePixelRatioPlugin = usePlugin(DevicePixelRatioPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
+  private devicePixelRatioPlugin = usePluginButTheCorrectVersion(DevicePixelRatioPlugin);
 
   get runtime(): ScorecardChartRuntime {
     return this.model().getters.getChartRuntime(this.props.chartId) as ScorecardChartRuntime;

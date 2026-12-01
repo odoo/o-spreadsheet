@@ -1,10 +1,10 @@
-import { usePlugin } from "@odoo/owl";
 import {
   DateGranularity,
   getStatIdFromDate,
   StatValue,
 } from "../../../../helpers/data_statistics/statistics_items";
 import { numberToJsDate } from "../../../../helpers/dates";
+import { usePluginButTheCorrectVersion } from "../../../../helpers/owl3_helpers";
 import { _t } from "../../../../translation";
 import { OSComponent } from "../../../os_component";
 import { Select } from "../../../select/select";
@@ -19,7 +19,7 @@ export class DateSection extends OSComponent {
     Select,
   };
 
-  private dataAnalysisPlugin = usePlugin(DataAnalysisPlugin);
+  private dataAnalysisPlugin = usePluginButTheCorrectVersion(DataAnalysisPlugin);
 
   onStatHovered!: (stat: StatValue, isHovered: boolean) => void;
 

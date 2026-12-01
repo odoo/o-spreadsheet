@@ -4,10 +4,10 @@ import {
   PluginInstance,
   providePlugins,
   useEffect,
-  usePlugin,
   useProps,
   xml,
 } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
 import { ViewportsPlugin, ViewportsPluginInstance } from "../../owl_plugins/viewports_owl_plugin";
 import { useLocalStore } from "../../store_engine/store_hooks";
@@ -39,7 +39,7 @@ export class CarouselDataViewPrint extends OSComponent {
       this.props.columnWeights
     );
     this.gridRender = useLocalStore(GridRenderer, { shouldRender: false });
-    this.viewPlugin = usePlugin(ViewportsPlugin);
+    this.viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
     useEffect(() => {
       store.setContainerSize(this.props.rect.width, this.props.rect.height);
     });

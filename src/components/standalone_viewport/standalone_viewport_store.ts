@@ -1,6 +1,6 @@
-import { usePlugin } from "@odoo/owl";
 import { DEFAULT_CELL_WIDTH } from "../../constants";
 import { deepEquals, range, sumArray } from "../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { isInside, isZoneValid } from "../../helpers/zones";
 import { CellHoverOverlayPlugin } from "../../owl_plugins/cell_hover_overlay_owl_plugin";
 import { DevicePixelRatioPlugin } from "../../owl_plugins/device_pixel_ratio_owl_plugin";
@@ -22,9 +22,9 @@ export class StandaloneViewportStore extends SpreadsheetStore {
   private range: Range;
   private customColWeights: number[] | undefined = undefined;
 
-  private viewPlugin = usePlugin(ViewportsPlugin);
-  private devicePixelRatioPlugin = usePlugin(DevicePixelRatioPlugin);
-  private hoveredCellOverlayPlugin = usePlugin(CellHoverOverlayPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
+  private devicePixelRatioPlugin = usePluginButTheCorrectVersion(DevicePixelRatioPlugin);
+  private hoveredCellOverlayPlugin = usePluginButTheCorrectVersion(CellHoverOverlayPlugin);
 
   constructor(get: Get, range: Range, customColWeights?: number[]) {
     super(get);

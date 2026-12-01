@@ -1,5 +1,5 @@
-import { usePlugin } from "@odoo/owl";
 import { colorNumberToHex } from "../../../../helpers/color";
+import { usePluginButTheCorrectVersion } from "../../../../helpers/owl3_helpers";
 import { OSComponent } from "../../../os_component";
 import { SelectionInput } from "../../../selection_input/selection_input";
 import { RoundColorPicker } from "../../components/round_color_picker/round_color_picker";
@@ -11,7 +11,7 @@ export class DataBarRuleEditor extends OSComponent {
     SelectionInput,
     RoundColorPicker,
   };
-  cfEditorPlugin = usePlugin(ConditionalFormattingEditorPlugin);
+  cfEditorPlugin = usePluginButTheCorrectVersion(ConditionalFormattingEditorPlugin);
 
   get rule() {
     return this.cfEditorPlugin.state.rules.dataBar;

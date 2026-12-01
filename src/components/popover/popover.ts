@@ -1,4 +1,5 @@
-import { signal, useEffect, usePlugin, useProps } from "@odoo/owl";
+import { signal, useEffect, useProps } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { rectIntersection } from "../../helpers/rectangle";
 import { SpreadsheetRectPlugin } from "../../owl_plugins/spreadsheet_rect_plugin";
 import { CSSProperties } from "../../types/misc";
@@ -33,12 +34,12 @@ export class Popover extends OSComponent {
   private popoverContentRef = signal.ref();
   private containerDimensions = useElementRect(this.popoverContentRef);
 
-  private popoverContainerPlugin = usePlugin(PopoverContainerPlugin);
+  private popoverContainerPlugin = usePluginButTheCorrectVersion(PopoverContainerPlugin);
 
   private currentPosition: PopoverPosition | undefined = undefined;
   private currentDisplayValue: DisplayValue | undefined = undefined;
 
-  private spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
+  private spreadsheetRectPlugin = usePluginButTheCorrectVersion(SpreadsheetRectPlugin);
 
   setup() {
     useEffect(this.computePopoverPosition.bind(this));

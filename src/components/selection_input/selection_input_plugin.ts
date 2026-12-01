@@ -1,5 +1,6 @@
-import { onWillDestroy, signal, useConfig, usePlugin } from "@odoo/owl";
+import { onWillDestroy, signal, useConfig } from "@odoo/owl";
 import { ColorGenerator } from "../../helpers/color";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { splitReference } from "../../helpers/references";
 import { isEqual, positionToZone } from "../../helpers/zones";
 import { FocusedSelectionInputPlugin } from "../../owl_plugins/focused_selection_input_plugin";
@@ -29,8 +30,8 @@ export class SelectionInputPlugin extends OwlPluginWithModel {
   focusedRangeIndex = signal<number | null>(null);
   mode = signal<SelectionRangeEditMode>("text-edit");
   private inputSheetId: UID;
-  private focusPlugin = usePlugin(FocusedSelectionInputPlugin);
-  protected highlightPlugin = usePlugin(HighlightPlugin);
+  private focusPlugin = usePluginButTheCorrectVersion(FocusedSelectionInputPlugin);
+  protected highlightPlugin = usePluginButTheCorrectVersion(HighlightPlugin);
 
   colors = signal<Color[]>(useConfig("colors"));
   readonly inputHasSingleRange: boolean = useConfig("hasSingleRange");

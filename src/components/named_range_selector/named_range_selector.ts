@@ -1,6 +1,7 @@
-import { proxy, signal, usePlugin } from "@odoo/owl";
+import { proxy, signal } from "@odoo/owl";
 import { Action, ActionSpec, createActions } from "../../actions/action";
 import { HIGHLIGHT_COLOR } from "../../constants";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { rangeReference } from "../../helpers/references";
 import { fuzzyLookup } from "../../helpers/search";
 import {
@@ -33,10 +34,10 @@ export class NamedRangeSelector extends OSComponent {
   static template = "o-spreadsheet-NamedRangeSelector";
   static components = { TextInput, MenuPopover };
 
-  private notification = usePlugin(NotificationPlugin);
-  private isSmallPlugin = usePlugin(IsSmallPlugin);
+  private notification = usePluginButTheCorrectVersion(NotificationPlugin);
+  private isSmallPlugin = usePluginButTheCorrectVersion(IsSmallPlugin);
 
-  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+  private domFocusableElementPlugin = usePluginButTheCorrectVersion(DOMFocusableElementPlugin);
   private sidePanelStore!: Store<SidePanelStore>;
 
   topBarToolPlugin!: ToolBarDropdownPlugin;

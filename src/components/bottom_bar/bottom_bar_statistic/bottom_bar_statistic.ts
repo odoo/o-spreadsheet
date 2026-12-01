@@ -1,12 +1,6 @@
-import {
-  onWillUpdateProps,
-  PluginInstance,
-  providePlugins,
-  proxy,
-  usePlugin,
-  useProps,
-} from "@odoo/owl";
+import { onWillUpdateProps, PluginInstance, providePlugins, proxy, useProps } from "@odoo/owl";
 import { formatValue } from "../../../helpers/format/format";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { AggregateStatisticsPlugin } from "../../../owl_plugins/aggregate_statistics_plugin";
 import { MenuItemRegistry } from "../../../registries/menu_items_registry";
 import { useStore } from "../../../store_engine/store_hooks";
@@ -36,7 +30,7 @@ export class BottomBarStatistic extends OSComponent {
 
   setup() {
     providePlugins([AggregateStatisticsPlugin]);
-    this.aggregateStatisticsPlugin = usePlugin(AggregateStatisticsPlugin);
+    this.aggregateStatisticsPlugin = usePluginButTheCorrectVersion(AggregateStatisticsPlugin);
     this.sidePanelStore = useStore(SidePanelStore);
     onWillUpdateProps(() => {
       if (

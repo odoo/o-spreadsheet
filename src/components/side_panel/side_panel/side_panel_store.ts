@@ -1,4 +1,4 @@
-import { usePlugin } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { IsSmallPlugin } from "../../../owl_plugins/is_small_plugin";
 import { NotificationPlugin } from "../../../owl_plugins/notification_owl_plugin";
 import { sidePanelRegistry } from "../../../registries/side_panel_registry_definition";
@@ -52,8 +52,8 @@ export class SidePanelStore extends SpreadsheetStore {
   secondaryPanel: PanelInfo | undefined;
   availableWidth: number = 0;
 
-  isSmallPlugin = usePlugin(IsSmallPlugin);
-  notificationPlugin = usePlugin(NotificationPlugin);
+  isSmallPlugin = usePluginButTheCorrectVersion(IsSmallPlugin);
+  notificationPlugin = usePluginButTheCorrectVersion(NotificationPlugin);
 
   get isMainPanelOpen() {
     return this.mainPanel && this.mainPanel.componentTag

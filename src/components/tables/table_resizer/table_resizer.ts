@@ -1,4 +1,5 @@
-import { proxy, usePlugin, useProps } from "@odoo/owl";
+import { proxy, useProps } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../../owl_plugins/zoom_plugin";
 import { HeaderIndex, Highlight, Zone } from "../../../types/misc";
@@ -24,8 +25,8 @@ export class TableResizer extends OSComponent {
 
   state = proxy<State>({ highlightZone: undefined });
   dragNDropGrid = useDragAndDropBeyondTheViewport(this.spEnv);
-  private viewPlugin = usePlugin(ViewportsPlugin);
-  private zoomPlugin = usePlugin(ZoomPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
 
   setup(): void {
     useHighlights(this);

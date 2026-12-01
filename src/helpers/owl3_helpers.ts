@@ -29,6 +29,16 @@ export function providePluginsIfNotPresent(
   }
 }
 
+export function usePluginButTheCorrectVersion<T extends PluginConstructor>(
+  pluginConstructor: T
+): PluginInstance<T> {
+  const plugin = useMaybePlugin(pluginConstructor);
+  if (!plugin) {
+    throw new Error(`Plugin ${pluginConstructor.id} is not provided`);
+  }
+  return plugin;
+}
+
 export function provideAndUsePlugin<T extends PluginConstructor>(
   pluginConstructor: T,
   config: Object = {}

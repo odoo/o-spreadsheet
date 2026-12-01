@@ -1,6 +1,7 @@
-import { proxy, usePlugin, useProps } from "@odoo/owl";
+import { proxy, useProps } from "@odoo/owl";
 import { Action } from "../../../../actions/action";
 import { getChartMenuActions } from "../../../../actions/figure_menu_actions";
+import { usePluginButTheCorrectVersion } from "../../../../helpers/owl3_helpers";
 import { _t } from "../../../../translation";
 import { GeoChartDefinition } from "../../../../types/chart/geo_chart";
 import { MenuMouseEvent, ValueAndLabel } from "../../../../types/misc";
@@ -36,7 +37,7 @@ export class ChartMenu extends OSComponent {
     displayEllipsisButton: types.boolean().optional(true),
   });
 
-  private fullScreenFigurePlugin = usePlugin(FullScreenFigurePlugin);
+  private fullScreenFigurePlugin = usePluginButTheCorrectVersion(FullScreenFigurePlugin);
 
   private state: ChartMenuState = proxy({
     openedPopover: undefined,

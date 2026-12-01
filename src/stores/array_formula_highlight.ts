@@ -1,10 +1,11 @@
-import { onWillDestroy, usePlugin } from "@odoo/owl";
+import { onWillDestroy } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { HighlightPlugin } from "../owl_plugins/highlight_plugin";
 import { OwlPluginWithModel } from "../owl_plugins/owl_plugin_with_model";
 import { Highlight } from "../types/misc";
 
 export class ArrayFormulaHighlightPlugin extends OwlPluginWithModel {
-  protected highlightPlugin = usePlugin(HighlightPlugin);
+  protected highlightPlugin = usePluginButTheCorrectVersion(HighlightPlugin);
 
   setup() {
     this.highlightPlugin.register(this);

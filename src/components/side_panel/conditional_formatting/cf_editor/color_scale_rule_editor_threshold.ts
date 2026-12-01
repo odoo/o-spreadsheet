@@ -1,7 +1,8 @@
-import { usePlugin, useProps } from "@odoo/owl";
+import { useProps } from "@odoo/owl";
 import { DEFAULT_COLOR_SCALE_MIDPOINT_COLOR } from "../../../../constants";
 import { colorNumberToHex } from "../../../../helpers/color";
 import { localizeContent } from "../../../../helpers/locale";
+import { usePluginButTheCorrectVersion } from "../../../../helpers/owl3_helpers";
 import { _t } from "../../../../translation";
 import { CommandResult } from "../../../../types/commands";
 import { ColorScaleThreshold } from "../../../../types/conditional_formatting";
@@ -29,7 +30,7 @@ export class ColorScaleRuleEditorThreshold extends OSComponent {
     ]),
   });
 
-  cfEditorPlugin = usePlugin(ConditionalFormattingEditorPlugin);
+  cfEditorPlugin = usePluginButTheCorrectVersion(ConditionalFormattingEditorPlugin);
 
   get rule() {
     return this.cfEditorPlugin.state.rules.colorScale;

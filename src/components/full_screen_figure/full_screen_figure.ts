@@ -1,4 +1,5 @@
-import { proxy, signal, useEffect, useOnChange, usePlugin } from "@odoo/owl";
+import { proxy, signal, useEffect, useOnChange } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { Component } from "../../owl3_compatibility_layer";
 import { figureRegistry } from "../../registries/figures_registry";
 import { ChartAnimationPlugin } from "../figures/chart/chartJs/chartjs_animation_owl_plugin";
@@ -11,14 +12,14 @@ export class FullScreenFigure extends OSComponent {
   static template = "o-spreadsheet-FullScreenFigure";
   static components = { ChartFigure };
 
-  private fullScreenFigurePlugin = usePlugin(FullScreenFigurePlugin);
+  private fullScreenFigurePlugin = usePluginButTheCorrectVersion(FullScreenFigurePlugin);
   private fullScreenFigureRef = signal.ref();
   private containerSize = proxy({ width: 0, height: 0 });
 
   figureRegistry = figureRegistry;
 
   setup() {
-    const chartAnimationPlugin = usePlugin(ChartAnimationPlugin);
+    const chartAnimationPlugin = usePluginButTheCorrectVersion(ChartAnimationPlugin);
     useOnChange(
       () => [this.figureUI?.id],
       () => {

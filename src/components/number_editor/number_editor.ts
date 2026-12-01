@@ -1,13 +1,6 @@
-import {
-  onMounted,
-  onWillUpdateProps,
-  proxy,
-  signal,
-  useListener,
-  usePlugin,
-  useProps,
-} from "@odoo/owl";
+import { onMounted, onWillUpdateProps, proxy, signal, useListener, useProps } from "@odoo/owl";
 import { clip } from "../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
 import { PropsOf } from "../../types/props_of";
 import { getElBoundingRect, isChildEvent } from "../helpers/dom_helpers";
@@ -47,7 +40,7 @@ export class NumberEditor extends OSComponent {
    * The value has already been committed by `onInputKeydown`.
    */
   private skipNextInputChange = false;
-  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+  private domFocusableElementPlugin = usePluginButTheCorrectVersion(DOMFocusableElementPlugin);
 
   setup() {
     useListener(window, "click", this.onExternalClick.bind(this), { capture: true });

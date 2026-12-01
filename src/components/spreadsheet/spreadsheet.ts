@@ -8,14 +8,13 @@ import {
   Signal,
   useEffect,
   useListener,
-  usePlugin,
   useProps,
 } from "@odoo/owl";
 import { GROUP_LAYER_WIDTH, MAXIMAL_FREEZABLE_RATIO } from "../../constants";
 import { DARK_MODE_FILTER_STRING } from "../../helpers/color";
 import { unregisterChartJsExtensions } from "../../helpers/figures/charts/chart_js_extension";
 import { batched } from "../../helpers/misc";
-import { render } from "../../helpers/owl3_helpers";
+import { render, usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { Model } from "../../model";
 import { Component } from "../../owl3_compatibility_layer";
 import { ClipboardPlugin } from "../../owl_plugins/clipboard_owl_plugin";
@@ -121,12 +120,12 @@ export class Spreadsheet extends Component {
       model: this.props.model,
       spreadsheetRef: this.spreadsheetRef,
     });
-    this.viewPlugin = usePlugin(ViewportsPlugin);
-    this.isSmallPlugin = usePlugin(IsSmallPlugin);
-    this.modelPlugin = usePlugin(ModelPlugin);
-    this.printModePlugin = usePlugin(PrintModePlugin);
-    this.zoomPlugin = usePlugin(ZoomPlugin);
-    this.notificationPlugin = usePlugin(NotificationPlugin);
+    this.viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
+    this.isSmallPlugin = usePluginButTheCorrectVersion(IsSmallPlugin);
+    this.modelPlugin = usePluginButTheCorrectVersion(ModelPlugin);
+    this.printModePlugin = usePluginButTheCorrectVersion(PrintModePlugin);
+    this.zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
+    this.notificationPlugin = usePluginButTheCorrectVersion(NotificationPlugin);
     useStore(ClipboardPlugin);
     this.sidePanel = useStore(SidePanelStore);
 
@@ -177,7 +176,7 @@ export class Spreadsheet extends Component {
       }
     });
 
-    const spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
+    const spreadsheetRectPlugin = usePluginButTheCorrectVersion(SpreadsheetRectPlugin);
     // FIXME OWL3: once the side panel is reactive, we can drop the effect and make the plugin depend on SpreadsheetRectPlugin directly
     useEffect(() => {
       this.sidePanel.changeSpreadsheetWidth(spreadsheetRectPlugin.rect().width);

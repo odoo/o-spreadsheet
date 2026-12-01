@@ -1,5 +1,6 @@
-import { proxy, signal, usePlugin, useProps } from "@odoo/owl";
+import { proxy, signal, useProps } from "@odoo/owl";
 import { MAX_HEADER_SIZE, MIN_COL_WIDTH, MIN_ROW_HEIGHT } from "../../constants";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { NotificationPlugin } from "../../owl_plugins/notification_owl_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
@@ -46,10 +47,10 @@ export const resizerPropsDefinition = {
 abstract class AbstractResizer extends OSComponent {
   protected props = useProps(resizerPropsDefinition);
 
-  protected notification = usePlugin(NotificationPlugin);
+  protected notification = usePluginButTheCorrectVersion(NotificationPlugin);
   private composerFocusStore!: Store<ComposerFocusStore>;
-  protected viewPlugin = usePlugin(ViewportsPlugin);
-  protected zoomPlugin = usePlugin(ZoomPlugin);
+  protected viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
+  protected zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
 
   PADDING: number = 0;
   MAX_SIZE_MARGIN: number = 0;

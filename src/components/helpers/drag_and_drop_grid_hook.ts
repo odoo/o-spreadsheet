@@ -1,5 +1,6 @@
-import { onWillUnmount, useOnChange, usePlugin } from "@odoo/owl";
+import { onWillUnmount, useOnChange } from "@odoo/owl";
 import { MAX_DELAY } from "../../helpers/edge_scrolling";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { ModelPlugin } from "../../owl_plugins/model_owl_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
@@ -26,10 +27,10 @@ export function useDragAndDropBeyondTheViewport(env: SpreadsheetActionEnv) {
   let startingX: number;
   let startingY: number;
   let scrollDirection: DnDDirection = "all";
-  const modelPlugin = usePlugin(ModelPlugin);
+  const modelPlugin = usePluginButTheCorrectVersion(ModelPlugin);
   const model = modelPlugin.model();
   const viewPlugin = env.getPlugin(ViewportsPlugin);
-  const zoomPlugin = usePlugin(ZoomPlugin);
+  const zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
 
   const blockKeyboard = (ev: KeyboardEvent) => ev.preventDefault();
   const cleanUpBlockKeyboard = () =>

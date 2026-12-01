@@ -1,5 +1,5 @@
-import { usePlugin } from "@odoo/owl";
 import { trimContent } from "../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { recomputeZones } from "../helpers/recompute_zones";
 import { positions } from "../helpers/zones";
 import { _t } from "../translation";
@@ -8,7 +8,7 @@ import { NotificationPlugin } from "./notification_owl_plugin";
 import { OwlPluginWithModel } from "./owl_plugin_with_model";
 
 export class TrimWhitespacePlugin extends OwlPluginWithModel {
-  private notificationPlugin = usePlugin(NotificationPlugin);
+  private notificationPlugin = usePluginButTheCorrectVersion(NotificationPlugin);
 
   trimWhitespace() {
     // Command for history step

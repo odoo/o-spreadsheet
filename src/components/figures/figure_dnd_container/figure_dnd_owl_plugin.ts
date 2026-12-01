@@ -1,13 +1,7 @@
-import {
-  ComponentConstructor,
-  onWillDestroy,
-  Plugin,
-  proxy,
-  useEffect,
-  usePlugin,
-} from "@odoo/owl";
+import { ComponentConstructor, onWillDestroy, Plugin, proxy, useEffect } from "@odoo/owl";
 import { DRAG_THRESHOLD } from "../../../constants";
 import { clip, isDefined } from "../../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { getZoomedRect, rectIntersection, rectUnion } from "../../../helpers/rectangle";
 import { ModelPlugin } from "../../../owl_plugins/model_owl_plugin";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
@@ -69,9 +63,9 @@ export class DraggedFigurePlugin extends Plugin {
     verticalSnap: undefined,
     cancelDnd: undefined,
   });
-  private viewPlugin = usePlugin(ViewportsPlugin);
-  private zoomPlugin = usePlugin(ZoomPlugin);
-  private model = usePlugin(ModelPlugin).model;
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
+  private model = usePluginButTheCorrectVersion(ModelPlugin).model;
 
   setup() {
     useEffect(() => {

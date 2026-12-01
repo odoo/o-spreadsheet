@@ -1,4 +1,5 @@
-import { PluginConstructor, PluginInstance, Scope, Signal, usePlugin, useScope } from "@odoo/owl";
+import { PluginConstructor, PluginInstance, Scope, Signal, useScope } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { Model } from "../model";
 import { Component, useEnv } from "../owl3_compatibility_layer";
 import { ModelPlugin } from "../owl_plugins/model_owl_plugin";
@@ -11,7 +12,7 @@ import {
 export function createGetPluginFunctionFromScope(scope: Scope): OwlPluginGetter {
   return (plugin) => {
     let instance: PluginInstance<any> | undefined = undefined;
-    scope.run(() => (instance = usePlugin(plugin)));
+    scope.run(() => (instance = usePluginButTheCorrectVersion(plugin)));
     if (!instance) {
       throw new Error(`Plugin ${plugin.name} not found`);
     }
@@ -21,7 +22,7 @@ export function createGetPluginFunctionFromScope(scope: Scope): OwlPluginGetter 
 
 export function useSpreadsheetEnv(): SpreadsheetActionEnv {
   const env = useEnv();
-  const model = usePlugin(ModelPlugin).model;
+  const model = usePluginButTheCorrectVersion(ModelPlugin).model;
   const scope = useScope();
 
   const getPlugin = createGetPluginFunctionFromScope(scope);
@@ -50,7 +51,7 @@ export function useSpreadsheetEnv(): SpreadsheetActionEnv {
  * type, so that `this.env` is properly typed in every component.
  */
 export class OSComponent extends Component<SpreadsheetChildEnv> {
-  modelPlugin = usePlugin(ModelPlugin);
+  modelPlugin = usePluginButTheCorrectVersion(ModelPlugin);
   spEnv = useSpreadsheetEnv();
 
   get model(): Signal<Model> {

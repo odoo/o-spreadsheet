@@ -1,4 +1,5 @@
-import { providePlugins, signal, usePlugin, useProps } from "@odoo/owl";
+import { providePlugins, signal, useProps } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { DevicePixelRatioPlugin } from "../../owl_plugins/device_pixel_ratio_owl_plugin";
 import { DelayedHoveredCellPlugin } from "../../owl_plugins/hovered_cell_owl_plugin";
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
@@ -40,14 +41,14 @@ export class SpreadsheetDashboard extends OSComponent {
     getGridSize: types.function<() => DOMDimension>(),
   });
 
-  protected cellPopovers = usePlugin(CellPopoverPlugin);
+  protected cellPopovers = usePluginButTheCorrectVersion(CellPopoverPlugin);
 
   onMouseWheel!: (ev: WheelEvent) => void;
   canvasPosition!: DOMCoordinates;
-  private viewPlugin = usePlugin(ViewportsPlugin);
-  private hoveredCell = usePlugin(DelayedHoveredCellPlugin);
-  private zoomPlugin = usePlugin(ZoomPlugin);
-  private devicePixelRatioPlugin = usePlugin(DevicePixelRatioPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
+  private hoveredCell = usePluginButTheCorrectVersion(DelayedHoveredCellPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
+  private devicePixelRatioPlugin = usePluginButTheCorrectVersion(DevicePixelRatioPlugin);
 
   private gridRef = signal.ref();
   private canvasRef = signal.ref(HTMLCanvasElement);
@@ -57,7 +58,7 @@ export class SpreadsheetDashboard extends OSComponent {
 
     const layers = OrderedLayers().filter((layer) => layer !== "Headers");
     providePlugins([RendererPlugin], { layers });
-    const rendererPlugin = usePlugin(RendererPlugin);
+    const rendererPlugin = usePluginButTheCorrectVersion(RendererPlugin);
 
     useGridDrawing({
       canvasRef: this.canvasRef,

@@ -5,7 +5,6 @@ import {
   proxy,
   signal,
   useListener,
-  usePlugin,
   useProps,
 } from "@odoo/owl";
 import { Action, createAction } from "../../actions/action";
@@ -24,6 +23,7 @@ import {
   parseOSClipboardContent,
 } from "../../helpers/clipboard/clipboard_helpers";
 import { openLink } from "../../helpers/links";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { isStaticTable } from "../../helpers/table_helpers";
 import { interactiveCut } from "../../helpers/ui/cut_interactive";
 import {
@@ -176,25 +176,25 @@ export class Grid extends OSComponent {
   private headerResizeEditorTarget = signal<HeaderResizeEditorTarget | null>(null);
   private gridRef = signal.ref();
   private canvasRef = signal.ref(HTMLCanvasElement);
-  viewPlugin = usePlugin(ViewportsPlugin);
-  private zoomPlugin = usePlugin(ZoomPlugin);
-  private highlightPlugin = usePlugin(HighlightPlugin);
-  private cellPopovers = usePlugin(CellPopoverPlugin);
+  viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
+  private highlightPlugin = usePluginButTheCorrectVersion(HighlightPlugin);
+  private cellPopovers = usePluginButTheCorrectVersion(CellPopoverPlugin);
   private composerFocusStore!: Store<ComposerFocusStore>;
-  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
-  private paintFormatPlugin = usePlugin(PaintFormatPlugin);
-  private clientFocusPlugin = usePlugin(ClientFocusPlugin);
-  private clipboardPlugin = usePlugin(ClipboardPlugin);
-  private navigatorClipboardPlugin = usePlugin(NavigatorClipboardPlugin);
+  private domFocusableElementPlugin = usePluginButTheCorrectVersion(DOMFocusableElementPlugin);
+  private paintFormatPlugin = usePluginButTheCorrectVersion(PaintFormatPlugin);
+  private clientFocusPlugin = usePluginButTheCorrectVersion(ClientFocusPlugin);
+  private clipboardPlugin = usePluginButTheCorrectVersion(ClipboardPlugin);
+  private navigatorClipboardPlugin = usePluginButTheCorrectVersion(NavigatorClipboardPlugin);
   private checkboxTogglePlugin!: PluginInstance<typeof CheckboxTogglePlugin>;
 
   dragNDropGrid = useDragAndDropBeyondTheViewport(this.spEnv);
 
   onMouseWheel!: (ev: WheelEvent) => void;
-  private hoveredCell = usePlugin(DelayedHoveredCellPlugin);
+  private hoveredCell = usePluginButTheCorrectVersion(DelayedHoveredCellPlugin);
   sidePanel!: Store<SidePanelStore>;
   private automaticSumPlugin!: PluginInstance<typeof AutomaticSumPlugin>;
-  private devicePixelRatioPlugin = usePlugin(DevicePixelRatioPlugin);
+  private devicePixelRatioPlugin = usePluginButTheCorrectVersion(DevicePixelRatioPlugin);
 
   setup() {
     this.menuState = proxy({
@@ -219,8 +219,8 @@ export class Grid extends OSComponent {
         popoverContainerRectSignal: useElementRect(this.gridRef),
       }
     );
-    this.checkboxTogglePlugin = usePlugin(CheckboxTogglePlugin);
-    this.automaticSumPlugin = usePlugin(AutomaticSumPlugin);
+    this.checkboxTogglePlugin = usePluginButTheCorrectVersion(CheckboxTogglePlugin);
+    this.automaticSumPlugin = usePluginButTheCorrectVersion(AutomaticSumPlugin);
     useListener(document.body, "cut", this.copy.bind(this, true));
     useListener(document.body, "copy", this.copy.bind(this, false));
     useListener(document.body, "paste", this.paste.bind(this));

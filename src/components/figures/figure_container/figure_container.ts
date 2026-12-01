@@ -1,6 +1,6 @@
-import { onMounted, usePlugin } from "@odoo/owl";
+import { onMounted } from "@odoo/owl";
 import { isDefined } from "../../../helpers/misc";
-import { render } from "../../../helpers/owl3_helpers";
+import { render, usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { UuidGenerator } from "../../../helpers/uuid";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
 import { AnchorOffset, Figure, FigureUI, ResizeDirection } from "../../../types/figure";
@@ -85,8 +85,8 @@ export class FiguresContainer extends OSComponent {
   static template = "o-spreadsheet-FiguresContainer";
   static components = { FigureComponent };
 
-  private viewPlugin = usePlugin(ViewportsPlugin);
-  private draggedFigurePlugin = usePlugin(DraggedFigurePlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
+  private draggedFigurePlugin = usePluginButTheCorrectVersion(DraggedFigurePlugin);
 
   setup() {
     onMounted(() => {

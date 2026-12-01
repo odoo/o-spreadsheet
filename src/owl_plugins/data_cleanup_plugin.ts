@@ -1,7 +1,8 @@
-import { onWillDestroy, signal, usePlugin } from "@odoo/owl";
+import { onWillDestroy, signal } from "@odoo/owl";
 import { CellClipboardHandler } from "../clipboard_handlers/cell_clipboard";
 import { getClipboardDataPositions } from "../helpers/clipboard/clipboard_helpers";
 import { deepEquals, range } from "../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { zoneToDimension } from "../helpers/zones";
 import { _t } from "../translation";
 import { CancelledReason, Command, CommandResult } from "../types/commands";
@@ -10,7 +11,7 @@ import { NotificationPlugin } from "./notification_owl_plugin";
 import { OwlPluginWithModel } from "./owl_plugin_with_model";
 
 export class DataCleanupPlugin extends OwlPluginWithModel {
-  private notificationPlugin = usePlugin(NotificationPlugin);
+  private notificationPlugin = usePluginButTheCorrectVersion(NotificationPlugin);
 
   hasHeader = signal(false);
   columns = signal.Object<{ [colIndex: number]: boolean }>({});

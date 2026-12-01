@@ -1,5 +1,5 @@
-import { usePlugin } from "@odoo/owl";
 import { localizeContent } from "../../../../helpers/locale";
+import { usePluginButTheCorrectVersion } from "../../../../helpers/owl3_helpers";
 import { _t } from "../../../../translation";
 import { CommandResult } from "../../../../types/commands";
 import { ValueAndLabel } from "../../../../types/misc";
@@ -17,7 +17,7 @@ export class IconSetRuleEditor extends OSComponent {
     StandaloneComposer,
     Select,
   };
-  cfEditorPlugin = usePlugin(ConditionalFormattingEditorPlugin);
+  cfEditorPlugin = usePluginButTheCorrectVersion(ConditionalFormattingEditorPlugin);
 
   get rule() {
     return this.cfEditorPlugin.state.rules.iconSet;

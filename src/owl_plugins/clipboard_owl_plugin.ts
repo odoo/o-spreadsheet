@@ -1,4 +1,4 @@
-import { signal, usePlugin } from "@odoo/owl";
+import { signal } from "@odoo/owl";
 import { ClipboardHandler } from "../clipboard_handlers/abstract_clipboard_handler";
 import { CellClipboardHandler } from "../clipboard_handlers/cell_clipboard";
 import { isCoreCommand } from "../command_registry";
@@ -13,6 +13,7 @@ import {
   selectPastedZone,
 } from "../helpers/clipboard/clipboard_helpers";
 import { getMaxFigureSize } from "../helpers/figures/figure/figure";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { UuidGenerator } from "../helpers/uuid";
 import { isZoneValid } from "../helpers/zones";
 import { getCurrentVersion } from "../migrations/data";
@@ -55,7 +56,7 @@ export class ClipboardPlugin extends OwlPluginWithModel {
   private _isCutOperation = signal<boolean>(false);
   private clipboardId = UuidGenerator.uuidv4();
 
-  private notificationPlugin = usePlugin(NotificationPlugin);
+  private notificationPlugin = usePluginButTheCorrectVersion(NotificationPlugin);
 
   get renderingLayers() {
     return ["Clipboard"] as const;

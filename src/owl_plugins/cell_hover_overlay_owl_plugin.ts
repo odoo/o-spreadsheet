@@ -1,6 +1,7 @@
-import { computed, signal, usePlugin } from "@odoo/owl";
+import { computed, signal } from "@odoo/owl";
 import { TABLE_HOVER_BACKGROUND_COLOR } from "../constants";
 import { arePositionMapEqual, PositionMap } from "../helpers/cells/position_map";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { CellPosition, Color } from "../types/misc";
 import { HoveredCellPlugin } from "./hovered_cell_owl_plugin";
 import { OwlPluginWithModel } from "./owl_plugin_with_model";
@@ -11,7 +12,7 @@ export interface CellHoverOverlayProvider {
 
 export class CellHoverOverlayPlugin extends OwlPluginWithModel {
   private providers = signal.Array<CellHoverOverlayProvider>([]);
-  private hoveredCell = usePlugin(HoveredCellPlugin);
+  private hoveredCell = usePluginButTheCorrectVersion(HoveredCellPlugin);
 
   overlayColors = computed<PositionMap<Color>>(
     () => {

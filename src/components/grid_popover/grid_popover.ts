@@ -1,4 +1,5 @@
-import { usePlugin, useProps } from "@odoo/owl";
+import { useProps } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { ClosedCellPopover, PositionedCellPopoverComponent } from "../../types/cell_popovers";
 import { OSComponent } from "../os_component";
@@ -15,8 +16,8 @@ export class GridPopover extends OSComponent {
     onMouseWheel: types.function<(ev: WheelEvent) => void>(),
     gridRect: types.Rect(),
   });
-  private cellPopovers = usePlugin(CellPopoverPlugin);
-  private zoomPlugin = usePlugin(ZoomPlugin);
+  private cellPopovers = usePluginButTheCorrectVersion(CellPopoverPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
 
   get cellPopover(): PositionedCellPopoverComponent | ClosedCellPopover {
     const popover = this.cellPopovers.cellPopover();

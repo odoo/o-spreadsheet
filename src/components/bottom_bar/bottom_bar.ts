@@ -1,5 +1,6 @@
-import { onWillUpdateProps, proxy, signal, usePlugin, useProps } from "@odoo/owl";
+import { onWillUpdateProps, proxy, signal, useProps } from "@odoo/owl";
 import { deepEquals } from "../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { UuidGenerator } from "../../helpers/uuid";
 import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
 import { MenuItemRegistry } from "../../registries/menu_items_registry";
@@ -38,7 +39,7 @@ export class BottomBar extends OSComponent {
 
   static components = { MenuPopover, Ripple, BottomBarSheet, BottomBarStatistic };
 
-  protected isSmallPlugin = usePlugin(IsSmallPlugin);
+  protected isSmallPlugin = usePluginButTheCorrectVersion(IsSmallPlugin);
 
   private bottomBarRef = signal.ref();
   private sheetListRef = signal.ref();

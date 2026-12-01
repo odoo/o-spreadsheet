@@ -1,4 +1,4 @@
-import { onMounted, onWillDestroy, signal, types, usePlugin, useProps, xml } from "@odoo/owl";
+import { onMounted, onWillDestroy, signal, types, useProps, xml } from "@odoo/owl";
 import {
   DEFAULT_FIGURE_HEIGHT,
   DEFAULT_FIGURE_WIDTH,
@@ -7,6 +7,7 @@ import {
 } from "../../constants";
 import { SpreadsheetChart } from "../../helpers/figures/chart";
 import { drawChartOnCanvas } from "../../helpers/figures/charts/chart_ui_common";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { UuidGenerator } from "../../helpers/uuid";
 import { ModelPlugin } from "../../owl_plugins/model_owl_plugin";
 import { SpreadsheetRectPlugin } from "../../owl_plugins/spreadsheet_rect_plugin";
@@ -30,10 +31,10 @@ export function getDefaultChartFigureSize(type: ChartDefinition["type"]): Figure
 }
 
 export function useChartDragAndDrop() {
-  const draggedFigurePlugin = usePlugin(DraggedFigurePlugin);
-  const zoomPlugin = usePlugin(ZoomPlugin);
-  const model = usePlugin(ModelPlugin).model();
-  const spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
+  const draggedFigurePlugin = usePluginButTheCorrectVersion(DraggedFigurePlugin);
+  const zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
+  const model = usePluginButTheCorrectVersion(ModelPlugin).model();
+  const spreadsheetRectPlugin = usePluginButTheCorrectVersion(SpreadsheetRectPlugin);
 
   const startChartDragAndDrop = (ev: PointerEvent, definition: ChartDefinition) => {
     const dragContainerRect = draggedFigurePlugin.containerRect;
@@ -132,7 +133,7 @@ class SimpleChartCanvas extends OSComponent {
   static template = xml/*xml*/ `<canvas class="position-absolute border os-theme-dependant" t-att-style="this.style" t-ref="this.canvasRef"/>`;
 
   canvasRef = signal.ref(HTMLCanvasElement);
-  private zoomPlugin = usePlugin(ZoomPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
 
   private props = useProps({
     definition: types.object<ChartDefinition>(),

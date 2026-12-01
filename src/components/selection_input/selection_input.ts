@@ -1,14 +1,6 @@
-import {
-  onWillStart,
-  onWillUpdateProps,
-  proxy,
-  signal,
-  useEffect,
-  usePlugin,
-  useProps,
-} from "@odoo/owl";
+import { onWillStart, onWillUpdateProps, proxy, signal, useEffect, useProps } from "@odoo/owl";
 import { deepEquals, range } from "../../helpers/misc";
-import { provideAndUsePlugin } from "../../helpers/owl3_helpers";
+import { provideAndUsePlugin, usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
 import { Color } from "../../types/misc";
 import { PropsOf } from "../../types/props_of";
@@ -64,7 +56,7 @@ export class SelectionInput extends OSComponent {
   private focusedInputRef = signal.ref(HTMLInputElement);
   unfocusedInputRef = signal.ref(HTMLInputElement);
   private selectionRef = signal.ref();
-  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+  private domFocusableElementPlugin = usePluginButTheCorrectVersion(DOMFocusableElementPlugin);
 
   selectionPlugin = provideAndUsePlugin(SelectionInputPlugin, {
     initialRanges: this.props.ranges,

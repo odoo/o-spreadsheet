@@ -1,7 +1,10 @@
-import { onWillUnmount, signal, usePlugin, useProps } from "@odoo/owl";
+import { onWillUnmount, signal, useProps } from "@odoo/owl";
 import { drawGaugeChart } from "../../../../helpers/figures/charts/gauge_chart_rendering";
 import { deepEquals } from "../../../../helpers/misc";
-import { useEffectAfterPatch } from "../../../../helpers/owl3_helpers";
+import {
+  useEffectAfterPatch,
+  usePluginButTheCorrectVersion,
+} from "../../../../helpers/owl3_helpers";
 import { DevicePixelRatioPlugin } from "../../../../owl_plugins/device_pixel_ratio_owl_plugin";
 import { ZoomPlugin } from "../../../../owl_plugins/zoom_plugin";
 import { EASING_FN } from "../../../../registries/cell_animation_registry";
@@ -23,9 +26,9 @@ export class GaugeChartComponent extends OSComponent {
 
   private canvas = signal.ref(HTMLCanvasElement);
 
-  private chartAnimationPlugin = usePlugin(ChartAnimationPlugin);
-  private zoomPlugin = usePlugin(ZoomPlugin);
-  private devicePixelRatioPlugin = usePlugin(DevicePixelRatioPlugin);
+  private chartAnimationPlugin = usePluginButTheCorrectVersion(ChartAnimationPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
+  private devicePixelRatioPlugin = usePluginButTheCorrectVersion(DevicePixelRatioPlugin);
   private canvasRect = useElementRect(this.canvas);
 
   get runtime(): GaugeChartRuntime {

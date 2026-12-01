@@ -1,4 +1,5 @@
-import { onWillDestroy, Plugin, signal, useConfig, usePlugin } from "@odoo/owl";
+import { onWillDestroy, Plugin, signal, useConfig } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { GridRenderingContext, LayerName, OrderedLayers } from "../types/rendering";
 import { ModelPlugin } from "./model_owl_plugin";
 
@@ -10,7 +11,7 @@ export interface Renderer {
 export class RendererPlugin extends Plugin {
   layers: LayerName[] = useConfig("layers") || OrderedLayers();
   renderers = signal.Object<Partial<Record<LayerName, Renderer[]>>>({});
-  modelPlugin = usePlugin(ModelPlugin);
+  modelPlugin = usePluginButTheCorrectVersion(ModelPlugin);
 
   private context: GridRenderingContext | undefined = undefined;
 

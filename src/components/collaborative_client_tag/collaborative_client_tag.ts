@@ -1,14 +1,15 @@
 import { cssPropertiesToCss } from "../helpers/css";
 import { OSComponent } from "../os_component";
 
-import { usePlugin, useProps } from "@odoo/owl";
+import { useProps } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { types } from "../props_validation";
 
 export class ClientTag extends OSComponent {
   static template = "o-spreadsheet-ClientTag";
 
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   protected props = useProps({
     active: types.boolean(),

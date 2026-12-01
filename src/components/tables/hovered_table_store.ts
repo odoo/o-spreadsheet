@@ -1,5 +1,5 @@
-import { usePlugin } from "@odoo/owl";
 import { range } from "../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { CellHoverOverlayPlugin } from "../../owl_plugins/cell_hover_overlay_owl_plugin";
 import { SpreadsheetStore } from "../../stores/spreadsheet_store";
 import { CellPosition } from "../../types/misc";
@@ -9,7 +9,7 @@ export class HoveredTableStore extends SpreadsheetStore {
   mutators = ["hover"] as const;
   storeGetters = ["getCellHoverOverlayColor"] as const;
 
-  private hoveredCellOverlayPlugin = usePlugin(CellHoverOverlayPlugin);
+  private hoveredCellOverlayPlugin = usePluginButTheCorrectVersion(CellHoverOverlayPlugin);
 
   constructor(get: Get) {
     super(get);

@@ -1,7 +1,8 @@
-import { proxy, usePlugin } from "@odoo/owl";
+import { proxy } from "@odoo/owl";
 import { HIGHLIGHT_IN_SELECTION_COLOR } from "../../../../constants";
 import { StatValue } from "../../../../helpers/data_statistics/statistics_items";
 import { GENERIC_STAT_ITEMS } from "../../../../helpers/data_statistics/statistics_suggestion";
+import { usePluginButTheCorrectVersion } from "../../../../helpers/owl3_helpers";
 import { positions, positionToZone } from "../../../../helpers/zones";
 import { ModelPlugin } from "../../../../owl_plugins/model_owl_plugin";
 import { EvaluatedCell } from "../../../../types/cells";
@@ -12,7 +13,7 @@ export function useStatHighlights(
   doesCellMatchStatistic: (cell: EvaluatedCell, hoveredStat: StatValue) => boolean,
   headerInZone: boolean = false
 ): (stat: StatValue, isHovered: boolean) => void {
-  const modelPlugin = usePlugin(ModelPlugin);
+  const modelPlugin = usePluginButTheCorrectVersion(ModelPlugin);
   const state = proxy<{ hoveredStat?: StatValue }>({ hoveredStat: undefined });
 
   function shouldHighlight(stat: StatValue) {

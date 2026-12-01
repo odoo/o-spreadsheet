@@ -1,4 +1,4 @@
-import { usePlugin } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { Model } from "../model";
 import { RendererPlugin } from "../owl_plugins/renderer_plugin";
 import { DisposableStore } from "../store_engine/store";
@@ -11,7 +11,7 @@ export class SpreadsheetStore extends DisposableStore {
   // cast the model store as Model to allow model.dispatch to return the DispatchResult
   protected model = this.get(ModelStore) as Model;
   protected getters = this.model.getters;
-  protected renderer = usePlugin(RendererPlugin);
+  protected renderer = usePluginButTheCorrectVersion(RendererPlugin);
 
   constructor(get: Get) {
     super(get);

@@ -1,5 +1,6 @@
-import { proxy, signal, usePlugin, useProps } from "@odoo/owl";
+import { proxy, signal, useProps } from "@odoo/owl";
 import { DEFAULT_BORDER_DESC } from "../../constants";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { BorderPosition, BorderStyle, Color, Pixel } from "../../types/misc";
 import { Rect } from "../../types/rendering";
@@ -25,7 +26,7 @@ export class BorderEditorWidget extends OSComponent {
     class: types.string().optional(),
   });
   topBarToolPlugin!: ToolBarDropdownPlugin;
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   borderEditorButtonRef = signal.ref();
   state: State = proxy({

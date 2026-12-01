@@ -1,4 +1,5 @@
-import { computed, PluginInstance, providePlugins, signal, usePlugin } from "@odoo/owl";
+import { computed, PluginInstance, providePlugins, signal } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { PrintModePlugin } from "../../owl_plugins/print_mode_owl_plugin";
 import { cssPropertiesToCss } from "../helpers/css";
 import { OSComponent } from "../os_component";
@@ -28,8 +29,8 @@ export class SpreadsheetPrint extends OSComponent {
 
   setup() {
     providePlugins([SpreadsheetPrintPlugin]);
-    this.printPlugin = usePlugin(SpreadsheetPrintPlugin);
-    this.printModePlugin = usePlugin(PrintModePlugin);
+    this.printPlugin = usePluginButTheCorrectVersion(SpreadsheetPrintPlugin);
+    this.printModePlugin = usePluginButTheCorrectVersion(PrintModePlugin);
     this.printIframe = usePrintIframe({
       iframeRef: this.iframeRef,
       pageCount: computed(() => this.printPlugin.printPages().length),

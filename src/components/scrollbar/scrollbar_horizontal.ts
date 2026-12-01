@@ -1,4 +1,5 @@
-import { usePlugin, useProps, xml } from "@odoo/owl";
+import { useProps, xml } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { OSComponent } from "../os_component";
@@ -7,8 +8,8 @@ import { ScrollBar } from "./scrollbar";
 
 export class HorizontalScrollBar extends OSComponent {
   static components = { ScrollBar };
-  private viewPlugin = usePlugin(ViewportsPlugin);
-  private zoomPlugin = usePlugin(ZoomPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
   static template = xml/*xml*/ `
       <ScrollBar
         t-if="this.isDisplayed"

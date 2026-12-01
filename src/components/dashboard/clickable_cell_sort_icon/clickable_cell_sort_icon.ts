@@ -5,7 +5,8 @@ import { Color, Style } from "../../../types/misc";
 import { cssPropertiesToCss } from "../../helpers/css";
 import { OSComponent } from "../../os_component";
 
-import { usePlugin, useProps } from "@odoo/owl";
+import { useProps } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { CellHoverOverlayPlugin } from "../../../owl_plugins/cell_hover_overlay_owl_plugin";
 import { types } from "../../props_validation";
 
@@ -16,7 +17,7 @@ export class ClickableCellSortIcon extends OSComponent {
     position: types.CellPosition(),
     sortDirection: types.or([types.SortDirection, types.literal("none")]),
   });
-  private hoveredCellOverlayPlugin = usePlugin(CellHoverOverlayPlugin);
+  private hoveredCellOverlayPlugin = usePluginButTheCorrectVersion(CellHoverOverlayPlugin);
 
   get style() {
     const cellStyle = this.model().getters.getCellComputedStyle(this.props.position);

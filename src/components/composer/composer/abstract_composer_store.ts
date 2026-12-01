@@ -1,4 +1,3 @@
-import { usePlugin } from "@odoo/owl";
 import { DEFAULT_TOKEN_COLOR, tokenColors } from "../../../constants";
 import { composerTokenize, EnrichedToken } from "../../../formulas/composer_tokenizer";
 import { AST, iterateAstNodes, parseTokens } from "../../../formulas/parser";
@@ -10,6 +9,7 @@ import { canonicalizeNumberContent } from "../../../helpers/locale";
 import { evaluationResultToDisplayString } from "../../../helpers/matrix";
 import { clip, concat, isFormula } from "../../../helpers/misc";
 import { isNumber } from "../../../helpers/numbers";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { cycleFixedReference } from "../../../helpers/reference_type";
 import { splitReference } from "../../../helpers/references";
 import { fuzzyLookup } from "../../../helpers/search";
@@ -82,16 +82,16 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
   protected selectionEnd: number = 0;
   protected initialContent: string | undefined = "";
   private colorIndexByRange: { [xc: string]: number } = {};
-  private autoCompletePlugin = usePlugin(AutoCompletePlugin);
+  private autoCompletePlugin = usePluginButTheCorrectVersion(AutoCompletePlugin);
   private hasSelectedAProposal: boolean = false;
 
   hoveredTokens: EnrichedToken[] = [];
   hoveredContentEvaluation: string = "";
 
   private autoCompleteKeepLast = new KeepLast<AutoCompleteProvider | undefined>();
-  protected notificationPlugin = usePlugin(NotificationPlugin);
-  private highlightPlugin = usePlugin(HighlightPlugin);
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  protected notificationPlugin = usePluginButTheCorrectVersion(NotificationPlugin);
+  private highlightPlugin = usePluginButTheCorrectVersion(HighlightPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   constructor(get: Get) {
     super(get);

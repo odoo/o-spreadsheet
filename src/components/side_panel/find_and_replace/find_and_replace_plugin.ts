@@ -4,8 +4,9 @@ import { HighlightPlugin, HighlightProvider } from "../../../owl_plugins/highlig
 import { Command } from "../../../types/commands";
 import { CellPosition, Color, Highlight, UID } from "../../../types/misc";
 
-import { computed, onWillDestroy, signal, usePlugin } from "@odoo/owl";
+import { computed, onWillDestroy, signal } from "@odoo/owl";
 import { canonicalizeNumberContent } from "../../../helpers/locale";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { NotificationPlugin } from "../../../owl_plugins/notification_owl_plugin";
 import { OwlPluginWithModel } from "../../../owl_plugins/owl_plugin_with_model";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
@@ -35,9 +36,9 @@ export class FindAndReplacePlugin extends OwlPluginWithModel implements Highligh
   private isSearchDirty = false;
   private shouldFinalizeUpdateSelection = false;
 
-  private notificationPlugin = usePlugin(NotificationPlugin);
-  private highlightPlugin = usePlugin(HighlightPlugin);
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private notificationPlugin = usePluginButTheCorrectVersion(NotificationPlugin);
+  private highlightPlugin = usePluginButTheCorrectVersion(HighlightPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   // fixme: why do we make selectedMatchIndex on top of a selected
   // property in the matches?

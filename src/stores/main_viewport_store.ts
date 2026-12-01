@@ -1,4 +1,4 @@
-import { usePlugin } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../helpers/owl3_helpers";
 import { findCellInNewZone, isEqual } from "../helpers/zones";
 import { ViewportsPlugin } from "../owl_plugins/viewports_owl_plugin";
 import { Command } from "../types/commands";
@@ -11,7 +11,7 @@ import { SpreadsheetStore } from "./spreadsheet_store";
  * The goal of this store is to make its attached viewport store follow the active sheet
  */
 export class MainViewportStore extends SpreadsheetStore {
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   private sheetIdAtFinalize: UID | undefined = undefined;
 

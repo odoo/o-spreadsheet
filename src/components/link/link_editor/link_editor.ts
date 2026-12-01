@@ -1,7 +1,8 @@
-import { onMounted, proxy, signal, usePlugin, useProps } from "@odoo/owl";
+import { onMounted, proxy, signal, useProps } from "@odoo/owl";
 import { urlRegistry, urlRepresentation } from "../../../helpers/links";
 import { canonicalizeNumberContent } from "../../../helpers/locale";
 import { markdownLink } from "../../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { fuzzyLookup } from "../../../helpers/search";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
 import { CellPopoverComponent, PopoverBuilders } from "../../../types/cell_popovers";
@@ -41,7 +42,7 @@ export class LinkEditor extends OSComponent {
   urlInputContainer = signal.ref();
 
   private state!: LinkState;
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   setup() {
     this.state = proxy(this.defaultState);

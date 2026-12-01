@@ -1,4 +1,5 @@
-import { computed, signal, usePlugin } from "@odoo/owl";
+import { computed, signal } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { positionToZone } from "../../helpers/zones";
 import { DelayedHoveredCellPlugin } from "../../owl_plugins/hovered_cell_owl_plugin";
 import { OwlPluginWithModel } from "../../owl_plugins/owl_plugin_with_model";
@@ -19,8 +20,8 @@ export class CellPopoverPlugin extends OwlPluginWithModel {
     undefined
   );
 
-  protected hoveredCell = usePlugin(DelayedHoveredCellPlugin);
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  protected hoveredCell = usePluginButTheCorrectVersion(DelayedHoveredCellPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   handle(cmd: Command) {
     switch (cmd.type) {

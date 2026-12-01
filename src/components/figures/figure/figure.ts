@@ -1,4 +1,5 @@
-import { computed, proxy, shallowEqual, signal, useEffect, usePlugin, useProps } from "@odoo/owl";
+import { computed, proxy, shallowEqual, signal, useEffect, useProps } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { ClipboardPlugin } from "../../../owl_plugins/clipboard_owl_plugin";
 import { ZoomPlugin } from "../../../owl_plugins/zoom_plugin";
 import { figureRegistry } from "../../../registries/figures_registry";
@@ -46,8 +47,8 @@ export class FigureComponent extends OSComponent {
 
   private figureRef = signal.ref();
 
-  private zoomPlugin = usePlugin(ZoomPlugin);
-  private clipboardPlugin = usePlugin(ClipboardPlugin);
+  private zoomPlugin = usePluginButTheCorrectVersion(ZoomPlugin);
+  private clipboardPlugin = usePluginButTheCorrectVersion(ClipboardPlugin);
 
   get isSelected(): boolean {
     return (

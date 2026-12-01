@@ -1,4 +1,5 @@
-import { proxy, signal, usePlugin, useProps } from "@odoo/owl";
+import { proxy, signal, useProps } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../../../helpers/owl3_helpers";
 import { chartDataSourceRegistry } from "../../../../registries/chart_data_source_registry";
 import { chartSubtypeRegistry } from "../../../../registries/chart_subtype_registry";
 import { CHART_TYPES, ChartDefinition, ChartType } from "../../../../types/chart/chart";
@@ -31,7 +32,7 @@ export class ChartTypePicker extends OSComponent {
     chartId: types.UID(),
   });
 
-  private mainChartPanelPlugin = usePlugin(MainChartPanelPlugin);
+  private mainChartPanelPlugin = usePluginButTheCorrectVersion(MainChartPanelPlugin);
 
   selectRef = signal.ref();
 

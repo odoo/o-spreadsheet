@@ -8,7 +8,8 @@ import { isMiddleClickOrCtrlClick } from "../../helpers/dom_helpers";
 import { OSComponent } from "../../os_component";
 import { CellPopoverPlugin } from "../../popover/cell_popover_owl_plugin";
 
-import { usePlugin, useProps } from "@odoo/owl";
+import { useProps } from "@odoo/owl";
+import { usePluginButTheCorrectVersion } from "../../../helpers/owl3_helpers";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
 import { types } from "../../props_validation";
 
@@ -20,8 +21,8 @@ export class LinkDisplay extends OSComponent {
     onClosed: types.function().optional(),
   });
 
-  private cellPopovers = usePlugin(CellPopoverPlugin);
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private cellPopovers = usePluginButTheCorrectVersion(CellPopoverPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   get cell(): EvaluatedCell {
     const { col, row } = this.props.cellPosition;

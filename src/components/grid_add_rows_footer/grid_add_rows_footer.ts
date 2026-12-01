@@ -1,5 +1,6 @@
-import { proxy, signal, useListener, usePlugin } from "@odoo/owl";
+import { proxy, signal, useListener } from "@odoo/owl";
 import { FOOTER_HEIGHT } from "../../constants";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { _t } from "../../translation";
@@ -11,8 +12,8 @@ export class GridAddRowsFooter extends OSComponent {
   static template = "o-spreadsheet-GridAddRowsFooter";
   static components = { ValidationMessages };
 
-  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private domFocusableElementPlugin = usePluginButTheCorrectVersion(DOMFocusableElementPlugin);
+  private viewPlugin = usePluginButTheCorrectVersion(ViewportsPlugin);
 
   inputRef = signal.ref(HTMLInputElement);
   state = proxy({

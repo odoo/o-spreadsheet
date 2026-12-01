@@ -1,5 +1,6 @@
-import { onMounted, onWillUnmount, Signal, usePlugin } from "@odoo/owl";
+import { onMounted, onWillUnmount, Signal } from "@odoo/owl";
 import { deepEquals } from "../../helpers/misc";
+import { usePluginButTheCorrectVersion } from "../../helpers/owl3_helpers";
 import { useLayoutEffect } from "../../owl3_compatibility_layer";
 import { HighlightPlugin, HighlightProvider } from "../../owl_plugins/highlight_plugin";
 import { useStoreProvider } from "../../store_engine/store_hooks";
@@ -19,7 +20,7 @@ export function useHighlightsOnHover(
 
 export function useHighlights(highlightProvider: HighlightProvider) {
   const stores = useStoreProvider();
-  const highlightPlugin = usePlugin(HighlightPlugin);
+  const highlightPlugin = usePluginButTheCorrectVersion(HighlightPlugin);
   onMounted(() => {
     highlightPlugin.register(highlightProvider);
   });
