@@ -30,6 +30,7 @@ import {
 } from "../../../src/types/chart/scorecard_chart";
 import { OwlPluginGetter, SpreadsheetActionEnv } from "../../../src/types/spreadsheet_env";
 import { xmlEscape } from "../../../src/xlsx/helpers/xml_helpers";
+import { registerCleanup } from "../../setup/jest.setup";
 import {
   getChartConfiguration,
   openChartConfigSidePanel,
@@ -3157,6 +3158,9 @@ describe("charts", () => {
     await nextTick();
     expect(updateChart).not.toHaveBeenCalled();
     const devicePixelRatioPlugin = getPlugin(DevicePixelRatioPlugin);
+    const originalDevicePixelRatio = window.devicePixelRatio;
+    registerCleanup(() => (window.devicePixelRatio = originalDevicePixelRatio));
+    window.devicePixelRatio = 2;
     // In practice this is triggered by MediaQueryList changes, which is not supported in JSDOM
     devicePixelRatioPlugin.devicePixelRatio.set(2);
     await nextTick();
