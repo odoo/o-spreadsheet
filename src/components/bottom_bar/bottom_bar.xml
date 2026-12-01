@@ -91,6 +91,7 @@
         maxHeight="this.menuState.maxHeight"
         onClose="() => this.closeMenu()"
         menuId="this.menuState.menuId"
+        disableKeyboardNavigation="this.menuState.disableKeyboardNavigation"
       />
     </div>
   </t>
