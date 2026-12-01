@@ -11,6 +11,11 @@ export function createZoomAwareChartJsPlatform(
     return undefined;
   }
   return class ZoomAwarePlatform extends BaseDomPlatform {
+    // The canvas is displayed `zoom` times: scale its pixels too, to match the screen pixels
+    getDevicePixelRatio() {
+      return super.getDevicePixelRatio() * getZoom();
+    }
+
     // getBoundingClientRect() is zoomed: use the unzoomed container size to avoid a flicker
     getMaximumSize(
       canvas: HTMLCanvasElement,

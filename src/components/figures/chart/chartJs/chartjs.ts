@@ -22,7 +22,7 @@ import { chartShowValuesPlugin } from "./chartjs_show_values_plugin";
 import { sunburstHoverPlugin } from "./chartjs_sunburst_hover_plugin";
 import { sunburstLabelsPlugin } from "./chartjs_sunburst_labels_plugin";
 import { waterfallLinesPlugin } from "./chartjs_waterfall_plugin";
-import { createZoomAwareChartJsPlatform } from "./chartjs_zoom_aware_platform";
+import { createZoomAwareChartJsPlatform, rescaleChartJs } from "./chartjs_zoom_aware_platform";
 import { zoomWindowPlugin } from "./zoomable_chart/zoomable_chartjs_plugins";
 
 interface Props {
@@ -88,8 +88,6 @@ export class ChartJsComponent extends Component<Props, SpreadsheetChildEnv> {
   protected currentRuntime!: ChartJSRuntime;
   protected animationStore: Store<ChartAnimationStore> | undefined;
 
-  private currentDevicePixelRatio = window.devicePixelRatio;
-
   get chartRuntime(): ChartJSRuntime {
     const runtime = this.env.model.getters.getChartRuntime(this.props.chartId);
     if (!("chartJsConfig" in runtime)) {
@@ -120,11 +118,13 @@ export class ChartJsComponent extends Component<Props, SpreadsheetChildEnv> {
           this.updateChartJs(deepCopy(runtime));
         }
         this.currentRuntime = runtime;
-      } else if (this.currentDevicePixelRatio !== window.devicePixelRatio) {
-        this.currentDevicePixelRatio = window.devicePixelRatio;
-        this.updateChartJs(deepCopy(this.currentRuntime));
       }
+      this.rescaleCharts();
     });
+  }
+
+  protected rescaleCharts() {
+    rescaleChartJs(this.chart);
   }
 
   protected unmount() {
