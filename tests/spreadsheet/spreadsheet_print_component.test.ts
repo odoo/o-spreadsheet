@@ -1,3 +1,4 @@
+import { PluginInstance } from "@odoo/owl";
 import { createCanvas } from "canvas";
 import { Model } from "../../src";
 import { SpreadsheetPrint } from "../../src/components/spreadsheet_print/spreadsheet_print";
@@ -27,7 +28,8 @@ import {
   setGrid,
   toRangeData,
 } from "../test_helpers/helpers";
-import { getLastZonesRendered, spyStoreCreation, StoreSpy } from "../test_helpers/stores";
+import { OwlPluginSpy, spyPluginCreation } from "../test_helpers/owl_plugins_helpers";
+import { getLastZonesRendered } from "../test_helpers/renderer_helpers";
 
 function getPrintIframe() {
   return document.querySelector<HTMLIFrameElement>("iframe.o-print-preview")!;
@@ -106,13 +108,13 @@ describe("Spreadsheet integration tests", () => {
 describe("Spreadsheet print rendering", () => {
   let model: Model;
   let sheetId: string;
-  let storeSpy: StoreSpy;
+  let gridRenderers: OwlPluginSpy<typeof GridRenderer>;
   let getPlugin: OwlPluginGetter;
 
   beforeEach(async () => {
     model = new Model();
     sheetId = model.getters.getActiveSheetId();
-    storeSpy = spyStoreCreation();
+    gridRenderers = spyPluginCreation(GridRenderer);
   });
 
   afterEach(() => {
@@ -161,7 +163,7 @@ describe("Spreadsheet print rendering", () => {
     await mountSpreadsheetPrint();
 
     expect(getPrintPages()).toHaveLength(1);
-    expect(getLastZonesRendered(storeSpy)).toEqual([
+    expect(getLastZonesRendered(gridRenderers)).toEqual([
       { sheetId, left: 0, top: 0, right: 2, bottom: 8 },
     ]);
 
@@ -185,7 +187,7 @@ describe("Spreadsheet print rendering", () => {
     const figure = { figureId: "figureId", col: 0, row: 0, size: { width: 200, height: 200 } };
 
     expect(getPrintPages()).toHaveLength(1);
-    expect(getLastZonesRendered(storeSpy)).toEqual([
+    expect(getLastZonesRendered(gridRenderers)).toEqual([
       { sheetId, left: 0, top: 0, right: 0, bottom: 0 },
     ]);
     expect(drawChartSpy).not.toHaveBeenCalled();
@@ -194,7 +196,7 @@ describe("Spreadsheet print rendering", () => {
     await nextTick();
 
     expect(getPrintPages()).toHaveLength(1);
-    expect(getLastZonesRendered(storeSpy)).toEqual([
+    expect(getLastZonesRendered(gridRenderers)).toEqual([
       { sheetId, left: 0, top: 0, right: 2, bottom: 8 },
     ]);
     expect(drawChartSpy).toHaveBeenCalled();
@@ -327,7 +329,7 @@ describe("Spreadsheet print rendering", () => {
       sheetId,
       { col: 1, row: 1, size: { width: 400, height: 200 } }
     );
-    const renderersDrawingPrintedSheet = new Set<GridRenderer>();
+    const renderersDrawingPrintedSheet = new Set<PluginInstance<typeof GridRenderer>>();
     const originalDrawLayer = GridRenderer.prototype.drawLayer;
     jest.spyOn(GridRenderer.prototype, "drawLayer").mockImplementation(function (this, ctx, ...a) {
       if (ctx.sheetId === sheetId) {

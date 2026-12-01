@@ -1,10 +1,6 @@
-import { Model, StoreConstructor, StoreParams, UID, Zone } from "../../src";
-import { recomputeZones } from "../../src/helpers/recompute_zones";
-import { toZone } from "../../src/helpers/zones";
+import { Model, StoreConstructor, StoreParams } from "../../src";
 import { DependencyContainer } from "../../src/store_engine/dependency_container";
 import { globalStores } from "../../src/store_engine/store_registries";
-import { GridRenderer } from "../../src/stores/grid_renderer_store";
-
 import { ModelStore } from "../../src/stores/model_store";
 import { makeSpreadsheetActionTestEnv, mockNotificationMethods } from "./helpers";
 
@@ -92,15 +88,4 @@ export function spyStoreCreation(): StoreSpy {
     });
 
   return { getStores: (Store: StoreConstructor) => storeInstances.get(Store) || [] };
-}
-
-export function getLastZonesRendered(storeSpy: StoreSpy) {
-  const drawnZones: (Zone & { sheetId: UID })[] = [];
-  for (const gridRenderer of storeSpy.getStores(GridRenderer) as GridRenderer[]) {
-    const boxesXcs = gridRenderer["lastRenderBoxes"].keys();
-    const sheetId = gridRenderer["lastRenderSheetId"]!;
-    const zones = recomputeZones(Array.from(boxesXcs).map((xc) => toZone(xc)));
-    drawnZones.push(...zones.map((zone) => ({ sheetId, ...zone })));
-  }
-  return drawnZones;
 }

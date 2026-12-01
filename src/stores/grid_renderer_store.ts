@@ -1,4 +1,4 @@
-import { PluginInstance, usePlugin } from "@odoo/owl";
+import { onWillDestroy, Plugin, PluginInstance, types, useConfig, usePlugin } from "@odoo/owl";
 import { getPath2D } from "../components/icons/icons";
 import {
   CANVAS_SHIFT,
@@ -30,14 +30,13 @@ import {
   union,
   zoneToXc,
 } from "../helpers/zones";
-import { Model } from "../model";
 import { CellHoverOverlayPlugin } from "../owl_plugins/cell_hover_overlay_owl_plugin";
 import { FormulaFingerprintPlugin } from "../owl_plugins/formula_fingerprints_store";
 import { HoveredIconPlugin } from "../owl_plugins/hovered_icon_plugin";
+import { ModelPlugin } from "../owl_plugins/model_owl_plugin";
 import { RendererPlugin } from "../owl_plugins/renderer_plugin";
 import { ReadonlyViewportCollection } from "../owl_plugins/viewports_owl_plugin";
 import { cellAnimationRegistry } from "../registries/cell_animation_registry";
-import { DisposableStore } from "../store_engine/store";
 import { CellValueType } from "../types/cells";
 import { Command, CoreCommand } from "../types/commands";
 import { RenderingGetters } from "../types/getters";
@@ -50,8 +49,6 @@ import {
   RenderingBox,
   Viewport,
 } from "../types/rendering";
-import { Get } from "../types/store_engine";
-import { ModelStore } from "./model_store";
 
 export const CELL_ANIMATION_DURATION = 200;
 
@@ -62,45 +59,42 @@ interface Animation {
   animationTypes: string[];
 }
 
-export class GridRenderer extends DisposableStore {
-  private renderer: PluginInstance<typeof RendererPlugin>;
-  storeGetters = ["drawLayer"] as const;
+export class GridRenderer extends Plugin {
+  private renderer = useConfig(
+    "rendererPlugin",
+    types.object<PluginInstance<typeof RendererPlugin>>().optional(usePlugin(RendererPlugin))
+  );
+  private shouldRender = useConfig("shouldRender", types.boolean().optional(true));
 
   private fingerprints = usePlugin(FormulaFingerprintPlugin);
   private cellHoverOverlayPlugin = usePlugin(CellHoverOverlayPlugin);
   private hoveredIcon = usePlugin(HoveredIconPlugin);
+  private modelPlugin = usePlugin(ModelPlugin);
 
   private lastRenderSheetId: UID | undefined = undefined;
   private lastRenderBoxes: Map<string, Box> = new Map();
   private preventNewAnimationsInNextFrame = false;
   private zonesWithPreventedAnimationsInNextFrame: Record<UID, Zone[]> = {};
   private animations: Map<string, Animation> = new Map();
-  protected getters: RenderingGetters;
-  private shouldRender: boolean = true;
 
-  constructor(
-    get: Get,
-    {
-      shouldRender = true,
-      renderer,
-    }: { shouldRender?: boolean; renderer?: PluginInstance<typeof RendererPlugin> } = {}
-  ) {
-    super(get);
-    this.renderer = renderer ?? usePlugin(RendererPlugin);
-    const model = get(ModelStore) as Model;
-    this.getters = model.getters;
-    this.shouldRender = shouldRender;
+  get getters(): RenderingGetters {
+    return this.modelPlugin.model().getters;
+  }
 
+  setup() {
+    super.setup();
+
+    const model = this.modelPlugin.model();
     model.on("command-dispatched", this, this.handle);
     model.on("command-finalized", this, this.finalize);
-    if (shouldRender) {
+    if (this.shouldRender) {
       this.renderer.register(this);
     }
 
-    this.onDispose(() => {
+    onWillDestroy(() => {
       model.off("command-dispatched", this);
       model.off("command-finalized", this);
-      if (shouldRender) {
+      if (this.shouldRender) {
         this.renderer.unRegister(this);
       }
     });

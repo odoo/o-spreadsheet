@@ -1,3 +1,4 @@
+import { PluginInstance } from "@odoo/owl";
 import {
   Align,
   BorderPosition,
@@ -85,7 +86,7 @@ MockCanvasRenderingContext2D.prototype.measureText = function (text: string) {
   };
 };
 
-function getBoxFromText(gridRenderer: GridRenderer, text: string): Box {
+function getBoxFromText(gridRenderer: PluginInstance<typeof GridRenderer>, text: string): Box {
   return gridRenderer["lastRenderBoxes"]
     .values()
     .find((b) => (b.content?.textLines || []).join(" ") === text)!;
@@ -106,9 +107,11 @@ function removeOffsetOfFillStyles(fillStyles: any[]): any[] {
 }
 
 function setRenderer(model: Model = new Model(), layers: LayerName[] = ["Background"]) {
-  const { container, getPlugin } = makeOwlPluginManager([SelectionRendererPlugin], { model });
-  const gridRendererStore = container.get(GridRenderer);
-  gridRendererStore["getBoxesWithAnimations"] = function (boxes: Box[]) {
+  const { container, getPlugin } = makeOwlPluginManager([SelectionRendererPlugin, GridRenderer], {
+    model,
+  });
+  const gridRenderer = getPlugin(GridRenderer);
+  gridRenderer["getBoxesWithAnimations"] = function (boxes: Box[]) {
     for (const box of boxes) {
       this["lastRenderBoxes"].set(box.id, box);
     }
@@ -124,7 +127,7 @@ function setRenderer(model: Model = new Model(), layers: LayerName[] = ["Backgro
     }
   };
   const sheetId = model.getters.getActiveSheetId();
-  return { model, gridRendererStore, drawGridRenderer, container, sheetId, getPlugin };
+  return { model, gridRenderer, drawGridRenderer, container, sheetId, getPlugin };
 }
 
 describe("renderer", () => {
@@ -623,7 +626,7 @@ describe("renderer", () => {
   });
 
   test("formula fingerprints", () => {
-    const { drawGridRenderer, model, gridRendererStore, sheetId, getPlugin } = setRenderer(
+    const { drawGridRenderer, model, gridRenderer, sheetId, getPlugin } = setRenderer(
       new Model({ sheets: [{ colNumber: 1, rowNumber: 6 }] })
     );
     const fingerprints = getPlugin(FormulaFingerprintPlugin);
@@ -644,15 +647,15 @@ describe("renderer", () => {
     const renderingCtx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
     drawGridRenderer(renderingCtx);
 
-    expect(getBoxFromText(gridRendererStore, "Hi")).toMatchObject({
+    expect(getBoxFromText(gridRenderer, "Hi")).toMatchObject({
       ...viewPlugin.viewports().getVisibleRect(sheetId, toZone("A2")),
       style: { fillColor: undefined },
     });
-    expect(getBoxFromText(gridRendererStore, "hello")).toMatchObject({
+    expect(getBoxFromText(gridRenderer, "hello")).toMatchObject({
       ...viewPlugin.viewports().getVisibleRect(sheetId, toZone("A3")),
       style: { fillColor: getFingerprint(fingerprints, "A3") },
     });
-    expect(getBoxFromText(gridRendererStore, "merge")).toMatchObject({
+    expect(getBoxFromText(gridRenderer, "merge")).toMatchObject({
       ...viewPlugin.viewports().getVisibleRect(sheetId, toZone("A4:A5")),
       style: { fillColor: getFingerprint(fingerprints, "A4") },
     });
@@ -931,11 +934,11 @@ describe("renderer", () => {
     const pivotModel = createModelWithTestPivotDataset();
     createSheet(pivotModel, { sheetId: "2", activate: true });
     setCellContent(pivotModel, "A1", "=PIVOT(1)");
-    const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer(pivotModel);
+    const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer(pivotModel);
     setFormatting(model, "B1", { align: "right" });
     const contex2D = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
     drawGridRenderer(contex2D);
-    const box = getBoxFromText(gridRendererStore, "Alice");
+    const box = getBoxFromText(gridRenderer, "Alice");
     expect(box.x).toBeDefined();
     expect(box?.content?.align).toEqual("right");
   });
@@ -944,7 +947,7 @@ describe("renderer", () => {
     "Overflowing left-aligned content is correctly clipped",
     (overflowingContent) => {
       let box: Box;
-      const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer(
+      const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer(
         new Model({
           sheets: [
             {
@@ -963,7 +966,7 @@ describe("renderer", () => {
       const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
       drawGridRenderer(ctx);
 
-      box = getBoxFromText(gridRendererStore, overflowingContent);
+      box = getBoxFromText(gridRenderer, overflowingContent);
       // no clip
       expect(box.clipRect).toBeUndefined();
       expect(box.isOverflow).toBeTruthy();
@@ -971,14 +974,14 @@ describe("renderer", () => {
       // no clipping at the left
       setCellContent(model, "A1", "Content at the left");
       drawGridRenderer(ctx);
-      box = getBoxFromText(gridRendererStore, overflowingContent);
+      box = getBoxFromText(gridRenderer, overflowingContent);
       expect(box.clipRect).toBeUndefined();
       expect(box.isOverflow).toBeTruthy();
 
       // clipping at the right
       setCellContent(model, "C1", "Content at the right");
       drawGridRenderer(ctx);
-      box = getBoxFromText(gridRendererStore, overflowingContent);
+      box = getBoxFromText(gridRenderer, overflowingContent);
       expect(box.clipRect).toEqual({
         x: DEFAULT_CELL_WIDTH,
         y: 0,
@@ -993,7 +996,7 @@ describe("renderer", () => {
     (style) => {
       const overflowingNumber = "100000000000000";
       let box: Box;
-      const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer(
+      const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer(
         new Model({
           sheets: [
             {
@@ -1012,7 +1015,7 @@ describe("renderer", () => {
       const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
       drawGridRenderer(ctx);
 
-      box = getBoxFromText(gridRendererStore, overflowingNumber);
+      box = getBoxFromText(gridRenderer, overflowingNumber);
       // no clip
       expect(box.clipRect).toBeUndefined();
       expect(box.isOverflow).toBeTruthy();
@@ -1020,14 +1023,14 @@ describe("renderer", () => {
       // no clipping at the left
       setCellContent(model, "A1", "Content at the left");
       drawGridRenderer(ctx);
-      box = getBoxFromText(gridRendererStore, overflowingNumber);
+      box = getBoxFromText(gridRenderer, overflowingNumber);
       expect(box.clipRect).toBeUndefined();
       expect(box.isOverflow).toBeTruthy();
 
       // clipping at the right
       setCellContent(model, "C1", "Content at the right");
       drawGridRenderer(ctx);
-      box = getBoxFromText(gridRendererStore, overflowingNumber);
+      box = getBoxFromText(gridRenderer, overflowingNumber);
       expect(box.clipRect).toEqual({
         x: DEFAULT_CELL_WIDTH,
         y: 0,
@@ -1040,7 +1043,7 @@ describe("renderer", () => {
   test("Overflowing right-aligned text is correctly clipped", () => {
     const overflowingText = "I am a very long text";
     let box: Box;
-    const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer(
+    const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer(
       new Model({
         sheets: [
           {
@@ -1059,7 +1062,7 @@ describe("renderer", () => {
     const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
     drawGridRenderer(ctx);
 
-    box = getBoxFromText(gridRendererStore, overflowingText);
+    box = getBoxFromText(gridRenderer, overflowingText);
     // no clip
     expect(box.clipRect).toBeUndefined();
     expect(box.isOverflow).toBeTruthy();
@@ -1067,14 +1070,14 @@ describe("renderer", () => {
     // no clipping at the right
     setCellContent(model, "C1", "Content at the left");
     drawGridRenderer(ctx);
-    box = getBoxFromText(gridRendererStore, overflowingText);
+    box = getBoxFromText(gridRenderer, overflowingText);
     expect(box.clipRect).toBeUndefined();
     expect(box.isOverflow).toBeTruthy();
 
     // clipping at the left
     setCellContent(model, "A1", "Content at the right");
     drawGridRenderer(ctx);
-    box = getBoxFromText(gridRendererStore, overflowingText);
+    box = getBoxFromText(gridRenderer, overflowingText);
     expect(box.clipRect).toEqual({
       x: DEFAULT_CELL_WIDTH,
       y: 0,
@@ -1087,7 +1090,7 @@ describe("renderer", () => {
     const overflowingContent = "I am a very long long long long long long text";
     // using alternative col size to clarify the computations
     const colSize = 5;
-    const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer(
+    const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer(
       new Model({
         sheets: [
           {
@@ -1105,7 +1108,7 @@ describe("renderer", () => {
     const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
     drawGridRenderer(ctx);
 
-    const centeredBox = getBoxFromText(gridRendererStore, overflowingContent);
+    const centeredBox = getBoxFromText(gridRenderer, overflowingContent);
     expect(centeredBox.clipRect).toEqual({
       x: DEFAULT_CELL_WIDTH, // clipped to the left
       y: 0,
@@ -1118,7 +1121,7 @@ describe("renderer", () => {
     const overflowingContent = "I am a very long long long long long long text";
     // using alternative col size to clarify the computations
     const colSize = 5;
-    const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer(
+    const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer(
       new Model({
         sheets: [
           {
@@ -1136,7 +1139,7 @@ describe("renderer", () => {
     const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
     drawGridRenderer(ctx);
 
-    const centeredBox = getBoxFromText(gridRendererStore, overflowingContent);
+    const centeredBox = getBoxFromText(gridRenderer, overflowingContent);
     const cell = getCell(model, "C1")! as LiteralCell;
     const contentWidth =
       model.getters.getTextWidth(cell.content, cell.style || {}) + MIN_CELL_TEXT_MARGIN;
@@ -1153,7 +1156,7 @@ describe("renderer", () => {
     "Content in merge is clipped and cannot overflow",
     (align) => {
       const overflowingText = "I am a very long text";
-      const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer(
+      const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer(
         new Model({
           sheets: [
             {
@@ -1173,7 +1176,7 @@ describe("renderer", () => {
       const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
       drawGridRenderer(ctx);
 
-      const box = getBoxFromText(gridRendererStore, overflowingText);
+      const box = getBoxFromText(gridRenderer, overflowingText);
       expect(box.clipRect).toEqual({
         x: DEFAULT_CELL_WIDTH,
         y: 0,
@@ -1189,7 +1192,7 @@ describe("renderer", () => {
     ["center", "A1:A2", "C1:C2"],
   ])("Content cannot overflow over merge with align %s", (align, ...merges) => {
     const overflowingText = "I am a very long text";
-    const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer(
+    const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer(
       new Model({
         sheets: [
           {
@@ -1209,7 +1212,7 @@ describe("renderer", () => {
     const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
     drawGridRenderer(ctx);
 
-    const box = getBoxFromText(gridRendererStore, overflowingText);
+    const box = getBoxFromText(gridRenderer, overflowingText);
     expect(box.clipRect).toEqual({
       x: DEFAULT_CELL_WIDTH,
       y: DEFAULT_CELL_HEIGHT,
@@ -1222,7 +1225,7 @@ describe("renderer", () => {
     'Cells with the wrapping style "wrap" cannot overflow long text content',
     (align) => {
       const overflowingText = "I am a very very very long text";
-      const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer(
+      const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer(
         new Model({
           sheets: [
             {
@@ -1241,7 +1244,7 @@ describe("renderer", () => {
       const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
       drawGridRenderer(ctx);
 
-      const box = getBoxFromText(gridRendererStore, overflowingText);
+      const box = getBoxFromText(gridRenderer, overflowingText);
       expect(box.clipRect).toEqual({
         x: DEFAULT_CELL_WIDTH, // clipped to the left
         y: 0,
@@ -1255,7 +1258,7 @@ describe("renderer", () => {
     'Cells with the wrapping style "crop" cannot overflow long text content',
     (align) => {
       const overflowingText = "I am a very very very long text";
-      const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer(
+      const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer(
         new Model({
           sheets: [
             {
@@ -1274,7 +1277,7 @@ describe("renderer", () => {
       const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
       drawGridRenderer(ctx);
 
-      const box = getBoxFromText(gridRendererStore, overflowingText);
+      const box = getBoxFromText(gridRenderer, overflowingText);
       expect(box.clipRect).toEqual({
         x: DEFAULT_CELL_WIDTH, // clipped to the left
         y: 0,
@@ -1288,7 +1291,7 @@ describe("renderer", () => {
     const overflowingText = "TOO HIGH";
     const fontSize = 26;
     let box: Box;
-    const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer(
+    const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer(
       new Model({
         sheets: [
           {
@@ -1307,12 +1310,12 @@ describe("renderer", () => {
     const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
     drawGridRenderer(ctx);
 
-    box = getBoxFromText(gridRendererStore, overflowingText);
+    box = getBoxFromText(gridRenderer, overflowingText);
     expect(box.clipRect).toBeUndefined();
 
     resizeRows(model, [0], Math.floor(fontSizeInPixels(fontSize) / 2));
     drawGridRenderer(ctx);
-    box = getBoxFromText(gridRendererStore, overflowingText);
+    box = getBoxFromText(gridRenderer, overflowingText);
     expect(box.clipRect).toEqual({
       x: 0,
       y: 0,
@@ -1322,7 +1325,7 @@ describe("renderer", () => {
   });
 
   test("cells overflowing in Y have a correct clipRect", () => {
-    const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer();
+    const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer();
     const overflowingText = "I am a very very very long text that is also too high";
     const fontSize = 26;
 
@@ -1334,7 +1337,7 @@ describe("renderer", () => {
     const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
     drawGridRenderer(ctx);
 
-    expect(getBoxFromText(gridRendererStore, overflowingText).clipRect).toEqual({
+    expect(getBoxFromText(gridRenderer, overflowingText).clipRect).toEqual({
       x: 0,
       y: 0,
       width: 1000,
@@ -1345,7 +1348,7 @@ describe("renderer", () => {
   test("cells with icon CF are correctly clipped", () => {
     let box: Box;
     const cellContent = "10000";
-    const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer(
+    const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer(
       new Model({
         sheets: [
           {
@@ -1391,7 +1394,7 @@ describe("renderer", () => {
     };
 
     drawGridRenderer(ctx);
-    box = getBoxFromText(gridRendererStore, cellContent);
+    box = getBoxFromText(gridRenderer, cellContent);
     const maxIconBoxWidth = box.icons.left!.size + MIN_CF_ICON_MARGIN;
     expect(getCFClipRectInstruction()).toEqual(
       `context.rect(0, 0, ${DEFAULT_CELL_WIDTH}, ${DEFAULT_CELL_HEIGHT})`
@@ -1407,7 +1410,7 @@ describe("renderer", () => {
     resizeColumns(model, ["A"], maxIconBoxWidth - 3);
     instructions = [];
     drawGridRenderer(ctx);
-    box = getBoxFromText(gridRendererStore, cellContent);
+    box = getBoxFromText(gridRenderer, cellContent);
     expect(getCFClipRectInstruction()).toEqual(
       `context.rect(0, 0, ${maxIconBoxWidth - 3}, ${DEFAULT_CELL_HEIGHT})`
     );
@@ -1422,7 +1425,7 @@ describe("renderer", () => {
   test("Cells are clipped with data validation icons", () => {
     let box: Box;
     const cellContent = "This is a long text that should be clipped";
-    const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer();
+    const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer();
     resizeColumns(model, ["A"], 10);
     setCellContent(model, "A1", cellContent);
 
@@ -1430,7 +1433,7 @@ describe("renderer", () => {
 
     const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
     drawGridRenderer(ctx);
-    box = getBoxFromText(gridRendererStore, cellContent);
+    box = getBoxFromText(gridRenderer, cellContent);
     const expectedClipRect = { x: 0, y: 0, width: 10, height: DEFAULT_CELL_HEIGHT };
     expect(box.clipRect).toEqual(expectedClipRect);
 
@@ -1440,7 +1443,7 @@ describe("renderer", () => {
       displayStyle: "arrow",
     });
     drawGridRenderer(ctx);
-    box = getBoxFromText(gridRendererStore, cellContent);
+    box = getBoxFromText(gridRenderer, cellContent);
     expect(box.clipRect).toEqual(expectedClipRect);
   });
 
@@ -1459,7 +1462,7 @@ describe("renderer", () => {
     "cells aligned %s with borders %s are correctly clipped",
     (align: string, borders: string[], expectedClipRectZone: Zone | undefined) => {
       const cellContent = "This is a long text larger than a cell";
-      const { drawGridRenderer, model, gridRendererStore, sheetId, getPlugin } = setRenderer(
+      const { drawGridRenderer, model, gridRenderer, sheetId, getPlugin } = setRenderer(
         new Model({
           sheets: [
             {
@@ -1482,7 +1485,7 @@ describe("renderer", () => {
 
       const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
       drawGridRenderer(ctx);
-      const box = getBoxFromText(gridRendererStore, cellContent);
+      const box = getBoxFromText(gridRenderer, cellContent);
       expect(box.clipRect).toEqual(
         expectedClipRectZone
           ? viewPlugin.viewports().getVisibleRect(sheetId, expectedClipRectZone)
@@ -1500,11 +1503,11 @@ describe("renderer", () => {
     setFormatting(model, "B2", { align: "center" });
     setZoneBorders(model, { position: "right" }, ["B2"]);
 
-    const { drawGridRenderer, gridRendererStore, getPlugin, sheetId } = setRenderer(model);
+    const { drawGridRenderer, gridRenderer, getPlugin, sheetId } = setRenderer(model);
     const viewPlugin = getPlugin(ViewportsPlugin);
     const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
     drawGridRenderer(ctx);
-    const box = getBoxFromText(gridRendererStore, cellContent);
+    const box = getBoxFromText(gridRenderer, cellContent);
     const cell = getCell(model, "B2")! as LiteralCell;
     const textWidth =
       model.getters.getTextWidth(cell.content, cell.style || {}) + MIN_CELL_TEXT_MARGIN;
@@ -1530,7 +1533,7 @@ describe("renderer", () => {
     "Cell text overflowing on multiple cells is cut as soon as it encounter a border with align %s",
     (align: string, expectedClipRectZone: Zone | undefined) => {
       const cellContent = "This is a very vey very very very very long text larger than a cell";
-      const { drawGridRenderer, model, gridRendererStore, sheetId, getPlugin } = setRenderer(
+      const { drawGridRenderer, model, gridRenderer, sheetId, getPlugin } = setRenderer(
         new Model({
           sheets: [
             {
@@ -1551,7 +1554,7 @@ describe("renderer", () => {
 
       const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
       drawGridRenderer(ctx);
-      const box = getBoxFromText(gridRendererStore, cellContent);
+      const box = getBoxFromText(gridRenderer, cellContent);
       expect(box.clipRect).toEqual(
         expectedClipRectZone
           ? viewPlugin.viewports().getVisibleRect(sheetId, expectedClipRectZone)
@@ -1561,7 +1564,7 @@ describe("renderer", () => {
   );
   test("Box clip rect computation take the text margin into account", () => {
     let box: Box;
-    const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer(
+    const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer(
       new Model({ sheets: [{ id: "sheet1", colNumber: 1, rowNumber: 1 }] })
     );
     resizeColumns(model, ["A"], 10);
@@ -1571,7 +1574,7 @@ describe("renderer", () => {
     let text = "a".repeat(10 - MIN_CELL_TEXT_MARGIN);
     setCellContent(model, "A1", text);
     drawGridRenderer(ctx);
-    box = getBoxFromText(gridRendererStore, text);
+    box = getBoxFromText(gridRenderer, text);
     expect(box.clipRect).toBeUndefined();
 
     // Text + MIN_CELL_TEXT_MARGIN  > col size, clip text
@@ -1579,7 +1582,7 @@ describe("renderer", () => {
     text = "a".repeat(10);
     setCellContent(model, "A1", text);
     drawGridRenderer(ctx);
-    box = getBoxFromText(gridRendererStore, text);
+    box = getBoxFromText(gridRenderer, text);
     expect(box.clipRect).toEqual({ x: 0, y: 0, width: 10, height: DEFAULT_CELL_HEIGHT });
   });
 
@@ -1662,7 +1665,7 @@ describe("renderer", () => {
     /* Test if the error upper-right red triangle is correctly displayed
      * according to the kind of error
      */
-    const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer(
+    const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer(
       new Model({
         sheets: [
           {
@@ -1696,25 +1699,25 @@ describe("renderer", () => {
       },
     });
     drawGridRenderer(ctx);
-    const boxA1 = getBoxFromText(gridRendererStore, "#N/A"); //NotAvailableError => Shouldn't display
+    const boxA1 = getBoxFromText(gridRenderer, "#N/A"); //NotAvailableError => Shouldn't display
     expect(boxA1.isError).toBeFalsy();
-    const boxB1 = getBoxFromText(gridRendererStore, "#CYCLE"); //CycleError => Should display
+    const boxB1 = getBoxFromText(gridRenderer, "#CYCLE"); //CycleError => Should display
     expect(boxB1.isError).toBeTruthy();
     expect(filled[0][0]).toBe(boxB1.x + boxB1.width - 5);
     expect(filled[0][1]).toBe(boxB1.y);
-    const boxC1 = getBoxFromText(gridRendererStore, "#REF"); //BadReferenceError => Should display
+    const boxC1 = getBoxFromText(gridRenderer, "#REF"); //BadReferenceError => Should display
     expect(boxB1.isError).toBeTruthy();
     expect(filled[1][0]).toBe(boxC1.x + boxC1.width - 5);
     expect(filled[1][1]).toBe(boxC1.y);
-    const boxD1 = getBoxFromText(gridRendererStore, "#BAD_EXPR"); //BadExpressionError => Should display
+    const boxD1 = getBoxFromText(gridRenderer, "#BAD_EXPR"); //BadExpressionError => Should display
     expect(boxD1.isError).toBeTruthy();
     expect(filled[2][0]).toBe(boxD1.x + boxD1.width - 5);
     expect(filled[2][1]).toBe(boxD1.y);
-    const boxE1 = getBoxFromText(gridRendererStore, "#DIV/0!"); // DivisionByZero => Should display
+    const boxE1 = getBoxFromText(gridRenderer, "#DIV/0!"); // DivisionByZero => Should display
     expect(boxE1.isError).toBeTruthy();
     expect(filled[3][0]).toBe(boxE1.x + boxE1.width - 5);
     expect(filled[3][1]).toBe(boxE1.y);
-    const boxF1 = getBoxFromText(gridRendererStore, "#ERROR"); // GeneralError => Should display
+    const boxF1 = getBoxFromText(gridRenderer, "#ERROR"); // GeneralError => Should display
     expect(boxF1.isError).toBeTruthy();
     expect(filled[4][0]).toBe(boxF1.x + boxF1.width - 5);
     expect(filled[4][1]).toBe(boxF1.y);
@@ -1820,7 +1823,7 @@ describe("renderer", () => {
     let fillRectInstructionsByColor: Record<string, number[][]>;
     let ctx: MockGridRenderingContext;
     let drawGridRenderer: (ctx: GridRenderingContext) => void;
-    let gridRendererStore: GridRenderer;
+    let gridRenderer: PluginInstance<typeof GridRenderer>;
     let getPlugin: OwlPluginGetter;
 
     function toDims(instruction: number[] | undefined) {
@@ -1841,7 +1844,7 @@ describe("renderer", () => {
     }
 
     beforeEach(() => {
-      ({ drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer(
+      ({ drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer(
         new Model({ sheets: [{ colNumber: 10, rowNumber: 10 }] })
       ));
       clearRectInstructions = [];
@@ -1877,7 +1880,7 @@ describe("renderer", () => {
       resizeColumns(model, ["A"], 10);
       drawGridRenderer(ctx);
 
-      const box = getBoxFromText(gridRendererStore, overflowingText);
+      const box = getBoxFromText(gridRenderer, overflowingText);
       expect(getCellOverflowingBackgroundDims()).toMatchObject({
         x: box.x + ctx.thinLineWidth / 2,
         y: box.y + ctx.thinLineWidth / 2,
@@ -1894,7 +1897,7 @@ describe("renderer", () => {
       resizeColumns(model, ["A"], 10);
       drawGridRenderer(ctx);
 
-      const box = getBoxFromText(gridRendererStore, longLine + " " + longerLine);
+      const box = getBoxFromText(gridRenderer, longLine + " " + longerLine);
       expect(getCellOverflowingBackgroundDims()).toMatchObject({
         x: box.x + ctx.thinLineWidth / 2,
         y: box.y + ctx.thinLineWidth / 2,
@@ -1911,7 +1914,7 @@ describe("renderer", () => {
       resizeRows(model, [0], Math.floor(fontSizeInPixels(fontSize) / 2));
       drawGridRenderer(ctx);
 
-      const box = getBoxFromText(gridRendererStore, overflowingText);
+      const box = getBoxFromText(gridRenderer, overflowingText);
       expect(getCellOverflowingBackgroundDims()).toMatchObject({
         x: box.x + ctx.thinLineWidth / 2,
         y: box.y + ctx.thinLineWidth / 2,
@@ -1929,7 +1932,7 @@ describe("renderer", () => {
 
       // Clearing here would punch a transparent hole through the sheet background.
       expect(clearRectInstructions).toHaveLength(0);
-      const box = getBoxFromText(gridRendererStore, overflowingText);
+      const box = getBoxFromText(gridRenderer, overflowingText);
       // The first fill of that colour is the whole-canvas background, the second is the strip
       // repainted behind the overflowing text.
       expect(toDims(fillRectInstructionsByColor["#F2B2B7"]?.[1])).toMatchObject({
@@ -1946,11 +1949,11 @@ describe("renderer", () => {
     let ctx: MockGridRenderingContext;
     let renderedTexts: String[];
     let drawGridRenderer: (ctx: GridRenderingContext) => void;
-    let gridRendererStore: GridRenderer;
+    let gridRenderer: PluginInstance<typeof GridRenderer>;
     let getPlugin: OwlPluginGetter;
 
     beforeEach(() => {
-      ({ drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer());
+      ({ drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer());
       renderedTexts = [];
       ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {
         onFunctionCall: (fn, args) => {
@@ -2018,7 +2021,7 @@ describe("renderer", () => {
       resizeColumns(model, ["A"], 10);
       drawGridRenderer(ctx);
 
-      const box = getBoxFromText(gridRendererStore, longLine + " " + longerLine);
+      const box = getBoxFromText(gridRenderer, longLine + " " + longerLine);
       expect(box.isOverflow).toBeTruthy();
       expect(box.content?.width).toEqual(longerLine.length + MIN_CELL_TEXT_MARGIN);
     });
@@ -2300,10 +2303,10 @@ describe("renderer", () => {
     const model = new Model({ sheets: [{ colNumber: 2, rowNumber: 2 }] });
     setFormulaVisibility(model, true);
     setCellContent(model, "A1", "=MUNIT(2)");
-    const { drawGridRenderer, gridRendererStore, getPlugin } = setRenderer(model);
+    const { drawGridRenderer, gridRenderer, getPlugin } = setRenderer(model);
     const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
     drawGridRenderer(ctx);
-    const boxes = gridRendererStore["getGridBoxes"](ctx.viewports, ctx.sheetId, toZone("A1:B2"));
+    const boxes = gridRenderer["getGridBoxes"](ctx.viewports, ctx.sheetId, toZone("A1:B2"));
     const boxesText = boxes.map((box) => box.content?.textLines.join(""));
     expect(boxesText).toEqual(["=MUNIT(2)", "", "", ""]);
   });
@@ -2374,7 +2377,7 @@ describe("renderer", () => {
     });
 
     test("chip boxes are colored", () => {
-      const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer();
+      const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer();
       const criterion: DataValidationCriterion = {
         type: "isValueInList",
         values: ["hello"],
@@ -2383,11 +2386,11 @@ describe("renderer", () => {
       addDataValidation(model, "A1", "id", criterion);
       const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
       drawGridRenderer(ctx);
-      let [box] = gridRendererStore["getGridBoxes"](ctx.viewports, ctx.sheetId, toZone("A1"));
+      let [box] = gridRenderer["getGridBoxes"](ctx.viewports, ctx.sheetId, toZone("A1"));
       expect(box.chip).toBeUndefined();
       setCellContent(model, "A1", "hello");
       drawGridRenderer(ctx);
-      [box] = gridRendererStore["getGridBoxes"](ctx.viewports, ctx.sheetId, toZone("A1"));
+      [box] = gridRenderer["getGridBoxes"](ctx.viewports, ctx.sheetId, toZone("A1"));
       expect(box.style.textColor).toBeUndefined();
       expect(box.chip).toEqual({
         color: "#E7E9ED", // default color
@@ -2401,7 +2404,7 @@ describe("renderer", () => {
         colors: { hello: "#FF0000" },
       });
       drawGridRenderer(ctx);
-      [box] = gridRendererStore["getGridBoxes"](ctx.viewports, ctx.sheetId, toZone("A1"));
+      [box] = gridRenderer["getGridBoxes"](ctx.viewports, ctx.sheetId, toZone("A1"));
       expect(box.style.textColor).toBe("#FFE5E5");
       expect(box.chip).toEqual({
         color: "#FF0000",
@@ -2413,7 +2416,7 @@ describe("renderer", () => {
     });
 
     test("chip is rendered next to CF icon", () => {
-      const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer();
+      const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer();
       const criterion: DataValidationCriterion = {
         type: "isValueInList",
         values: ["1"],
@@ -2424,7 +2427,7 @@ describe("renderer", () => {
       setCellContent(model, "A1", "1");
       const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
       drawGridRenderer(ctx);
-      const [box] = gridRendererStore["getGridBoxes"](ctx.viewports, ctx.sheetId, toZone("A1"));
+      const [box] = gridRenderer["getGridBoxes"](ctx.viewports, ctx.sheetId, toZone("A1"));
       expect(box.chip).toEqual({
         color: "#E7E9ED",
         height: 15,
@@ -2436,7 +2439,7 @@ describe("renderer", () => {
   });
 
   test("Repeated character in format is repeated to fill the column", () => {
-    const { drawGridRenderer, model, gridRendererStore, getPlugin } = setRenderer();
+    const { drawGridRenderer, model, gridRenderer, getPlugin } = setRenderer();
     setCellContent(model, "A1", "1");
     setFormat(model, "A1", "* 0");
     resizeColumns(model, ["A"], 20);
@@ -2444,7 +2447,7 @@ describe("renderer", () => {
     const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
     drawGridRenderer(ctx);
 
-    let box = gridRendererStore["getGridBoxes"](ctx.viewports, ctx.sheetId, toZone("A1")).filter(
+    let box = gridRenderer["getGridBoxes"](ctx.viewports, ctx.sheetId, toZone("A1")).filter(
       (box) => box.content
     )[0];
     const expectedSpaces = 20 - 2 * MIN_CELL_TEXT_MARGIN;
@@ -2452,7 +2455,7 @@ describe("renderer", () => {
 
     setFormat(model, "A1", "0*c");
     drawGridRenderer(ctx);
-    box = gridRendererStore["getGridBoxes"](ctx.viewports, ctx.sheetId, toZone("A1")).filter(
+    box = gridRenderer["getGridBoxes"](ctx.viewports, ctx.sheetId, toZone("A1")).filter(
       (box) => box.content
     )[0];
     expect(box.content?.textLines).toEqual(["1".padEnd(expectedSpaces, "c")]);
