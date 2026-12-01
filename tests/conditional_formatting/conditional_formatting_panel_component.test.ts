@@ -7,14 +7,14 @@ import {
   Model,
   UID,
 } from "../../src";
-import { ComposerFocusStore } from "../../src/components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_store";
 import { ConditionalFormattingEditor } from "../../src/components/side_panel/conditional_formatting/cf_editor/cf_editor";
 import { ConditionalFormatPreviewList } from "../../src/components/side_panel/conditional_formatting/cf_preview_list/cf_preview_list";
 import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
 import { SidePanels } from "../../src/components/side_panel/side_panels/side_panels";
 import { toHex } from "../../src/helpers/color";
 import { toZone } from "../../src/helpers/zones";
-import { SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
+import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import {
   activateSheet,
   addCfRule,
@@ -1630,9 +1630,10 @@ describe("Integration tests", () => {
   let fixture: HTMLElement;
   let model: Model;
   let env: SpreadsheetActionEnv;
+  let getPlugin: OwlPluginGetter;
 
   beforeEach(async () => {
-    ({ model, fixture, env } = await mountSpreadsheet());
+    ({ model, fixture, env, getPlugin } = await mountSpreadsheet());
   });
 
   test("Make a multiple selection, open CF panel, create a rule => Should create one line per selection", async () => {
@@ -1692,12 +1693,12 @@ describe("Integration tests", () => {
     await editStandaloneComposer(selectors.ruleEditor.editor.valueInput, "=", {
       confirm: false,
     });
-    const composerFocusStore = env.getStore(ComposerFocusStore);
-    expect(composerFocusStore.activeComposer.id).toBe("standaloneComposer");
-    expect(composerFocusStore.activeComposer.editionMode()).toBe("selecting");
+    const composerFocusPlugin = getPlugin(ComposerFocusPlugin);
+    expect(composerFocusPlugin.activeComposer().id).toBe("standaloneComposer");
+    expect(composerFocusPlugin.activeComposer().editionMode()).toBe("selecting");
     activateSheet(model, "42");
     await nextTick();
     await nextTick();
-    expect(composerFocusStore.activeComposer.editionMode()).toBe("inactive");
+    expect(composerFocusPlugin.activeComposer().editionMode()).toBe("inactive");
   });
 });

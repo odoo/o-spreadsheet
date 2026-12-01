@@ -1,7 +1,7 @@
 import { PluginInstance } from "@odoo/owl";
 import { CellIsRule, HeaderIndex, Model } from "../../src";
 import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
-import { ComposerFocusStore } from "../../src/components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_store";
 import {
   DEFAULT_CELL_HEIGHT,
   DEFAULT_CELL_WIDTH,
@@ -755,7 +755,7 @@ describe("Grid composer", () => {
 
       model.selection.getBackToDefault();
       model.selection.selectCell(1, 1);
-      env.getStore(ComposerFocusStore).focusActiveComposer({});
+      getPlugin(ComposerFocusPlugin).focusActiveComposer({});
       await nextTick();
       expect(getElComputedStyle(composerContainerSelector, "top")).toBe(expectedTop(1) + "px");
       expect(getElComputedStyle(composerContainerSelector, "left")).toBe(expectedLeft(1) + "px");

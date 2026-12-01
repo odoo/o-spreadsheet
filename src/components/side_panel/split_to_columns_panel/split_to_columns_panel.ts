@@ -1,7 +1,5 @@
-import { onMounted, usePlugin, useProps } from "@odoo/owl";
+import { onMounted, useOnChange, usePlugin, useProps } from "@odoo/owl";
 import { NEWLINE } from "../../../constants";
-import { useLayoutEffect } from "../../../owl3_compatibility_layer";
-import { useStore } from "../../../store_engine/store_hooks";
 import { _t } from "../../../translation";
 import { CommandResult } from "../../../types/commands";
 import { ValueAndLabel } from "../../../types/misc";
@@ -12,7 +10,7 @@ import { SplitToColumnsTerms } from "../../translations_terms";
 import { ValidationMessages } from "../../validation_messages/validation_messages";
 import { Checkbox } from "../components/checkbox/checkbox";
 import { Section } from "../components/section/section";
-import { ComposerFocusStore } from "./../../composer/composer_focus_store";
+import { ComposerFocusPlugin } from "./../../composer/composer_focus_store";
 import { SplitToColumnsPlugin, SplitToColumnsSeparatorValue } from "./split_to_columns_owl_plugin";
 
 const SEPARATORS: ValueAndLabel[] = [
@@ -35,20 +33,20 @@ export class SplitIntoColumnsPanel extends OSComponent {
   splitToColumnPlugin = usePlugin(SplitToColumnsPlugin);
 
   setup() {
-    const composerFocusStore = useStore(ComposerFocusStore);
+    const composerFocusPlugin = usePlugin(ComposerFocusPlugin);
     // The feature makes no sense if we are editing a cell, because then the selection isn't active
     // Stop the edition when the panel is mounted, and close the panel if the user start editing a cell
-    useLayoutEffect(
+    useOnChange(
+      () => [composerFocusPlugin.focusMode()],
       (editionMode) => {
         if (editionMode !== "inactive") {
           this.props.onCloseSidePanel();
         }
-      },
-      () => [composerFocusStore.focusMode]
+      }
     );
 
     onMounted(() => {
-      composerFocusStore.activeComposer.stopEdition();
+      composerFocusPlugin.activeComposer().stopEdition();
     });
   }
 

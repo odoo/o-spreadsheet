@@ -2,7 +2,7 @@ import "./dom_mock"; // for node.js environment
 
 import { createAction, createActions } from "./actions/action";
 import { transformRangeData } from "./collaborative/ot/ot_helpers";
-import { ComposerFocusStore } from "./components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "./components/composer/composer_focus_store";
 import { ChartJsComponent } from "./components/figures/chart/chartJs/chartjs";
 import { ScorecardChart } from "./components/figures/chart/scorecard/chart_scorecard";
 import { FigureComponent } from "./components/figures/figure/figure";
@@ -602,7 +602,6 @@ export const stores = {
   useStoreProvider,
   proxifyStoreMutation,
   DependencyContainer,
-  ComposerFocusStore,
   HoveredTableStore,
   ModelStore,
   SpreadsheetStore,
@@ -632,6 +631,7 @@ export const owlPlugins = {
   PivotSidePanelPlugin,
   TableAutofillPlugin,
   CellComposerPlugin,
+  ComposerFocusPlugin,
   RendererPlugin,
   HighlightPlugin,
   DelayedHoveredCellPlugin,

@@ -8,7 +8,7 @@ import {
   xml,
 } from "@odoo/owl";
 import { EditionMode, StoreConstructor } from "../../src";
-import { ComposerFocusStore } from "../../src/components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_store";
 import {
   createGetPluginFunctionFromScope,
   useSpreadsheetEnv,
@@ -56,10 +56,9 @@ class FakeRendererPlugin extends RendererPlugin {
  * Test-only store setup, shared by every way of mounting something in tests: a fake inactive composer,
  * and the global stores instantiated.
  */
-function setupTestStores(container: DependencyContainer) {
+function setupTestStores(container: DependencyContainer, getPlugin: OwlPluginGetter) {
   // For tests without the grid composer mounted, we register fake composer
-  const composerFocusStore = container.get(ComposerFocusStore);
-  composerFocusStore.focusComposer(
+  getPlugin(ComposerFocusPlugin).focusComposer(
     {
       id: "mockTestComposer",
       editionMode: (): EditionMode => "inactive",
@@ -96,7 +95,7 @@ export function makeSpreadsheetActionTestEnv(
       providePlugins([FakeRendererPlugin], { model });
     }
   });
-  setupTestStores(container);
+  setupTestStores(container, getPlugin);
 
   return {
     model: getPlugin(ModelPlugin).model,
@@ -144,7 +143,7 @@ class StandaloneTestComponent extends Component {
       model: this.props.model,
       spreadsheetRef: this.ref,
     });
-    setupTestStores(stores);
+    setupTestStores(stores, createGetPluginFunctionFromScope(useScope()));
     mockNotificationCallbacks();
   }
 }

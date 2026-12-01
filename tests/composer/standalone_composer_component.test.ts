@@ -1,13 +1,12 @@
-import { useProps, xml } from "@odoo/owl";
+import { PluginInstance, useProps, xml } from "@odoo/owl";
 import { Model } from "../../src";
-import { ComposerFocusStore } from "../../src/components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_store";
 import { StandaloneComposer } from "../../src/components/composer/standalone_composer/standalone_composer";
 import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
 import { zoneToXc } from "../../src/helpers/zones";
 import { Component } from "../../src/owl3_compatibility_layer";
 import { sidePanelRegistry } from "../../src/registries/side_panel_registry_definition";
-import { SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
-import { Store } from "../../src/types/store_engine";
+import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import { createSheet, updateLocale } from "../test_helpers/commands_helpers";
 import { FR_LOCALE } from "../test_helpers/constants";
 import { click, getTextNodes, keyDown, simulateClick } from "../test_helpers/dom_helper";
@@ -22,8 +21,9 @@ let env: SpreadsheetActionEnv;
 const onConfirm = jest.fn();
 let fixture: HTMLElement;
 let composerEl: HTMLElement;
-let composerFocusStore: Store<ComposerFocusStore>;
+let composerFocusPlugin: PluginInstance<typeof ComposerFocusPlugin>;
 let model: Model;
+let getPlugin: OwlPluginGetter;
 
 class SidePanelWithComposer extends Component<any> {
   static template = xml/*xml*/ `
@@ -62,8 +62,8 @@ describe("Spreadsheet integrations tests", () => {
       title: "SidePanelWithComposer",
       Body: SidePanelWithComposer,
     });
-    ({ env, fixture, model } = await mountSpreadsheet());
-    composerFocusStore = env.getStore(ComposerFocusStore);
+    ({ env, fixture, model, getPlugin } = await mountSpreadsheet());
+    composerFocusPlugin = getPlugin(ComposerFocusPlugin);
   });
 
   test("Can edit a standalone composer", async () => {
@@ -150,10 +150,10 @@ describe("Spreadsheet integrations tests", () => {
   test("Standalone composer lose focus and is confirmed when clicking on another composer", async () => {
     await openSidePanelWithComposer();
     await editStandaloneComposer(composerSelector, "Hi !", { confirm: false });
-    expect(composerFocusStore.activeComposer.id).toBe("standaloneComposer");
+    expect(composerFocusPlugin.activeComposer().id).toBe("standaloneComposer");
 
     await simulateClick(".o-spreadsheet-topbar .o-composer");
-    expect(composerFocusStore.activeComposer.id).toBe("topbarComposer");
+    expect(composerFocusPlugin.activeComposer().id).toBe("topbarComposer");
     expect(onConfirm).toHaveBeenCalledWith("Hi !");
   });
 

@@ -1,4 +1,4 @@
-import { ComposerFocusStore } from "../components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../components/composer/composer_focus_store";
 import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_store";
 import { functionRegistry } from "../functions/function_registry";
 import { isDefined } from "../helpers/misc";
@@ -234,27 +234,28 @@ export const insertFunction: ActionSpec = {
 
 export const insertFunctionSum: ActionSpec = {
   name: _t("SUM"),
-  execute: (env) => env.getStore(ComposerFocusStore).focusActiveComposer({ content: `=SUM(` }),
+  execute: (env) => env.getPlugin(ComposerFocusPlugin).focusActiveComposer({ content: `=SUM(` }),
 };
 
 export const insertFunctionAverage: ActionSpec = {
   name: _t("AVERAGE"),
-  execute: (env) => env.getStore(ComposerFocusStore).focusActiveComposer({ content: `=AVERAGE(` }),
+  execute: (env) =>
+    env.getPlugin(ComposerFocusPlugin).focusActiveComposer({ content: `=AVERAGE(` }),
 };
 
 export const insertFunctionCount: ActionSpec = {
   name: _t("COUNT"),
-  execute: (env) => env.getStore(ComposerFocusStore).focusActiveComposer({ content: `=COUNT(` }),
+  execute: (env) => env.getPlugin(ComposerFocusPlugin).focusActiveComposer({ content: `=COUNT(` }),
 };
 
 export const insertFunctionMax: ActionSpec = {
   name: _t("MAX"),
-  execute: (env) => env.getStore(ComposerFocusStore).focusActiveComposer({ content: `=MAX(` }),
+  execute: (env) => env.getPlugin(ComposerFocusPlugin).focusActiveComposer({ content: `=MAX(` }),
 };
 
 export const insertFunctionMin: ActionSpec = {
   name: _t("MIN"),
-  execute: (env) => env.getStore(ComposerFocusStore).focusActiveComposer({ content: `=MIN(` }),
+  execute: (env) => env.getPlugin(ComposerFocusPlugin).focusActiveComposer({ content: `=MIN(` }),
 };
 
 export const categorieFunctionAll: ActionSpec = {
@@ -383,7 +384,7 @@ function createFormulaFunctions(fnNames: string[]): ActionSpec[] {
       name: fnName,
       sequence: i * 10,
       execute: (env) =>
-        env.getStore(ComposerFocusStore).focusActiveComposer({ content: `=${fnName}(` }),
+        env.getPlugin(ComposerFocusPlugin).focusActiveComposer({ content: `=${fnName}(` }),
     };
   });
 }
