@@ -1,6 +1,6 @@
 import { PluginInstance } from "@odoo/owl";
 import { CellValueType, DEFAULT_LOCALE } from "../../src";
-import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import { colors } from "../../src/helpers/color";
 import { toXC } from "../../src/helpers/coordinates";
 import { DateTime, jsDateToRoundNumber } from "../../src/helpers/dates";

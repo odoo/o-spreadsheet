@@ -1,5 +1,5 @@
 import { Model, UID } from "../../src";
-import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import { DEFAULT_CELL_HEIGHT, DEFAULT_CELL_WIDTH } from "../../src/constants";
 import { toZone, zoneToXc } from "../../src/helpers/zones";
 import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";

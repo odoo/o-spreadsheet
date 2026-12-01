@@ -6,10 +6,10 @@ import { Color, ComposerFocusType } from "../../../types/misc";
 import { cssPropertiesToCss } from "../../helpers/css";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
-import { ComposerSelection } from "../composer/abstract_composer_store";
+import { ComposerSelection } from "../composer/abstract_composer_owl_plugin";
 import { Composer } from "../composer/composer";
-import { ComposerFocusPlugin, ComposerInterface } from "../composer_focus_store";
-import { StandaloneComposerPlugin } from "./standalone_composer_store";
+import { ComposerFocusPlugin, ComposerInterface } from "../composer_focus_owl_plugin";
+import { StandaloneComposerPlugin } from "./standalone_composer_owl_plugin";
 
 export class StandaloneComposer extends OSComponent {
   static template = "o-spreadsheet-StandaloneComposer";

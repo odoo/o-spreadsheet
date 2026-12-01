@@ -1,6 +1,6 @@
 import { PluginInstance, useProps, xml } from "@odoo/owl";
 import { Model } from "../../src";
-import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_owl_plugin";
 import { StandaloneComposer } from "../../src/components/composer/standalone_composer/standalone_composer";
 import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
 import { zoneToXc } from "../../src/helpers/zones";

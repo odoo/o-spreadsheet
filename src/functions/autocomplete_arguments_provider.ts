@@ -1,4 +1,4 @@
-import { CellComposerPlugin } from "../components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../components/composer/composer/cell_composer_owl_plugin";
 import { tokenColors } from "../constants";
 import { EnrichedToken } from "../formulas/composer_tokenizer";
 import {

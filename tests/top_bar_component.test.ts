@@ -1,6 +1,6 @@
 import { usePlugin, xml } from "@odoo/owl";
 import { Currency, Model, Pixel, Style } from "../src";
-import { CellComposerPlugin } from "../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../src/components/composer/composer/cell_composer_owl_plugin";
 import { OSComponent } from "../src/components/os_component";
 import { PaintFormatPlugin } from "../src/components/paint_format_button/paint_format_plugin";
 import { TopBar } from "../src/components/top_bar/top_bar";

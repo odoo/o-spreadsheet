@@ -1,4 +1,4 @@
-import { ComposerFocusPlugin } from "../components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../components/composer/composer_focus_owl_plugin";
 import {
   getCaretDownSvg,
   getCaretUpSvg,

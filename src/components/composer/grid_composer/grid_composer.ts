@@ -13,9 +13,9 @@ import { cssPropertiesToCss, getTextDecoration } from "../../helpers/css";
 import { isMobileOS } from "../../helpers/dom_helpers";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
-import { CellComposerPlugin } from "../composer/cell_composer_store";
+import { CellComposerPlugin } from "../composer/cell_composer_owl_plugin";
 import { Composer } from "../composer/composer";
-import { ComposerFocusPlugin, ComposerInterface } from "../composer_focus_store";
+import { ComposerFocusPlugin, ComposerInterface } from "../composer_focus_owl_plugin";
 
 const COMPOSER_BORDER_WIDTH = 3 * 0.4 * globalThis.devicePixelRatio || 1;
 const GRID_CELL_REFERENCE_TOP_OFFSET = 28;

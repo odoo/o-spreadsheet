@@ -1,5 +1,5 @@
 import { GenericCriterion } from "../../../types/generic_criterion";
-import { ComposerFocusPlugin } from "../../composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../../composer/composer_focus_owl_plugin";
 import { OSComponent } from "../../os_component";
 
 import { usePlugin, useProps } from "@odoo/owl";

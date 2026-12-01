@@ -46,7 +46,7 @@ import {
 import { PluginInstance } from "@odoo/owl";
 import { DIRECTION, Model } from "../../src";
 import { AutofillPlugin } from "../../src/components/autofill/autofill_owl_plugin";
-import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import { functionRegistry } from "../../src/functions/function_registry";
 import { RendererPlugin } from "../../src/owl_plugins/renderer_plugin";
 import { OwlPluginGetter } from "../../src/types/spreadsheet_env";

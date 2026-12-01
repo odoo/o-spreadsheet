@@ -1,7 +1,7 @@
 import { PluginInstance } from "@odoo/owl";
 import { Align, ClipboardMIMEType, Spreadsheet, TransportService } from "../../src";
-import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
-import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
+import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_owl_plugin";
 import { resetTimeoutDuration } from "../../src/components/helpers/touch_handlers_hook";
 import { getDataFilterIcon } from "../../src/components/icons/icons";
 import { PaintFormatPlugin } from "../../src/components/paint_format_button/paint_format_plugin";
