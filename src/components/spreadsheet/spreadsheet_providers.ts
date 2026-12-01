@@ -89,7 +89,6 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
       AutoCompletePlugin,
       HoveredIconPlugin,
       FocusedSelectionInputPlugin,
-      ...additionalSpreadsheetProviders.getAll(),
     ],
     {
       popoverContainerRectSignal: spreadsheetRectPlugin.rect,
@@ -103,7 +102,13 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
   stores.inject(ModelStore, model);
 
   // HighlightPlugin has to be declared after RendererPlugin to capture it.
-  providePlugins([DraggedFigurePlugin, HighlightPlugin, PaintFormatPlugin, ClientFocusPlugin]);
+  providePlugins([
+    DraggedFigurePlugin,
+    HighlightPlugin,
+    PaintFormatPlugin,
+    ClientFocusPlugin,
+    ...additionalSpreadsheetProviders.getAll(),
+  ]);
 
   for (const store of globalStores.getAll()) {
     useStore(store);
