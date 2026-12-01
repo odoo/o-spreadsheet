@@ -1,8 +1,8 @@
 import { CommandResult } from "../../src";
-import { FORBIDDEN_SHEETNAME_CHARS } from "../../src/constants";
+import { DEFAULT_FONT_SIZE, FORBIDDEN_SHEETNAME_CHARS } from "../../src/constants";
 import { numberToLetters } from "../../src/helpers/coordinates";
 import { getCanonicalSymbolName } from "../../src/helpers/misc";
-import { toUnboundedZone, toZone } from "../../src/helpers/zones";
+import { toUnboundedZone, toZone, zoneToXc } from "../../src/helpers/zones";
 import { Model } from "../../src/model";
 import { toChartDataSource } from "../test_helpers/chart_helpers";
 import {
@@ -31,6 +31,7 @@ import {
   resizeColumns,
   resizeRows,
   setCellContent,
+  setFormat,
   setFormatting,
   setGridLinesVisibility,
   setSheetBackground,
@@ -1350,5 +1351,29 @@ describe("sheets", () => {
     expect(result).toBeSuccessfullyDispatched();
     expect(spy).toHaveBeenCalledTimes(5);
     spy.mockRestore();
+  });
+
+  describe("getCellText", () => {
+    test("Repeated character format uses the column font size to fill the cell", () => {
+      const model = new Model();
+      const sheetId = model.getters.getActiveSheetId();
+      const A1 = { sheetId, col: 0, row: 0 };
+      setCellContent(model, "A1", "5");
+      setFormat(model, "A1", "*-0");
+
+      const textWithDefaultFontSize = model.getters.getCellText(A1, { availableWidth: 300 });
+      const newFontSize = DEFAULT_FONT_SIZE * 3;
+      // font size set on the cell itself
+      setFormatting(model, "A1", { fontSize: newFontSize });
+      const textWithCellStyle = model.getters.getCellText(A1, { availableWidth: 300 });
+      expect(textWithCellStyle).not.toEqual(textWithDefaultFontSize);
+      // same font size, but set on the whole column
+      setFormatting(model, "A1", { fontSize: undefined });
+      setFormatting(model, zoneToXc(model.getters.getColsZone(sheetId, 0, 0)), {
+        fontSize: newFontSize,
+      });
+
+      expect(model.getters.getCellText(A1, { availableWidth: 300 })).toBe(textWithCellStyle);
+    });
   });
 });
