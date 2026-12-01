@@ -15,6 +15,7 @@ import {
 } from "../../src/owl_plugins/viewports_owl_plugin";
 import { EASING_FN, cellAnimationRegistry } from "../../src/registries/cell_animation_registry";
 import { CELL_ANIMATION_DURATION, GridRenderer } from "../../src/stores/grid_renderer_store";
+import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { MockCanvasRenderingContext2D } from "../setup/canvas.mock";
 import {
   activateSheet,
@@ -39,13 +40,13 @@ import {
   updateTableConfig,
 } from "../test_helpers/commands_helpers";
 import { setGrid } from "../test_helpers/helpers";
+import { makeOwlPluginManager } from "../test_helpers/owl_plugins_helpers";
 import { MockGridRenderingContext } from "../test_helpers/renderer_helpers";
-import { makeStoreWithModel } from "../test_helpers/stores";
 
 let boxesOfLastRender: Box[] = [];
 let model: Model;
 let drawGrid: Function;
-let gridRenderer: GridRenderer;
+let gridRenderer: PluginInstance<typeof GridRenderer>;
 let rendererPlugin: PluginInstance<typeof RendererPlugin>;
 let animationFrameCallback: Function;
 let spyRequestAnimationFrame: jest.SpyInstance;
@@ -71,8 +72,8 @@ afterAll(() => {
 });
 
 beforeEach(() => {
-  model = new Model();
-  const { store: gridRendererStore, getPlugin } = makeStoreWithModel(model, GridRenderer);
+  let getPlugin: OwlPluginGetter;
+  ({ getPlugin, model } = makeOwlPluginManager([GridRenderer]));
   viewPlugin = getPlugin(ViewportsPlugin);
   rendererPlugin = getPlugin(RendererPlugin);
   jest
@@ -85,10 +86,10 @@ beforeEach(() => {
 
   const ctx = new MockGridRenderingContext(model, getPlugin, 1000, 1000, {});
   drawGrid = () => rendererPlugin.draw(ctx);
-  gridRenderer = gridRendererStore;
+  gridRenderer = getPlugin(GridRenderer);
 
   jest // @ts-expect-error
-    .spyOn(gridRendererStore, "drawBackground") // @ts-expect-error
+    .spyOn(gridRenderer, "drawBackground") // @ts-expect-error
     .mockImplementation((ctx: GridRenderingContext, boxes: Box[]) => {
       boxesOfLastRender = boxes;
     });

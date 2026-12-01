@@ -5,11 +5,15 @@ import {
 } from "canvas";
 import { GridRenderingContext, Model, RenderingGetters, UID, Viewport, Zone } from "../../src";
 import { getDefaultSheetViewSize } from "../../src/constants";
+import { recomputeZones } from "../../src/helpers/recompute_zones";
+import { toZone } from "../../src/helpers/zones";
 import {
   ViewportsPlugin,
   ViewportsPluginInstance,
 } from "../../src/owl_plugins/viewports_owl_plugin";
+import { GridRenderer } from "../../src/stores/grid_renderer_store";
 import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
+import { OwlPluginSpy } from "./owl_plugins_helpers";
 
 interface ContextObserver {
   onSet?(key, val): void;
@@ -148,4 +152,16 @@ export function watchDashedOutline(model: Model, getPlugin: OwlPluginGetter) {
     lineDash = false;
   };
   return { ctx, isDotOutlined, reset };
+}
+
+export function getLastZonesRendered(gridRendererSpy: OwlPluginSpy<typeof GridRenderer>) {
+  const drawnZones: (Zone & { sheetId: UID })[] = [];
+  // cast to the class to access its private members
+  for (const gridRenderer of gridRendererSpy.getPlugins() as GridRenderer[]) {
+    const boxesXcs = gridRenderer["lastRenderBoxes"].keys();
+    const sheetId = gridRenderer["lastRenderSheetId"]!;
+    const zones = recomputeZones(Array.from(boxesXcs).map((xc) => toZone(xc)));
+    drawnZones.push(...zones.map((zone) => ({ sheetId, ...zone })));
+  }
+  return drawnZones;
 }

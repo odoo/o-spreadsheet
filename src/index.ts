@@ -610,7 +610,6 @@ export const stores = {
   useStore,
   useLocalStore,
   SidePanelStore,
-  GridRenderer,
   globalStores,
 };
 
@@ -638,6 +637,7 @@ export const owlPlugins = {
   DelayedHoveredCellPlugin,
   FindAndReplacePlugin,
   SelectionInputPlugin,
+  GridRenderer,
 };
 
 export { getCaretDownSvg, getCaretUpSvg } from "./components/icons/icons";

@@ -44,22 +44,22 @@ import {
   toCellPosition,
   toRangeData,
 } from "../../test_helpers/helpers";
-import { spyStoreCreation, StoreSpy } from "../../test_helpers/stores";
+import { OwlPluginSpy, spyPluginCreation } from "../../test_helpers/owl_plugins_helpers";
 
 let model: Model;
-let storeSpy: StoreSpy;
+let gridRenderers: OwlPluginSpy<typeof GridRenderer>;
 
 let subActionEnv: SpreadsheetActionEnv;
 
 function getLastRenderedBoxes() {
-  const store = storeSpy.getStores(GridRenderer).at(-1) as GridRenderer;
-  return [...store["lastRenderBoxes"].values()];
+  const gridRenderer = gridRenderers.getPlugins().at(-1) as GridRenderer;
+  return [...gridRenderer["lastRenderBoxes"].values()];
 }
 
 beforeEach(() => {
   model = new Model();
   createSheet(model, { sheetId: "sh2", name: "Sheet2" });
-  storeSpy = spyStoreCreation();
+  gridRenderers = spyPluginCreation(GridRenderer);
 });
 
 afterEach(() => {

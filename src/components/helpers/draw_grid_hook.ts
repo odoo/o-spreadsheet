@@ -10,7 +10,7 @@ import { CANVAS_SHIFT } from "../../constants";
 import { useEffectAfterPatch } from "../../helpers/owl3_helpers";
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
 import { StoreRendererPlugin } from "../../owl_plugins/stores_render_owl_plugin";
-import { useLocalStore, useStoreProvider } from "../../store_engine/store_hooks";
+import { useStoreProvider } from "../../store_engine/store_hooks";
 import { GridRenderer } from "../../stores/grid_renderer_store";
 import { GridRenderingContext } from "../../types/rendering";
 import { cssPropertiesToCss } from "./css";
@@ -30,11 +30,10 @@ export function useGridDrawing({
 }: GridDrawingArgs) {
   const renderer = rendererPlugin ?? usePlugin(RendererPlugin);
 
-  providePlugins([StoreRendererPlugin], {
+  providePlugins([StoreRendererPlugin, GridRenderer], {
     stores: useStoreProvider(),
     rendererPlugin: renderer,
   });
-  useLocalStore(GridRenderer, { renderer });
   const drawCanvasSignal = signal(0);
 
   const triggerDrawSignal = () => signal.trigger(drawCanvasSignal);

@@ -8,12 +8,12 @@ import {
   useProps,
   xml,
 } from "@odoo/owl";
+import { provideAndUsePlugin } from "../../helpers/owl3_helpers";
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
 import { ViewportsPlugin, ViewportsPluginInstance } from "../../owl_plugins/viewports_owl_plugin";
 import { useLocalStore } from "../../store_engine/store_hooks";
 import { GridRenderer } from "../../stores/grid_renderer_store";
 import { GridRenderingContext, Rect } from "../../types/rendering";
-import { Store } from "../../types/store_engine";
 import { OSComponent } from "../os_component";
 import { types } from "../props_validation";
 import { StandaloneViewportStore } from "../standalone_viewport/standalone_viewport_store";
@@ -29,7 +29,7 @@ export class CarouselDataViewPrint extends OSComponent {
   });
 
   viewPlugin!: ViewportsPluginInstance;
-  gridRender!: Store<GridRenderer>;
+  gridRender!: PluginInstance<typeof GridRenderer>;
 
   setup(): void {
     providePlugins([ViewportsPlugin]);
@@ -38,7 +38,7 @@ export class CarouselDataViewPrint extends OSComponent {
       this.props.range,
       this.props.columnWeights
     );
-    this.gridRender = useLocalStore(GridRenderer, { shouldRender: false });
+    this.gridRender = provideAndUsePlugin(GridRenderer, { shouldRender: false });
     this.viewPlugin = usePlugin(ViewportsPlugin);
     useEffect(() => {
       store.setContainerSize(this.props.rect.width, this.props.rect.height);

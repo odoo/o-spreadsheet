@@ -7,6 +7,7 @@ import { SidePanelStore } from "../../../src/components/side_panel/side_panel/si
 import { CAROUSEL_LAYOUT } from "../../../src/constants";
 import { toZone } from "../../../src/helpers/zones";
 import { NavigatorClipboardPlugin } from "../../../src/owl_plugins/navigator_clipboard_plugin";
+import { GridRenderer } from "../../../src/stores/grid_renderer_store";
 import { SpreadsheetActionEnv } from "../../../src/types/spreadsheet_env";
 import { xmlEscape } from "../../../src/xlsx/helpers/xml_helpers";
 import {
@@ -39,7 +40,8 @@ import {
   toRangeData,
 } from "../../test_helpers/helpers";
 import { extendMockGetBoundingClientRect } from "../../test_helpers/mock_helpers";
-import { getLastZonesRendered, spyStoreCreation } from "../../test_helpers/stores";
+import { spyPluginCreation } from "../../test_helpers/owl_plugins_helpers";
+import { getLastZonesRendered } from "../../test_helpers/renderer_helpers";
 
 jest.mock("../../../src/components/helpers/dom_helpers", () => {
   return {
@@ -93,13 +95,13 @@ describe("Carousel figure component", () => {
     const sheetId = model.getters.getActiveSheetId();
     setGrid(model, { A1: "Hello", A2: "World" });
     createCarouselWithDataView(model, toRangeData(sheetId, "A1:A2"), "carouselId");
-    const stores = spyStoreCreation();
+    const gridRenderers = spyPluginCreation(GridRenderer);
 
     await mountSpreadsheet({ model });
     expect(".o-carousel .o-standalone-viewport").toHaveCount(1);
     await nextTick();
 
-    expect(getLastZonesRendered(stores)).toEqual([{ sheetId, ...toZone("A1:A2") }]);
+    expect(getLastZonesRendered(gridRenderers)).toEqual([{ sheetId, ...toZone("A1:A2") }]);
   });
 
   test("Empty rows are not rendered in the data view", async () => {
@@ -108,10 +110,10 @@ describe("Carousel figure component", () => {
     createCarouselWithDataView(model, toRangeData(sheetId, "A1:C100"), "carouselId", sheetId, {
       size: { width: 500, height: 400 },
     });
-    const stores = spyStoreCreation();
+    const gridRenderers = spyPluginCreation(GridRenderer);
 
     await mountSpreadsheet({ model });
-    expect(getLastZonesRendered(stores)).toEqual([{ sheetId, ...toZone("A1:C3") }]);
+    expect(getLastZonesRendered(gridRenderers)).toEqual([{ sheetId, ...toZone("A1:C3") }]);
   });
 
   test("Carousel tabs have the correct name", async () => {
