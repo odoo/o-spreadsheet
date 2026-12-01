@@ -1,14 +1,12 @@
 import { usePlugin } from "@odoo/owl";
 import { DESKTOP_TOPBAR_TOOLBAR_HEIGHT } from "../../../constants";
-import { useStore } from "../../../store_engine/store_hooks";
 import { CSSProperties, ComposerFocusType } from "../../../types/misc";
-import { Store } from "../../../types/store_engine";
 import { cssPropertiesToCss } from "../../helpers/css";
 import { OSComponent } from "../../os_component";
 import { ComposerSelection } from "../composer/abstract_composer_store";
 import { CellComposerPlugin } from "../composer/cell_composer_store";
 import { Composer } from "../composer/composer";
-import { ComposerFocusStore, ComposerInterface } from "../composer_focus_store";
+import { ComposerFocusPlugin, ComposerInterface } from "../composer_focus_store";
 
 const COMPOSER_MAX_HEIGHT = 300;
 
@@ -16,12 +14,11 @@ export class TopBarComposer extends OSComponent {
   static template = "o-spreadsheet-TopBarComposer";
   static components = { Composer };
 
-  private composerFocusStore!: Store<ComposerFocusStore>;
+  private composerFocusPlugin = usePlugin(ComposerFocusPlugin);
   private composerPlugin = usePlugin(CellComposerPlugin);
   private composerInterface!: ComposerInterface;
 
   setup() {
-    this.composerFocusStore = useStore(ComposerFocusStore);
     this.composerInterface = {
       id: "topbarComposer",
       editionMode: this.composerPlugin.editionMode.bind(this.composerPlugin),
@@ -32,8 +29,8 @@ export class TopBarComposer extends OSComponent {
   }
 
   get focus(): ComposerFocusType {
-    return this.composerFocusStore.activeComposer === this.composerInterface
-      ? this.composerFocusStore.focusMode
+    return this.composerFocusPlugin.activeComposer() === this.composerInterface
+      ? this.composerFocusPlugin.focusMode()
       : "inactive";
   }
 
@@ -59,6 +56,6 @@ export class TopBarComposer extends OSComponent {
   }
 
   onFocus(selection: ComposerSelection) {
-    this.composerFocusStore.focusComposer(this.composerInterface, { selection });
+    this.composerFocusPlugin.focusComposer(this.composerInterface, { selection });
   }
 }

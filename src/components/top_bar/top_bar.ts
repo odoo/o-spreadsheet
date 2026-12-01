@@ -8,11 +8,9 @@ import { SpreadsheetRectPlugin } from "../../owl_plugins/spreadsheet_rect_plugin
 import { formatNumberMenuItemSpec } from "../../registries/menus/number_format_menu_registry";
 import { topbarMenuRegistry } from "../../registries/menus/topbar_menu_registry";
 import { topbarComponentRegistry } from "../../registries/topbar_component_registry";
-import { useStore } from "../../store_engine/store_hooks";
 import { Color, UID } from "../../types/misc";
 import { PropsOf } from "../../types/props_of";
-import { Store } from "../../types/store_engine";
-import { ComposerFocusStore } from "../composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../composer/composer_focus_store";
 import { TopBarComposer } from "../composer/top_bar_composer/top_bar_composer";
 import { getBoundingRectAsPOJO, keyboardEventToShortcutString } from "../helpers/dom_helpers";
 import { useElementRect } from "../helpers/position_hook";
@@ -62,7 +60,7 @@ export class TopBar extends OSComponent {
   toolbarMenuRegistry = topBarToolBarRegistry;
   formatNumberMenuItemSpec = formatNumberMenuItemSpec;
   isntToolbarMenu = false;
-  composerFocusStore!: Store<ComposerFocusStore>;
+  composerFocusPlugin = usePlugin(ComposerFocusPlugin);
   fingerprints = usePlugin(FormulaFingerprintPlugin);
   topBarToolPlugin = usePlugin(TopBarToolPlugin);
 
@@ -86,8 +84,6 @@ export class TopBar extends OSComponent {
   isSmallPlugin = usePlugin(IsSmallPlugin);
 
   setup() {
-    this.composerFocusStore = useStore(ComposerFocusStore);
-
     useListener(window, "click", this.onExternalClick.bind(this));
     useListener(window, "keydown", this.onKeydown.bind(this));
     this.menus = topbarMenuRegistry.getMenuItems();
@@ -224,7 +220,7 @@ export class TopBar extends OSComponent {
     this.state.menuState.autoSelectFirstItem = autoSelectFirstItem;
     this.isSelectingMenu = true;
     this.openedEl = target;
-    this.composerFocusStore.activeComposer.stopEdition();
+    this.composerFocusPlugin.activeComposer().stopEdition();
   }
 
   closeMenus() {

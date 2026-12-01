@@ -1,7 +1,7 @@
 import { PluginInstance } from "@odoo/owl";
 import { Align, ClipboardMIMEType, Spreadsheet, TransportService } from "../../src";
 import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
-import { ComposerFocusStore } from "../../src/components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_store";
 import { resetTimeoutDuration } from "../../src/components/helpers/touch_handlers_hook";
 import { getDataFilterIcon } from "../../src/components/icons/icons";
 import { PaintFormatPlugin } from "../../src/components/paint_format_button/paint_format_plugin";
@@ -40,7 +40,6 @@ import {
 } from "../../src/owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../src/owl_plugins/zoom_plugin";
 import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
-import { Store } from "../../src/types/store_engine";
 import { xmlEscape } from "../../src/xlsx/helpers/xml_helpers";
 import { MockFileStore } from "../__mocks__/mock_file_store";
 import { mockJsDomForImageProvider } from "../__mocks__/mock_image_provider";
@@ -141,7 +140,7 @@ let model: Model;
 let env: SpreadsheetActionEnv;
 let parent: Spreadsheet;
 let composerPlugin: PluginInstance<typeof CellComposerPlugin>;
-let composerFocusStore: Store<ComposerFocusStore>;
+let composerFocusPlugin: PluginInstance<typeof ComposerFocusPlugin>;
 let viewPlugin: ViewportsPluginInstance;
 let getPlugin: OwlPluginGetter;
 
@@ -153,7 +152,7 @@ describe("Grid component", () => {
     ({ parent, model, fixture, env, viewPlugin, getPlugin } = await mountSpreadsheet());
 
     composerPlugin = getPlugin(CellComposerPlugin);
-    composerFocusStore = env.getStore(ComposerFocusStore);
+    composerFocusPlugin = getPlugin(ComposerFocusPlugin);
   });
 
   test("simple rendering snapshot", async () => {
@@ -386,11 +385,11 @@ describe("Grid component", () => {
       0.5 * DEFAULT_CELL_HEIGHT
     );
     await nextTick();
-    expect(composerFocusStore.focusMode).toBe("contentFocus");
+    expect(composerFocusPlugin.focusMode()).toBe("contentFocus");
 
     composerPlugin.stopEdition();
     await nextTick();
-    expect(composerFocusStore.focusMode).toBe("inactive");
+    expect(composerFocusPlugin.focusMode()).toBe("inactive");
 
     // double click A2 - still in a non empty cell (in merge)
     triggerMouseEvent(
@@ -400,11 +399,11 @@ describe("Grid component", () => {
       1.5 * DEFAULT_CELL_HEIGHT
     );
     await nextTick();
-    expect(composerFocusStore.focusMode).toBe("contentFocus");
+    expect(composerFocusPlugin.focusMode()).toBe("contentFocus");
 
     composerPlugin.stopEdition();
     await nextTick();
-    expect(composerFocusStore.focusMode).toBe("inactive");
+    expect(composerFocusPlugin.focusMode()).toBe("inactive");
 
     // double click B2
     triggerMouseEvent(
@@ -414,7 +413,7 @@ describe("Grid component", () => {
       1.5 * DEFAULT_CELL_HEIGHT
     );
     await nextTick();
-    expect(composerFocusStore.focusMode).toBe("cellFocus");
+    expect(composerFocusPlugin.focusMode()).toBe("cellFocus");
   });
 
   test("Touch has an inertial scroll", async () => {
@@ -465,7 +464,7 @@ describe("Grid component", () => {
     triggerMouseEvent(".o-grid-overlay", "dblclick", x, y);
     await nextTick();
 
-    expect(composerFocusStore.focusMode).toBe("inactive");
+    expect(composerFocusPlugin.focusMode()).toBe("inactive");
   });
 
   describe("keybindings", () => {

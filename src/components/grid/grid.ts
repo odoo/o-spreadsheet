@@ -75,7 +75,7 @@ import { AutofillPlugin } from "../autofill/autofill_owl_plugin";
 import { TableAutofillPlugin } from "../autofill/table_autofill_plugin";
 import { ClientTag } from "../collaborative_client_tag/collaborative_client_tag";
 import { ComposerSelection } from "../composer/composer/abstract_composer_store";
-import { ComposerFocusStore } from "../composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../composer/composer_focus_store";
 import { GridComposer } from "../composer/grid_composer/grid_composer";
 import { FiguresContainer } from "../figures/figure_container/figure_container";
 import { GridOverlay } from "../grid_overlay/grid_overlay";
@@ -180,8 +180,8 @@ export class Grid extends OSComponent {
   private zoomPlugin = usePlugin(ZoomPlugin);
   private highlightPlugin = usePlugin(HighlightPlugin);
   private cellPopovers!: Store<CellPopoverStore>;
-  private composerFocusStore!: Store<ComposerFocusStore>;
   private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+  private composerFocusPlugin = usePlugin(ComposerFocusPlugin);
   private paintFormatPlugin = usePlugin(PaintFormatPlugin);
   private clientFocusPlugin = usePlugin(ClientFocusPlugin);
   private clipboardPlugin = usePlugin(ClipboardPlugin);
@@ -202,7 +202,6 @@ export class Grid extends OSComponent {
       anchorRect: null,
       menuItems: [],
     });
-    this.composerFocusStore = useStore(ComposerFocusStore);
     this.sidePanel = useStore(SidePanelStore);
 
     providePlugins(
@@ -611,7 +610,7 @@ export class Grid extends OSComponent {
   focusDefaultElement() {
     if (
       !this.model().getters.getSelectedFigureIds().length &&
-      this.composerFocusStore.activeComposer.editionMode() === "inactive"
+      this.composerFocusPlugin.activeComposer().editionMode() === "inactive"
     ) {
       this.domFocusableElementPlugin.focus();
     }
@@ -703,8 +702,8 @@ export class Grid extends OSComponent {
     zoomedMouseEvent: ZoomedMouseEvent<PointerEvent>
   ) {
     zoomedMouseEvent.ev.preventDefault();
-    if (this.composerFocusStore.activeComposer.editionMode() === "editing") {
-      this.composerFocusStore.activeComposer.stopEdition();
+    if (this.composerFocusPlugin.activeComposer().editionMode() === "editing") {
+      this.composerFocusPlugin.activeComposer().stopEdition();
     }
     if (modifiers.expandZone) {
       this.model().selection.setAnchorCorner(col, row);
@@ -804,7 +803,7 @@ export class Grid extends OSComponent {
     const position = this.model().getters.getActivePosition();
     const { col, row, sheetId } = position;
     let type: ContextMenuType = "CELL";
-    this.composerFocusStore.activeComposer.stopEdition();
+    this.composerFocusPlugin.activeComposer().stopEdition();
     if (this.model().getters.getActiveCols().has(col)) {
       type = "COL";
     } else if (this.model().getters.getActiveRows().has(row)) {
@@ -922,7 +921,7 @@ export class Grid extends OSComponent {
     }
 
     /* If we are currently editing a cell, let the default behavior */
-    if (this.composerFocusStore.activeComposer.editionMode() !== "inactive") {
+    if (this.composerFocusPlugin.activeComposer().editionMode() !== "inactive") {
       return;
     }
     if (cut) {
@@ -1098,11 +1097,11 @@ export class Grid extends OSComponent {
   }
 
   onComposerCellFocused(content?: string, selection?: ComposerSelection) {
-    this.composerFocusStore.focusActiveComposer({ content, selection, focusMode: "cellFocus" });
+    this.composerFocusPlugin.focusActiveComposer({ content, selection, focusMode: "cellFocus" });
   }
 
   onComposerContentFocused() {
-    this.composerFocusStore.focusActiveComposer({ focusMode: "contentFocus" });
+    this.composerFocusPlugin.focusActiveComposer({ focusMode: "contentFocus" });
   }
 
   get staticTables(): Table[] {
@@ -1111,7 +1110,7 @@ export class Grid extends OSComponent {
   }
 
   get displaySelectionHandler() {
-    return this.isMobile && this.composerFocusStore.activeComposer.editionMode() === "inactive";
+    return this.isMobile && this.composerFocusPlugin.activeComposer().editionMode() === "inactive";
   }
 
   get clientsToDisplay(): Required<Client>[] {

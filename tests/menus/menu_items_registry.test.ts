@@ -51,7 +51,7 @@ import { Currency, Model } from "../../src";
 import { ActionSpec, createAction, createActions } from "../../src/actions/action";
 import { FIRST_TABLE_IN_SELECTION } from "../../src/actions/menu_items_actions";
 import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
-import { ComposerFocusStore } from "../../src/components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_store";
 import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
 import { FONT_SIZES, POSSIBLE_FONTS } from "../../src/constants";
 import { functionRegistry } from "../../src/functions/function_registry";
@@ -1040,8 +1040,8 @@ describe("Menu Item actions", () => {
   });
 
   test("Insert -> Function", async () => {
-    const composerFocusStore = env.getStore(ComposerFocusStore);
-    const spyStartCell = jest.spyOn(composerFocusStore, "focusActiveComposer");
+    const composerFocusPlugin = env.getPlugin(ComposerFocusPlugin);
+    const spyStartCell = jest.spyOn(composerFocusPlugin, "focusActiveComposer");
     await doAction(["insert", "insert_function", "insert_function_sum"], env);
     expect(spyStartCell).toHaveBeenCalledWith({ content: "=SUM(" });
   });

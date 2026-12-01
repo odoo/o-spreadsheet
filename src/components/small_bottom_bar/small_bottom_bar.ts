@@ -1,15 +1,13 @@
 import { onMounted, onPatched, proxy, signal, usePlugin, useProps } from "@odoo/owl";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
-import { useStore } from "../../store_engine/store_hooks";
 import { ComposerFocusType } from "../../types/misc";
 import { PropsOf } from "../../types/props_of";
 import { Rect } from "../../types/rendering";
-import { Store } from "../../types/store_engine";
 import { Ripple } from "../animation/ripple";
 import { BottomBar } from "../bottom_bar/bottom_bar";
 import { CellComposerPlugin } from "../composer/composer/cell_composer_store";
 import { Composer } from "../composer/composer/composer";
-import { ComposerFocusStore, ComposerInterface } from "../composer/composer_focus_store";
+import { ComposerFocusPlugin, ComposerInterface } from "../composer/composer_focus_store";
 import { cssPropertiesToCss } from "../helpers/css";
 import { getElBoundingRect, isMobileOS } from "../helpers/dom_helpers";
 import { OSComponent } from "../os_component";
@@ -24,7 +22,7 @@ export class SmallBottomBar extends OSComponent {
     onClick: types.function(),
   });
 
-  private composerFocusStore!: Store<ComposerFocusStore>;
+  private composerFocusPlugin = usePlugin(ComposerFocusPlugin);
   private composerPlugin = usePlugin(CellComposerPlugin);
   private viewPlugin = usePlugin(ViewportsPlugin);
   private composerInterface!: ComposerInterface;
@@ -35,7 +33,6 @@ export class SmallBottomBar extends OSComponent {
   });
 
   setup(): void {
-    this.composerFocusStore = useStore(ComposerFocusStore);
     this.composerInterface = {
       id: "bottombarComposer",
       editionMode: this.composerPlugin.editionMode.bind(this.composerPlugin),
@@ -50,9 +47,9 @@ export class SmallBottomBar extends OSComponent {
         isMobileOS() &&
         !this.menuState.isOpen &&
         this.composerPlugin.editionMode() !== "inactive" &&
-        this.composerFocusStore.activeComposer !== this.composerInterface
+        this.composerFocusPlugin.activeComposer() !== this.composerInterface
       ) {
-        this.composerFocusStore.focusComposer(this.composerInterface, {
+        this.composerFocusPlugin.focusComposer(this.composerInterface, {
           focusMode: "contentFocus",
         });
       }
@@ -62,8 +59,8 @@ export class SmallBottomBar extends OSComponent {
   }
 
   get focus(): ComposerFocusType {
-    return this.composerFocusStore.activeComposer === this.composerInterface
-      ? this.composerFocusStore.focusMode
+    return this.composerFocusPlugin.activeComposer() === this.composerInterface
+      ? this.composerFocusPlugin.focusMode()
       : "inactive";
   }
 
@@ -89,7 +86,7 @@ export class SmallBottomBar extends OSComponent {
       },
       focus: this.focus,
       onComposerContentFocused: (selection) =>
-        this.composerFocusStore.focusComposer(this.composerInterface, {
+        this.composerFocusPlugin.focusComposer(this.composerInterface, {
           focusMode: "contentFocus",
           selection,
         }),
@@ -109,7 +106,7 @@ export class SmallBottomBar extends OSComponent {
 
   insertSymbol(symbol: string): void {
     this.composerPlugin.replaceComposerCursorSelection(symbol);
-    this.composerFocusStore.focusComposer(this.composerInterface, {
+    this.composerFocusPlugin.focusComposer(this.composerInterface, {
       focusMode: "contentFocus",
     });
   }
