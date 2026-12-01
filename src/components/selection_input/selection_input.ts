@@ -1,7 +1,15 @@
-import { onWillStart, onWillUpdateProps, proxy, signal, useEffect, useProps } from "@odoo/owl";
+import {
+  onWillStart,
+  onWillUpdateProps,
+  proxy,
+  signal,
+  useEffect,
+  usePlugin,
+  useProps,
+} from "@odoo/owl";
 import { deepEquals, range } from "../../helpers/misc";
-import { useLocalStore, useStore } from "../../store_engine/store_hooks";
-import { DOMFocusableElementStore } from "../../stores/DOM_focus_store";
+import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
+import { useLocalStore } from "../../store_engine/store_hooks";
 import { Color } from "../../types/misc";
 import { PropsOf } from "../../types/props_of";
 import { Store } from "../../types/store_engine";
@@ -57,7 +65,7 @@ export class SelectionInput extends OSComponent {
   private focusedInputRef = signal.ref(HTMLInputElement);
   unfocusedInputRef = signal.ref(HTMLInputElement);
   private selectionRef = signal.ref();
-  private DOMFocusableElementStore!: Store<DOMFocusableElementStore>;
+  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
   private store!: Store<SelectionInputStore>;
 
   get canAddRange(): boolean {
@@ -93,8 +101,6 @@ export class SelectionInput extends OSComponent {
      * (due to this commit: https://github.com/odoo/owl/commit/076b1f09079f8263a84afa4e412d395190a693db)
      */
     onWillUpdateProps(async () => {});
-
-    this.DOMFocusableElementStore = useStore(DOMFocusableElementStore);
     this.store = useLocalStore(
       SelectionInputStore,
       this.props.ranges,
@@ -213,7 +219,7 @@ export class SelectionInput extends OSComponent {
       }
     } else if (ev.key === "Escape") {
       this.reset();
-      this.DOMFocusableElementStore.focus();
+      this.domFocusableElementPlugin.focus();
     }
   }
 

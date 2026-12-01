@@ -8,11 +8,11 @@ import {
   interactiveUpdateNamedRange,
 } from "../../helpers/ui/named_range_interactive";
 import { zoneToXc } from "../../helpers/zones";
+import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
 import { HighlightPlugin } from "../../owl_plugins/highlight_plugin";
 import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
 import { NotificationPlugin } from "../../owl_plugins/notification_owl_plugin";
 import { useStore } from "../../store_engine/store_hooks";
-import { DOMFocusableElementStore } from "../../stores/DOM_focus_store";
 import { _t } from "../../translation";
 import { CommandResult } from "../../types/commands";
 import { Highlight } from "../../types/misc";
@@ -36,7 +36,7 @@ export class NamedRangeSelector extends OSComponent {
   private notification = usePlugin(NotificationPlugin);
   private isSmallPlugin = usePlugin(IsSmallPlugin);
 
-  private DOMFocusableElementStore!: Store<DOMFocusableElementStore>;
+  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
   private sidePanelStore!: Store<SidePanelStore>;
 
   topBarToolPlugin!: ToolBarDropdownPlugin;
@@ -46,7 +46,6 @@ export class NamedRangeSelector extends OSComponent {
 
   setup() {
     this.topBarToolPlugin = useToolBarDropdownPlugin();
-    this.DOMFocusableElementStore = useStore(DOMFocusableElementStore);
     this.sidePanelStore = useStore(SidePanelStore);
   }
 
@@ -157,7 +156,7 @@ export class NamedRangeSelector extends OSComponent {
   private stopEditingNamedRange() {
     this.menuState.searchedText = undefined;
     this.topBarToolPlugin.closeDropdowns();
-    this.DOMFocusableElementStore.focus();
+    this.domFocusableElementPlugin.focus();
   }
 
   private navigateToRange(range: Range) {

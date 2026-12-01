@@ -9,11 +9,11 @@ import { DEFAULT_FONT_SIZE, POSSIBLE_FONTS } from "../src/constants";
 import { render } from "../src/helpers/owl3_helpers";
 import { toZone, zoneToXc } from "../src/helpers/zones";
 import { Component } from "../src/owl3_compatibility_layer";
+import { DOMFocusableElementPlugin } from "../src/owl_plugins/dom_focusable_element_plugin";
 import { SpreadsheetRectPlugin } from "../src/owl_plugins/spreadsheet_rect_plugin";
 import { ViewportsPlugin, ViewportsPluginInstance } from "../src/owl_plugins/viewports_owl_plugin";
 import { topbarMenuRegistry } from "../src/registries/menus/topbar_menu_registry";
 import { topbarComponentRegistry } from "../src/registries/topbar_component_registry";
-import { DOMFocusableElementStore } from "../src/stores/DOM_focus_store";
 import { OwlPluginGetter, SpreadsheetActionEnv } from "../src/types/spreadsheet_env";
 import { MockFileStore } from "./__mocks__/mock_file_store";
 import { mockJsDomForImageProvider } from "./__mocks__/mock_image_provider";
@@ -1447,7 +1447,7 @@ describe("Keyboard navigation in topbar", () => {
 
   test("Focus go back to default element after navigating in the topbar", async () => {
     await mountParent();
-    const domFocusableElementStore = env.getStore(DOMFocusableElementStore);
+    const domFocusableElementStore = env.getPlugin(DOMFocusableElementPlugin);
     const defaultEl = fixture.querySelector<HTMLElement>(".o-composer")!;
     domFocusableElementStore.setFocusableElement(defaultEl);
 

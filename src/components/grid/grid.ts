@@ -38,6 +38,7 @@ import { CheckboxTogglePlugin } from "../../owl_plugins/checkbox_toggle_plugin";
 import { ClientFocusPlugin } from "../../owl_plugins/client_focus_plugin";
 import { ClipboardPlugin } from "../../owl_plugins/clipboard_owl_plugin";
 import { DevicePixelRatioPlugin } from "../../owl_plugins/device_pixel_ratio_owl_plugin";
+import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
 import { HighlightPlugin } from "../../owl_plugins/highlight_plugin";
 import { DelayedHoveredCellPlugin } from "../../owl_plugins/hovered_cell_owl_plugin";
 import { NavigatorClipboardPlugin } from "../../owl_plugins/navigator_clipboard_plugin";
@@ -52,7 +53,6 @@ import {
 } from "../../registries/menus/header_group_registry";
 import { rowMenuRegistry } from "../../registries/menus/row_menu_registry";
 import { useStore } from "../../store_engine/store_hooks";
-import { DOMFocusableElementStore } from "../../stores/DOM_focus_store";
 import { ArrayFormulaHighlightPlugin } from "../../stores/array_formula_highlight";
 import { _t } from "../../translation";
 import { CellValueType } from "../../types/cells";
@@ -181,7 +181,7 @@ export class Grid extends OSComponent {
   private highlightPlugin = usePlugin(HighlightPlugin);
   private cellPopovers!: Store<CellPopoverStore>;
   private composerFocusStore!: Store<ComposerFocusStore>;
-  private DOMFocusableElementStore!: Store<DOMFocusableElementStore>;
+  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
   private paintFormatPlugin = usePlugin(PaintFormatPlugin);
   private clientFocusPlugin = usePlugin(ClientFocusPlugin);
   private clipboardPlugin = usePlugin(ClipboardPlugin);
@@ -203,7 +203,6 @@ export class Grid extends OSComponent {
       menuItems: [],
     });
     this.composerFocusStore = useStore(ComposerFocusStore);
-    this.DOMFocusableElementStore = useStore(DOMFocusableElementStore);
     this.sidePanel = useStore(SidePanelStore);
 
     providePlugins(
@@ -244,7 +243,7 @@ export class Grid extends OSComponent {
     useLayoutEffect(
       (isMainPanelOpen, isSecondaryPanelOpen) => {
         if (!isMainPanelOpen && !isSecondaryPanelOpen) {
-          this.DOMFocusableElementStore.focus();
+          this.domFocusableElementPlugin.focus();
         }
       },
       () => [this.sidePanel.isMainPanelOpen, this.sidePanel.isSecondaryPanelOpen]
@@ -614,7 +613,7 @@ export class Grid extends OSComponent {
       !this.model().getters.getSelectedFigureIds().length &&
       this.composerFocusStore.activeComposer.editionMode === "inactive"
     ) {
-      this.DOMFocusableElementStore.focus();
+      this.domFocusableElementPlugin.focus();
     }
   }
 
