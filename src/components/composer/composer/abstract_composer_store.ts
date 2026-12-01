@@ -871,14 +871,19 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
     if (
       this.editionMode === "inactive" ||
       !tokenAtCursor ||
-      ["TRUE", "FALSE"].includes(tokenAtCursor.value.toUpperCase()) ||
-      !(
-        this.canStartComposerRangeSelection() ||
-        ["SYMBOL", "STRING", "UNKNOWN"].includes(tokenAtCursor.type)
-      )
+      ["TRUE", "FALSE"].includes(tokenAtCursor.value.toUpperCase())
     ) {
       return;
     }
+    console.log(tokenAtCursor);
+    // if (!this.canStartComposerRangeSelection() &&
+    //     !["SYMBOL", "STRING", "UNKNOWN"].includes(tokenAtCursor.type)) {
+    //   return;
+    // }
+    // if (!isFormula(content)) {
+    //   getProposalsForStaticValue(this.getters, tokenAtCursor);
+    //
+    // }
     const thisCtx = { composer: this, getters: this.getters };
     const providersDefinitions = this.getAutoCompleteProviders();
     const providers = providersDefinitions
@@ -991,9 +996,11 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
         return false;
       }
 
-      const tokenIdex = this.currentTokens.map((token) => token.start).indexOf(tokenAtCursor.start);
+      const tokenIndex = this.currentTokens
+        .map((token) => token.start)
+        .indexOf(tokenAtCursor.start);
 
-      let count = tokenIdex;
+      let count = tokenIndex;
       let currentToken = tokenAtCursor;
       // check previous token
       while (
@@ -1009,7 +1016,7 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
         currentToken = this.currentTokens[count];
       }
 
-      count = tokenIdex + 1;
+      count = tokenIndex + 1;
       currentToken = this.currentTokens[count];
       // check next token
       while (
