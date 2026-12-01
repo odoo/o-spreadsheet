@@ -8,7 +8,7 @@ import {
   xml,
 } from "@odoo/owl";
 import { EditionMode, StoreConstructor } from "../../src";
-import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_owl_plugin";
 import {
   createGetPluginFunctionFromScope,
   useSpreadsheetEnv,

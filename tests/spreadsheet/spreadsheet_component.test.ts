@@ -1,6 +1,6 @@
 import { CommandResult, Model, setDefaultSheetViewSize } from "../../src";
 import { OPEN_CF_SIDEPANEL_ACTION } from "../../src/actions/menu_items_actions";
-import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
 import {
   DEFAULT_CELL_HEIGHT,

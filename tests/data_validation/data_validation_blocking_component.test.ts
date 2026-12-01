@@ -1,6 +1,6 @@
 import { PluginInstance } from "@odoo/owl";
 import { Model, UID } from "../../src";
-import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import { addDataValidation, setCellContent, updateLocale } from "../test_helpers/commands_helpers";
 import { FR_LOCALE } from "../test_helpers/constants";
 import { keyDown } from "../test_helpers/dom_helper";

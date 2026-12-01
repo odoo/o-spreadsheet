@@ -8,7 +8,7 @@ import {
   useScope,
   xml,
 } from "@odoo/owl";
-import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import { createGetPluginFunctionFromScope } from "../../src/components/os_component";
 import { types } from "../../src/components/props_validation";
 import { useSpreadsheetProviders } from "../../src/components/spreadsheet/spreadsheet_providers";

@@ -1,7 +1,7 @@
 import { PluginInstance } from "@odoo/owl";
 import { CellIsRule, HeaderIndex, Model } from "../../src";
-import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
-import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
+import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_owl_plugin";
 import {
   DEFAULT_CELL_HEIGHT,
   DEFAULT_CELL_WIDTH,

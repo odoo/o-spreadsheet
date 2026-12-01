@@ -1,7 +1,7 @@
 import { computed, signal } from "@odoo/owl";
 import { OwlPluginWithModel } from "../../owl_plugins/owl_plugin_with_model";
 import { ComposerFocusType, EditionMode } from "../../types/misc";
-import { ComposerSelection } from "./composer/abstract_composer_store";
+import { ComposerSelection } from "./composer/abstract_composer_owl_plugin";
 
 export interface ComposerInterface {
   id: string; // for testing purposes only

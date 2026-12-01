@@ -3,6 +3,7 @@ import { NEWLINE } from "../../../constants";
 import { _t } from "../../../translation";
 import { CommandResult } from "../../../types/commands";
 import { ValueAndLabel } from "../../../types/misc";
+import { ComposerFocusPlugin } from "../../composer/composer_focus_owl_plugin";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
 import { Select } from "../../select/select";
@@ -10,7 +11,6 @@ import { SplitToColumnsTerms } from "../../translations_terms";
 import { ValidationMessages } from "../../validation_messages/validation_messages";
 import { Checkbox } from "../components/checkbox/checkbox";
 import { Section } from "../components/section/section";
-import { ComposerFocusPlugin } from "./../../composer/composer_focus_store";
 import { SplitToColumnsPlugin, SplitToColumnsSeparatorValue } from "./split_to_columns_owl_plugin";
 
 const SEPARATORS: ValueAndLabel[] = [

@@ -1,5 +1,5 @@
 import { PluginInstance } from "@odoo/owl";
-import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_store";
+import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";
 import { Model } from "../../src/model";
 import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";

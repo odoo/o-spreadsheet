@@ -1,6 +1,6 @@
 import { PluginInstance } from "@odoo/owl";
 import { EditionMode, Model } from "../../src";
-import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_owl_plugin";
 import { SplitToColumnsPlugin } from "../../src/components/side_panel/split_to_columns_panel/split_to_columns_owl_plugin";
 import { SplitIntoColumnsPanel } from "../../src/components/side_panel/split_to_columns_panel/split_to_columns_panel";
 import { OwlPluginGetter } from "../../src/types/spreadsheet_env";

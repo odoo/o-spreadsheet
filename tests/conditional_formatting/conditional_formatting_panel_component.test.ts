@@ -7,7 +7,7 @@ import {
   Model,
   UID,
 } from "../../src";
-import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_store";
+import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_owl_plugin";
 import { ConditionalFormattingEditor } from "../../src/components/side_panel/conditional_formatting/cf_editor/cf_editor";
 import { ConditionalFormatPreviewList } from "../../src/components/side_panel/conditional_formatting/cf_preview_list/cf_preview_list";
 import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_panel_store";

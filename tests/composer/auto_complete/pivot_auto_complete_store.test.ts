@@ -1,4 +1,4 @@
-import { StandaloneComposerPlugin } from "../../../src/components/composer/standalone_composer/standalone_composer_store";
+import { StandaloneComposerPlugin } from "../../../src/components/composer/standalone_composer/standalone_composer_owl_plugin";
 import { PIVOT_TOKEN_COLOR } from "../../../src/constants";
 import { createMeasureAutoComplete } from "../../../src/registries/auto_completes/pivot_dimension_auto_complete";
 import { createModelFromGrid, nextTick } from "../../test_helpers/helpers";
