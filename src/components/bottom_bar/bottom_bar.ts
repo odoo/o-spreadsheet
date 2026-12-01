@@ -1,4 +1,4 @@
-import { onWillUpdateProps, proxy, signal, usePlugin, useProps } from "@odoo/owl";
+import { onPatched, proxy, signal, useEffect, usePlugin, useProps } from "@odoo/owl";
 import { deepEquals } from "../../helpers/misc";
 import { UuidGenerator } from "../../helpers/uuid";
 import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
@@ -60,8 +60,8 @@ export class BottomBar extends OSComponent {
   sheetList = this.getVisibleSheets();
 
   setup() {
-    onWillUpdateProps(() => {
-      this.updateScrollState();
+    onPatched(() => this.updateScrollState());
+    useEffect(() => {
       const visibleSheets = this.getVisibleSheets();
       // Cancel sheet dragging when there is a change in the sheets
       if (!deepEquals(this.sheetList, visibleSheets)) {

@@ -1,4 +1,4 @@
-import { onWillUpdateProps, usePlugin, useProps } from "@odoo/owl";
+import { onPatched, proxy, usePlugin, useProps } from "@odoo/owl";
 import { SELECTION_BORDER_COLOR } from "../../../constants";
 import { toXC } from "../../../helpers/coordinates";
 import { deepEquals, isFormula } from "../../../helpers/misc";
@@ -35,14 +35,16 @@ export class GridComposer extends OSComponent {
     onInputContextMenu: types.function<(event: MouseEvent) => void>(),
   });
 
-  private rect: Rect = this.defaultRect;
-  private isEditing: boolean = false;
-  private isCellReferenceVisible: boolean = false;
-  private currentEditedCell: CellPosition = {
-    col: 0,
-    row: 0,
-    sheetId: this.model().getters.getActiveSheetId(),
-  };
+  private state = proxy({
+    rect: this.defaultRect as Rect,
+    isEditing: false,
+    isCellReferenceVisible: false,
+    currentEditedCell: {
+      col: 0,
+      row: 0,
+      sheetId: this.model().getters.getActiveSheetId(),
+    } as CellPosition,
+  });
 
   private composerStore!: Store<CellComposerStore>;
   composerFocusStore!: Store<ComposerFocusStore>;
@@ -68,14 +70,14 @@ export class GridComposer extends OSComponent {
       stopEdition: this.composerStore.stopEdition,
     };
     this.composerFocusStore.focusComposer(this.composerInterface, { focusMode: "inactive" });
-    onWillUpdateProps(() => {
+    onPatched(() => {
       this.updateComponentPosition();
       this.updateCellReferenceVisibility();
     });
   }
 
   get shouldDisplayCellReference(): boolean {
-    return !isMobileOS() && this.isCellReferenceVisible;
+    return !isMobileOS() && this.state.isCellReferenceVisible;
   }
 
   get cellReference(): string {
@@ -88,7 +90,7 @@ export class GridComposer extends OSComponent {
   }
 
   get cellReferenceStyle(): string {
-    const { x: left, y: top } = this.rect;
+    const { x: left, y: top } = this.state.rect;
     return cssPropertiesToCss({
       left: `${left - COMPOSER_BORDER_WIDTH}px`,
       top: `${top - GRID_CELL_REFERENCE_TOP_OFFSET}px`,
@@ -104,9 +106,9 @@ export class GridComposer extends OSComponent {
   get composerProps(): PropsOf<Composer> {
     const { width, height } = this.viewPlugin.sheetViewDimensionWithHeaders;
     // Remove the wrapper border width
-    const maxHeight = this.props.gridDims.height - this.rect.y - 2 * COMPOSER_BORDER_WIDTH;
+    const maxHeight = this.props.gridDims.height - this.state.rect.y - 2 * COMPOSER_BORDER_WIDTH;
     return {
-      rect: { ...this.rect },
+      rect: { ...this.state.rect },
       delimitation: {
         width,
         height,
@@ -140,7 +142,7 @@ export class GridComposer extends OSComponent {
     const style = this.model().getters.getCellComputedStyle(position);
 
     // position style
-    const { x: left, y: top, width, height } = this.rect;
+    const { x: left, y: top, width, height } = this.state.rect;
 
     // color style
     const background = (!_isFormula && style.fillColor) || "#ffffff";
@@ -163,8 +165,8 @@ export class GridComposer extends OSComponent {
       }
     }
 
-    const maxHeight = this.props.gridDims.height - this.rect.y;
-    const maxWidth = this.props.gridDims.width - this.rect.x;
+    const maxHeight = this.props.gridDims.height - this.state.rect.y;
+    const maxWidth = this.props.gridDims.width - this.state.rect.x;
 
     /**
      * min-size is on the container, not the composer element, because we want to have the same size as the cell by default,
@@ -201,40 +203,43 @@ export class GridComposer extends OSComponent {
     }
 
     let shouldRecomputeRect = !deepEquals(
-      this.currentEditedCell,
+      this.state.currentEditedCell,
       this.composerStore.currentEditedCell
     );
 
-    if (this.isEditing !== isEditing) {
-      this.isEditing = isEditing;
+    if (this.state.isEditing !== isEditing) {
+      this.state.isEditing = isEditing;
       if (!isEditing) {
-        this.rect = this.defaultRect;
+        this.state.rect = this.defaultRect;
         return;
       }
-      this.currentEditedCell = this.composerStore.currentEditedCell;
+      this.state.currentEditedCell = this.composerStore.currentEditedCell;
       shouldRecomputeRect = true;
     }
 
     if (shouldRecomputeRect) {
       const position = this.model().getters.getActivePosition();
       const zone = this.model().getters.expandZone(position.sheetId, positionToZone(position));
-      this.rect = this.viewPlugin.viewports().getVisibleRect(position.sheetId, zone);
+      this.state.rect = this.viewPlugin.viewports().getVisibleRect(position.sheetId, zone);
     }
   }
 
   private updateCellReferenceVisibility() {
     if (this.composerStore.editionMode === "inactive") {
-      this.isCellReferenceVisible = false;
+      this.state.isCellReferenceVisible = false;
       return;
     }
-    if (this.isCellReferenceVisible) {
+    if (this.state.isCellReferenceVisible) {
       return;
     }
     const sheetId = this.model().getters.getActiveSheetId();
     const zone = positionToZone(this.model().getters.getSelection().anchor.cell);
     const rect = this.viewPlugin.viewports().getVisibleRect(sheetId, zone);
-    if (!deepEquals(rect, this.rect) || sheetId !== this.composerStore.currentEditedCell.sheetId) {
-      this.isCellReferenceVisible = true;
+    if (
+      !deepEquals(rect, this.state.rect) ||
+      sheetId !== this.composerStore.currentEditedCell.sheetId
+    ) {
+      this.state.isCellReferenceVisible = true;
     }
   }
 

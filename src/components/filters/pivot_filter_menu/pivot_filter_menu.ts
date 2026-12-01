@@ -1,7 +1,6 @@
-import { onWillUpdateProps, useProps } from "@odoo/owl";
+import { useOnChange, useProps } from "@odoo/owl";
 import { deepCopy, deepEquals } from "../../../helpers/misc";
 import { SpreadsheetPivotRuntimeDefinition } from "../../../helpers/pivot/spreadsheet_pivot/runtime_definition_spreadsheet_pivot";
-import { PropsOf } from "../../../types/props_of";
 import {
   CriterionFilter,
   DataFilterValue,
@@ -41,12 +40,18 @@ export class PivotFilterMenu extends OSComponent {
   });
 
   setup() {
-    onWillUpdateProps((nextProps: PropsOf<PivotFilterMenu>) => {
-      if (!deepEquals(nextProps.definition, this.props.definition)) {
-        this.updatedCriterionValue = undefined;
-        this.criterionCategory = this.getCriterionCategory();
-      }
-    });
+    let lastDefinition = this.props.definition;
+    useOnChange(
+      () => [this.props.definition],
+      (definition) => {
+        if (!deepEquals(definition, lastDefinition)) {
+          lastDefinition = definition;
+          this.updatedCriterionValue = undefined;
+          this.criterionCategory = this.getCriterionCategory();
+        }
+      },
+      { initialRun: false }
+    );
     this.criterionCategory = this.getCriterionCategory();
   }
 

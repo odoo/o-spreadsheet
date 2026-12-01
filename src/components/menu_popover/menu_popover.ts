@@ -1,10 +1,10 @@
 import {
   onWillUnmount,
-  onWillUpdateProps,
   proxy,
   signal,
   useEffect,
   useListener,
+  useOnChange,
   useProps,
 } from "@odoo/owl";
 import { Action, getMenuItemsAndSeparators, isMenuItemEnabled } from "../../actions/action";
@@ -97,11 +97,11 @@ export class MenuPopover extends OSComponent {
 
     useListener(window, "click", this.onExternalClick.bind(this), { capture: true });
     useListener(window, "contextmenu", this.onExternalClick.bind(this), { capture: true });
-    onWillUpdateProps((nextProps: PropsOf<MenuPopover>) => {
-      if (nextProps.menuItems !== this.props.menuItems) {
-        this.closeSubMenu();
-      }
-    });
+    useOnChange(
+      () => [this.props.menuItems],
+      () => this.closeSubMenu(),
+      { initialRun: false }
+    );
     onWillUnmount(() => {
       this.state.hoveredMenu?.onStopHover?.(this.spEnv);
       if (this.menuRef()?.contains(document.activeElement)) {

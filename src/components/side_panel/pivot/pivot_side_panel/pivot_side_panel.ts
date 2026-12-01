@@ -1,7 +1,6 @@
-import { ComponentConstructor, onWillUpdateProps, proxy, useProps } from "@odoo/owl";
+import { ComponentConstructor, proxy, useOnChange, useProps } from "@odoo/owl";
 import { getPivotHighlights } from "../../../../helpers/pivot/pivot_highlight";
 import { pivotSidePanelRegistry } from "../../../../helpers/pivot/pivot_side_panel_registry";
-import { PropsOf } from "../../../../types/props_of";
 import { useHighlights } from "../../../helpers/highlight_hook";
 import { OSComponent } from "../../../os_component";
 import { types } from "../../../props_validation";
@@ -33,11 +32,15 @@ export class PivotSidePanel extends OSComponent {
 
   setup() {
     useHighlights(this);
-    onWillUpdateProps((nextProps: PropsOf<PivotSidePanel>) => {
-      if (nextProps.openTab && nextProps.openTab !== this.props.openTab) {
-        this.switchPanel(nextProps.openTab);
-      }
-    });
+    useOnChange(
+      () => [this.props.openTab],
+      (openTab) => {
+        if (openTab) {
+          this.switchPanel(openTab);
+        }
+      },
+      { initialRun: false }
+    );
   }
 
   get sidePanelEditor(): ComponentConstructor {

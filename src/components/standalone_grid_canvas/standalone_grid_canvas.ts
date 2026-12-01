@@ -1,8 +1,8 @@
 import {
   onWillStart,
-  onWillUpdateProps,
   PluginInstance,
   providePlugins,
+  useOnChange,
   usePlugin,
   useProps,
 } from "@odoo/owl";
@@ -43,8 +43,12 @@ export class StandaloneGridCanvas extends OSComponent {
       changeCanvasSizeOnZoom: true,
     });
     onWillStart(async () => await this.loadImages(this.props));
-    onWillUpdateProps(
-      async (nextProps: PropsOf<StandaloneGridCanvas>) => await this.loadImages(nextProps)
+    useOnChange(
+      () => [this.props.sheetId, this.props.renderingCtx],
+      () => {
+        void this.loadImages(this.props);
+      },
+      { initialRun: false }
     );
   }
 

@@ -1,4 +1,4 @@
-import { onWillUpdateProps, proxy, signal, useProps } from "@odoo/owl";
+import { proxy, signal, useEffect, useProps } from "@odoo/owl";
 import { ActionSpec } from "../../../actions/action";
 import { DEFAULT_CAROUSEL_TITLE_STYLE } from "../../../constants";
 import {
@@ -65,7 +65,7 @@ export class CarouselPanel extends OSComponent {
   setup() {
     this.sidePanelStore = useStore(SidePanelStore);
     let lastCarouselItems: CarouselItem[] = [...this.carouselItems];
-    onWillUpdateProps(() => {
+    useEffect(() => {
       if (!deepEquals(this.carouselItems, lastCarouselItems)) {
         this.dragAndDrop.cancel();
       }

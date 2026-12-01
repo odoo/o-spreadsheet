@@ -1,4 +1,4 @@
-import { onWillUpdateProps, proxy, signal, useOnChange, useProps } from "@odoo/owl";
+import { proxy, signal, useOnChange, useProps } from "@odoo/owl";
 import { canonicalizeContent, localizeContent } from "../../../../helpers/locale";
 import { criterionEvaluatorRegistry } from "../../../../registries/criterion_registry";
 import { _t } from "../../../../translation";
@@ -34,11 +34,13 @@ export class CriterionInput extends OSComponent {
         }
       }
     );
-    onWillUpdateProps((nextProps) => {
-      if (nextProps.value !== this.props.value) {
-        this.state.textInput = localizeContent(nextProps.value, this.model().getters.getLocale());
-      }
-    });
+    useOnChange(
+      () => [this.props.value],
+      (value) => {
+        this.state.textInput = localizeContent(value, this.model().getters.getLocale());
+      },
+      { initialRun: false }
+    );
   }
 
   state = proxy({
