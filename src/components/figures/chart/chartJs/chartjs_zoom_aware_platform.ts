@@ -1,9 +1,11 @@
-import type { DomPlatform } from "chart.js";
+import type { Chart, ChartEvent, DomPlatform } from "chart.js";
 
 /**
  * Chart.js platform that adapts the chart to the spreadsheet zoom
  */
-export function createZoomAwareChartJsPlatform(): typeof DomPlatform | undefined {
+export function createZoomAwareChartJsPlatform(
+  getZoom: () => number
+): typeof DomPlatform | undefined {
   const BaseDomPlatform = globalThis.Chart?.DomPlatform;
   if (!BaseDomPlatform) {
     return undefined;
@@ -25,5 +27,31 @@ export function createZoomAwareChartJsPlatform(): typeof DomPlatform | undefined
       }
       return super.getMaximumSize(canvas, width, height, aspectRatio);
     }
+
+    // offsetX/offsetY are zoomed: unzoom them so tooltips and clicks target the right element
+    addEventListener(chart: Chart, type: string, listener: (event: ChartEvent) => void) {
+      // Despite the typing, these listeners get (width, height) or nothing, not a ChartEvent
+      // https://github.com/chartjs/Chart.js/blob/v4.5.0/src/platform/platform.dom.js#L331-L343
+      if (type === "attach" || type === "detach" || type === "resize") {
+        return super.addEventListener(chart, type, listener);
+      }
+      super.addEventListener(chart, type, (event: ChartEvent) => {
+        const zoom = getZoom();
+        if (event.x !== null && event.y !== null) {
+          event.x /= zoom;
+          event.y /= zoom;
+        }
+        listener(event);
+      });
+    }
   };
+}
+
+// Chart.js doesn't detect a zoom change, and caches the pixel ratio until the next update
+export function rescaleChartJs(chart: Chart | undefined) {
+  if (!chart || chart.currentDevicePixelRatio === chart.platform.getDevicePixelRatio()) {
+    return;
+  }
+  chart.update("none");
+  chart.resize();
 }
