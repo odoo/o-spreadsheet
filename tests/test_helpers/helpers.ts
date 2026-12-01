@@ -967,6 +967,8 @@ export const mockChart = (options: any = {}) => {
     toBase64Image = () => "data:image/png;base64,randomDataThatIsActuallyABase64Image";
     destroy() {}
     update() {}
+    platform = { getDevicePixelRatio: () => 1 };
+    currentDevicePixelRatio = 1;
     options = mockChartData.options;
     config = mockChartData;
     static BarController = class {};
