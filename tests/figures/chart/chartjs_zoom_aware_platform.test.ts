@@ -41,22 +41,31 @@ function nextAnimationFrame() {
 test.each([0.5, 2])("Chart is sized from its container layout size at zoom %s", async (zoom) => {
   // the browser zooms the bounding rect of the container, not its layout size
   mockContainerSize("o-chart-container", 400, 300, zoom);
-  const canvas = await mountChart(new Model(), { type: "pie" });
+  const model = new Model();
+  const canvas = await mountChart(model, { type: "pie" });
   expect(canvas.style.width).toBe("400px");
   expect(canvas.style.height).toBe("300px");
+  model.dispatch("SET_ZOOM", { zoom });
+  await nextTick();
+  // the canvas has one pixel per screen pixel, so it isn't blurry
+  expect([canvas.width, canvas.height]).toEqual([400 * zoom, 300 * zoom]);
 });
 
 test.each([0.5, 2])(
   "Zoomable chart slicer is sized from its container layout size at zoom %s",
   async (zoom) => {
     mockContainerSize("o-master-chart-container", 400, 60, zoom);
+    const model = new Model();
     const canvas = await mountChart(
-      new Model(),
+      model,
       { type: "line", zoomable: true },
       ".o-master-chart-canvas"
     );
     expect(canvas.style.width).toBe("400px");
     expect(canvas.style.height).toBe("60px");
+    model.dispatch("SET_ZOOM", { zoom });
+    await nextTick();
+    expect([canvas.width, canvas.height]).toEqual([400 * zoom, 60 * zoom]);
   }
 );
 
@@ -84,6 +93,7 @@ test("Full screen chart is not zoomed", async () => {
   const canvas = document.querySelector<HTMLCanvasElement>(".o-fullscreen-figure canvas")!;
   await nextAnimationFrame();
   // the full screen figure is displayed outside of the zoomed dashboard
+  expect([canvas.width, canvas.height]).toEqual([400, 300]);
   const chart = window.Chart.getChart(canvas)!;
   const onHover = jest.fn();
   chart.options.onHover = onHover;
