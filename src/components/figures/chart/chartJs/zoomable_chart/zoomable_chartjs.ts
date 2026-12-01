@@ -6,17 +6,16 @@ import {
   TREND_LINE_XAXIS_ID,
 } from "../../../../../helpers/figures/charts/chart_common";
 import { clip, largeMax, largeMin } from "../../../../../helpers/misc";
-import { ZoomPlugin } from "../../../../../owl_plugins/zoom_plugin";
 import { ChartJSRuntime } from "../../../../../types/chart/chart";
 import { cssPropertiesToCss } from "../../../../helpers/css";
 import { ChartJsComponent } from "../chartjs";
+import { rescaleChartJs } from "../chartjs_zoom_aware_platform";
 import { Boundaries, ZoomableChartPlugin } from "./zoomable_chart_owl_plugin";
 
 export class ZoomableChartJsComponent extends ChartJsComponent {
   static template = "o-spreadsheet-ZoomableChartJsComponent";
 
   private zoomableChartPlugin = usePlugin(ZoomableChartPlugin);
-  private zoomPlugin = usePlugin(ZoomPlugin);
 
   private masterChartCanvas = signal.ref(HTMLCanvasElement);
   private masterChart?: Chart;
@@ -27,6 +26,11 @@ export class ZoomableChartJsComponent extends ChartJsComponent {
   private datasetBoundaries: Boundaries = { min: 0, max: 0 };
   private removeEventListeners = () => {};
   private isMasterChartAllowed: boolean = false;
+
+  protected rescaleCharts() {
+    super.rescaleCharts();
+    rescaleChartJs(this.masterChart);
+  }
 
   protected unmount() {
     super.unmount();
@@ -156,11 +160,9 @@ export class ZoomableChartJsComponent extends ChartJsComponent {
     if (!masterCanvas) {
       return;
     }
-    const masterChartCtx = masterCanvas.getContext("2d")!;
-
     this.setMasterChartCursor(chartRuntime);
-    this.masterChart = new globalThis.Chart(
-      masterChartCtx,
+    this.masterChart = this.createChartJsInstance(
+      masterCanvas,
       this.getMasterChartConfiguration(chartRuntime["masterChartConfig"] as ChartConfiguration<any>)
     );
     this.resetAxesLimits();
@@ -201,8 +203,7 @@ export class ZoomableChartJsComponent extends ChartJsComponent {
         if (!masterCanvas) {
           return;
         }
-        const masterChartCtx = masterCanvas.getContext("2d")!;
-        this.masterChart = new globalThis.Chart(masterChartCtx, masterChartConfig);
+        this.masterChart = this.createChartJsInstance(masterCanvas, masterChartConfig);
       } else {
         this.masterChart.data = masterChartConfig.data;
         this.masterChart.config.options = masterChartConfig.options;

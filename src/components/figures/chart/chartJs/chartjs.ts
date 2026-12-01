@@ -7,6 +7,7 @@ import {
 import { deepCopy, deepEquals } from "../../../../helpers/misc";
 import { useEffectAfterPatch } from "../../../../helpers/owl3_helpers";
 import { DevicePixelRatioPlugin } from "../../../../owl_plugins/device_pixel_ratio_owl_plugin";
+import { ZoomPlugin } from "../../../../owl_plugins/zoom_plugin";
 import { ChartJSRuntime } from "../../../../types/chart/chart";
 import { OSComponent } from "../../../os_component";
 import { types } from "../../../props_validation";
@@ -25,6 +26,7 @@ import { chartShowValuesPlugin } from "./chartjs_show_values_plugin";
 import { sunburstHoverPlugin } from "./chartjs_sunburst_hover_plugin";
 import { sunburstLabelsPlugin } from "./chartjs_sunburst_labels_plugin";
 import { waterfallLinesPlugin } from "./chartjs_waterfall_plugin";
+import { createZoomAwareChartJsPlatform, rescaleChartJs } from "./chartjs_zoom_aware_platform";
 import { zoomWindowPlugin } from "./zoomable_chart/zoomable_chartjs_plugins";
 
 chartJsExtensionRegistry.add("chartShowValuesPlugin", {
@@ -93,9 +95,9 @@ export class ChartJsComponent extends OSComponent {
   protected chart?: Chart;
   protected currentRuntime!: ChartJSRuntime;
   protected chartAnimationPlugin = usePlugin(ChartAnimationPlugin);
+  protected zoomPlugin = usePlugin(ZoomPlugin);
 
   devicePixelRatioPlugin = usePlugin(DevicePixelRatioPlugin);
-  private currentDevicePixelRatio = this.devicePixelRatioPlugin.devicePixelRatio();
 
   get chartRuntime(): ChartJSRuntime {
     const runtime = this.model().getters.getChartRuntime(this.props.chartId);
@@ -128,11 +130,15 @@ export class ChartJsComponent extends OSComponent {
           this.updateChartJs(deepCopy(runtime));
         }
         this.currentRuntime = runtime;
-      } else if (this.currentDevicePixelRatio !== this.devicePixelRatioPlugin.devicePixelRatio()) {
-        this.currentDevicePixelRatio = this.devicePixelRatioPlugin.devicePixelRatio();
-        this.updateChartJs(deepCopy(this.currentRuntime));
       }
+      // Re-run on device pixel ratio changes (the zoom is subscribed to through the platform)
+      this.devicePixelRatioPlugin.devicePixelRatio();
+      this.rescaleCharts();
     });
+  }
+
+  protected rescaleCharts() {
+    rescaleChartJs(this.chart);
   }
 
   protected unmount() {
@@ -157,8 +163,19 @@ export class ChartJsComponent extends OSComponent {
     if (!canvas) {
       return;
     }
-    const ctx = canvas.getContext("2d")!;
-    this.chart = new globalThis.Chart(ctx, chartData);
+    this.chart = this.createChartJsInstance(canvas, chartData);
+  }
+
+  protected createChartJsInstance(canvas: HTMLCanvasElement, config: ChartConfiguration<any>) {
+    return new globalThis.Chart!(canvas.getContext("2d")!, {
+      ...config,
+      platform: createZoomAwareChartJsPlatform(() => this.zoom),
+    });
+  }
+
+  // The full screen figure is displayed outside of the zoomed grid
+  private get zoom(): number {
+    return this.props.isFullScreen ? 1 : this.zoomPlugin.zoomLevel();
   }
 
   protected updateChartJs(chartRuntime: ChartJSRuntime) {
