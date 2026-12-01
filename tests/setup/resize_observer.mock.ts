@@ -28,10 +28,19 @@ class MockResizeObserver {
     if (!this.target) {
       return;
     }
-    this.cb([{ target: this.target, contentRect: this.target.getBoundingClientRect() }]);
+    this.cb([createResizeObserverEntry(this.target)], this);
   }
 }
 window.ResizeObserver = MockResizeObserver;
+
+// Browser-like layout size (ignores CSS zoom), or the mocked bounding rect as jsdom has no layout
+function createResizeObserverEntry(target: Element) {
+  const style = getComputedStyle(target);
+  const rect = target.getBoundingClientRect();
+  const width = parseFloat(style.width) || rect.width;
+  const height = parseFloat(style.height) || rect.height;
+  return { target, contentRect: { x: 0, y: 0, width, height } };
+}
 
 export class Resizers {
   private resizers: Set<MockResizeObserver> = new Set();

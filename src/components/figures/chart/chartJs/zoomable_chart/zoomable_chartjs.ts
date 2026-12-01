@@ -6,11 +6,11 @@ import {
 } from "../../../../../helpers/figures/charts/chart_common";
 import { clip, largeMax, largeMin } from "../../../../../helpers/misc";
 import { useStore } from "../../../../../store_engine/store_hooks";
-import { ZoomStore } from "../../../../../stores/zoom_store";
 import { ChartJSRuntime } from "../../../../../types/chart/chart";
 import { Store } from "../../../../../types/store_engine";
 import { cssPropertiesToCss } from "../../../../helpers/css";
 import { ChartJsComponent } from "../chartjs";
+import { rescaleChartJs } from "../chartjs_zoom_aware_platform";
 import { Boundaries, ZoomableChartStore } from "./zoomable_chart_store";
 
 import { signal } from "@odoo/owl";
@@ -18,7 +18,6 @@ export class ZoomableChartJsComponent extends ChartJsComponent {
   static template = "o-spreadsheet-ZoomableChartJsComponent";
 
   private store!: Store<ZoomableChartStore>;
-  private zoomStore!: Store<ZoomStore>;
 
   private masterChartCanvas = signal.ref(HTMLCanvasElement);
   private masterChart?: Chart;
@@ -32,8 +31,12 @@ export class ZoomableChartJsComponent extends ChartJsComponent {
 
   setup() {
     this.store = useStore(ZoomableChartStore);
-    this.zoomStore = useStore(ZoomStore);
     super.setup();
+  }
+
+  protected rescaleCharts() {
+    super.rescaleCharts();
+    rescaleChartJs(this.masterChart);
   }
 
   protected unmount() {
@@ -164,11 +167,9 @@ export class ZoomableChartJsComponent extends ChartJsComponent {
     if (!masterCanvas) {
       return;
     }
-    const masterChartCtx = masterCanvas.getContext("2d")!;
-
     this.setMasterChartCursor(chartRuntime);
-    this.masterChart = new globalThis.Chart(
-      masterChartCtx,
+    this.masterChart = this.createChartJsInstance(
+      masterCanvas,
       this.getMasterChartConfiguration(chartRuntime["masterChartConfig"] as ChartConfiguration<any>)
     );
     this.resetAxesLimits();
@@ -209,8 +210,7 @@ export class ZoomableChartJsComponent extends ChartJsComponent {
         if (!masterCanvas) {
           return;
         }
-        const masterChartCtx = masterCanvas.getContext("2d")!;
-        this.masterChart = new globalThis.Chart(masterChartCtx, masterChartConfig);
+        this.masterChart = this.createChartJsInstance(masterCanvas, masterChartConfig);
       } else {
         this.masterChart.data = masterChartConfig.data;
         this.masterChart.config.options = masterChartConfig.options;
