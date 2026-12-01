@@ -3,11 +3,14 @@ import { deepEquals } from "../../helpers/misc";
 import { UuidGenerator } from "../../helpers/uuid";
 import { Component } from "../../owl3_compatibility_layer";
 import { MenuItemRegistry } from "../../registries/menu_items_registry";
+import { useStore } from "../../store_engine/store_hooks";
 import { _t } from "../../translation";
 import { MenuMouseEvent, Pixel, UID } from "../../types/misc";
 import { Rect } from "../../types/rendering";
 import { SpreadsheetChildEnv } from "../../types/spreadsheet_env";
+import { Store } from "../../types/store_engine";
 import { Ripple } from "../animation/ripple";
+import { CellComposerStore } from "../composer/composer/cell_composer_store";
 import { useDragAndDropListItems } from "../helpers/drag_and_drop_dom_items_hook";
 import { MenuPopover, MenuState } from "../menu_popover/menu_popover";
 import { types } from "../props_validation";
@@ -27,6 +30,7 @@ interface BottomBarSheetItem {
 
 interface BottomBarMenuState extends MenuState {
   menuId: UID | undefined;
+  disableKeyboardNavigation: boolean;
   maxHeight?: Pixel;
 }
 
@@ -46,17 +50,20 @@ export class BottomBar extends Component<SpreadsheetChildEnv> {
     isSheetListScrollableLeft: false,
     isSheetListScrollableRight: false,
   });
+  private composerStore!: Store<CellComposerStore>;
 
   menuState: BottomBarMenuState = proxy({
     isOpen: false,
     menuId: undefined,
     anchorRect: null,
     menuItems: [],
+    disableKeyboardNavigation: false,
   });
 
   sheetList = this.getVisibleSheets();
 
   setup() {
+    this.composerStore = useStore(CellComposerStore);
     onWillUpdateProps(() => {
       this.updateScrollState();
       const visibleSheets = this.getVisibleSheets();
@@ -120,6 +127,7 @@ export class BottomBar extends Component<SpreadsheetChildEnv> {
     this.menuState.menuId = menuId;
     this.menuState.menuItems = registry.getMenuItems();
     this.menuState.anchorRect = { x, y, width: 0, height: 0 };
+    this.menuState.disableKeyboardNavigation = this.composerStore.editionMode !== "inactive";
     this.menuState.maxHeight = menuId === "listSheets" ? SHEET_LIST_MENU_MAX_HEIGHT : undefined;
   }
 
