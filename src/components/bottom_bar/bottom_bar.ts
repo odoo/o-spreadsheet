@@ -7,6 +7,7 @@ import { _t } from "../../translation";
 import { MenuMouseEvent, Pixel, UID } from "../../types/misc";
 import { Rect } from "../../types/rendering";
 import { Ripple } from "../animation/ripple";
+import { CellComposerPlugin } from "../composer/composer/cell_composer_owl_plugin";
 import { isMobileOS } from "../helpers/dom_helpers";
 import { useDragAndDropListItems } from "../helpers/drag_and_drop_dom_items_hook";
 import { MenuPopover, MenuState } from "../menu_popover/menu_popover";
@@ -28,6 +29,7 @@ interface BottomBarSheetItem {
 
 interface BottomBarMenuState extends MenuState {
   menuId: UID | undefined;
+  disableKeyboardNavigation: boolean;
   maxHeight?: Pixel;
 }
 
@@ -49,12 +51,14 @@ export class BottomBar extends OSComponent {
     isSheetListScrollableLeft: false,
     isSheetListScrollableRight: false,
   });
+  private composerPlugin = usePlugin(CellComposerPlugin);
 
   menuState: BottomBarMenuState = proxy({
     isOpen: false,
     menuId: undefined,
     anchorRect: null,
     menuItems: [],
+    disableKeyboardNavigation: false,
   });
 
   private visibleSheets = computed<BottomBarSheetItem[]>(
@@ -124,6 +128,7 @@ export class BottomBar extends OSComponent {
     this.menuState.menuId = menuId;
     this.menuState.menuItems = registry.getMenuItems();
     this.menuState.anchorRect = { x, y, width: 0, height: 0 };
+    this.menuState.disableKeyboardNavigation = this.composerPlugin.editionMode() !== "inactive";
     this.menuState.maxHeight = menuId === "listSheets" ? SHEET_LIST_MENU_MAX_HEIGHT : undefined;
   }
 
