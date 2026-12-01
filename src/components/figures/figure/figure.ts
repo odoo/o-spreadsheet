@@ -1,6 +1,5 @@
 import { computed, proxy, shallowEqual, signal, useEffect, usePlugin, useProps } from "@odoo/owl";
 import { ClipboardPlugin } from "../../../owl_plugins/clipboard_owl_plugin";
-import { ZoomPlugin } from "../../../owl_plugins/zoom_plugin";
 import { figureRegistry } from "../../../registries/figures_registry";
 import { UpdateFiguresPayload } from "../../../types/commands";
 import { AnchorOffset, FigureUI, ResizeDirection } from "../../../types/figure";
@@ -46,7 +45,6 @@ export class FigureComponent extends OSComponent {
 
   private figureRef = signal.ref();
 
-  private zoomPlugin = usePlugin(ZoomPlugin);
   private clipboardPlugin = usePlugin(ClipboardPlugin);
 
   get isSelected(): boolean {
@@ -320,10 +318,9 @@ export class FigureComponent extends OSComponent {
     if (this.model().getters.isDashboard()) {
       return;
     }
-    const zoomedMouseEvent = this.zoomPlugin.getZoomedEvent(ev);
     this.openContextMenu({
-      x: zoomedMouseEvent.clientX,
-      y: zoomedMouseEvent.clientY,
+      x: ev.clientX,
+      y: ev.clientY,
       width: 0,
       height: 0,
     });

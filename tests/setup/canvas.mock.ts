@@ -7,6 +7,7 @@ import { DEFAULT_FONT_SIZE } from "../../src/constants";
 import { fontSizeInPixels, getContextFontSize } from "../../src/helpers/text_helper";
 
 export class MockCanvasRenderingContext2D {
+  canvas?: HTMLCanvasElement;
   font: string = "";
   fillStyle: string = "";
   translate() {}
@@ -15,6 +16,7 @@ export class MockCanvasRenderingContext2D {
   beginPath() {}
   moveTo() {}
   lineTo() {}
+  closePath() {}
   stroke() {}
   fillRect() {}
   strokeRect() {}
@@ -37,16 +39,20 @@ export class MockCanvasRenderingContext2D {
   }
   drawImage() {}
   resetTransform() {}
+  setTransform() {}
   roundRect() {}
 }
 
 const patch = {
   _mockContext: null as MockCanvasRenderingContext2D | null,
-  getContext: function () {
+  getContext: function (
+    this: HTMLCanvasElement & { _mockContext: MockCanvasRenderingContext2D | null }
+  ) {
     if (!this._mockContext) {
       this._mockContext = new MockCanvasRenderingContext2D();
+      this._mockContext.canvas = this;
     }
-    return this._mockContext;
+    return this._mockContext as any as CanvasRenderingContext2D;
   },
   toDataURL: function () {
     return "data:image/png;base64,randomDataThatIsActuallyABase64Image";

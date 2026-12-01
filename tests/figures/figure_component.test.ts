@@ -2560,6 +2560,17 @@ describe.each(ZOOM_VALUES.map((zoom) => zoom / 100))("figures with zoom %s", (zo
     setZoom(env, zoom);
   });
 
+  test("context menu is opened at the mouse position", async () => {
+    createImage(model, { sheetId });
+    await nextTick();
+    triggerMouseEvent(".o-figure", "contextmenu", 300, 150);
+    await nextTick();
+    const menuPopover = fixture.querySelector<HTMLElement>(".o-popover")!;
+    // mouse position minus the spreadsheet position (mockSpreadsheetRect: top 100, left 200)
+    expect(menuPopover.style.top).toBe(`${150 - 100}px`);
+    expect(menuPopover.style.left).toBe(`${300 - 200}px`);
+  });
+
   test("focus a figure", async () => {
     createFigure(model);
     await nextTick();
