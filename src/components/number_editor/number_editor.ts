@@ -1,9 +1,15 @@
-import { onMounted, onWillUpdateProps, proxy, signal, useListener, useProps } from "@odoo/owl";
+import {
+  onMounted,
+  onWillUpdateProps,
+  proxy,
+  signal,
+  useListener,
+  usePlugin,
+  useProps,
+} from "@odoo/owl";
 import { clip } from "../../helpers/misc";
-import { useStore } from "../../store_engine/store_hooks";
-import { DOMFocusableElementStore } from "../../stores/DOM_focus_store";
+import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
 import { PropsOf } from "../../types/props_of";
-import { Store } from "../../types/store_engine";
 import { getElBoundingRect, isChildEvent } from "../helpers/dom_helpers";
 import { OSComponent } from "../os_component";
 import { Popover } from "../popover/popover";
@@ -41,11 +47,9 @@ export class NumberEditor extends OSComponent {
    * The value has already been committed by `onInputKeydown`.
    */
   private skipNextInputChange = false;
-  private DOMFocusableElementStore!: Store<DOMFocusableElementStore>;
+  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
 
   setup() {
-    this.DOMFocusableElementStore = useStore(DOMFocusableElementStore);
-
     useListener(window, "click", this.onExternalClick.bind(this), { capture: true });
     onWillUpdateProps((nextProps) => {
       const input = this.inputRef();
@@ -150,7 +154,7 @@ export class NumberEditor extends OSComponent {
         return;
     }
     this.skipNextInputChange = true;
-    this.DOMFocusableElementStore.focus();
+    this.domFocusableElementPlugin.focus();
     this.skipNextInputChange = false;
   }
 }

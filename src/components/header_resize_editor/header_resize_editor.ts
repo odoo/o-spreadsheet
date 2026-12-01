@@ -5,16 +5,14 @@ import {
   MIN_COL_WIDTH,
   MIN_ROW_HEIGHT,
 } from "../../constants";
+import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
-import { useStore } from "../../store_engine/store_hooks";
-import { DOMFocusableElementStore } from "../../stores/DOM_focus_store";
 import { _t } from "../../translation";
 import { DispatchResult } from "../../types/commands";
 import { Dimension, HeaderIndex } from "../../types/misc";
 import { PropsOf } from "../../types/props_of";
 import { Rect } from "../../types/rendering";
-import { Store } from "../../types/store_engine";
 import { isChildEvent } from "../helpers/dom_helpers";
 import { OSComponent } from "../os_component";
 import { Popover } from "../popover/popover";
@@ -40,10 +38,9 @@ export class HeaderResizeEditor extends OSComponent {
   private editorRef = signal.ref();
   private viewPlugin = usePlugin(ViewportsPlugin);
   private zoomPlugin = usePlugin(ZoomPlugin);
-  private DOMFocusableElementStore!: Store<DOMFocusableElementStore>;
+  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
 
   setup() {
-    this.DOMFocusableElementStore = useStore(DOMFocusableElementStore);
     useListener(window, "click", this.onExternalClick.bind(this), { capture: true });
     useListener(window, "contextmenu", this.onExternalClick.bind(this), { capture: true });
     useEffect(() => {
@@ -115,7 +112,7 @@ export class HeaderResizeEditor extends OSComponent {
 
   private close() {
     if (this.editorRef()?.contains(document.activeElement)) {
-      this.DOMFocusableElementStore.focus();
+      this.domFocusableElementPlugin.focus();
     }
     this.errorMessage.set("");
     this.isInputEmpty.set(false);

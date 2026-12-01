@@ -5,19 +5,18 @@ import {
   proxy,
   signal,
   useListener,
+  usePlugin,
   useProps,
 } from "@odoo/owl";
 import { throttle } from "../../../helpers/misc";
 import { interactiveRenameSheet } from "../../../helpers/ui/sheet_interactive";
 import { useLayoutEffect } from "../../../owl3_compatibility_layer";
+import { DOMFocusableElementPlugin } from "../../../owl_plugins/dom_focusable_element_plugin";
 import { MenuItemRegistry } from "../../../registries/menu_items_registry";
 import { getSheetMenuRegistry } from "../../../registries/menus/sheet_menu_registry";
-import { useStore } from "../../../store_engine/store_hooks";
-import { DOMFocusableElementStore } from "../../../stores/DOM_focus_store";
 import { Command, CommandResult, DispatchResult, isSheetDependent } from "../../../types/commands";
 import { UID } from "../../../types/misc";
 import { Rect } from "../../../types/rendering";
-import { Store } from "../../../types/store_engine";
 import { Ripple } from "../../animation/ripple";
 import { ColorPicker } from "../../color_picker/color_picker";
 import { cssPropertiesToCss } from "../../helpers/css";
@@ -63,9 +62,8 @@ export class BottomBarSheet extends OSComponent {
 
   private editionState: "initializing" | "editing" = "initializing";
 
-  private DOMFocusableElementStore!: Store<DOMFocusableElementStore>;
+  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
   setup() {
-    this.DOMFocusableElementStore = useStore(DOMFocusableElementStore);
     useListener(window, "click", this.onExternalClick.bind(this), { capture: true });
 
     // Subscribe BottomBarSheet to isEditing so onPatched fires when it changes.
@@ -193,11 +191,11 @@ export class BottomBarSheet extends OSComponent {
     if (ev.key === "Enter") {
       ev.preventDefault();
       this.stopEdition();
-      this.DOMFocusableElementStore.focus();
+      this.domFocusableElementPlugin.focus();
     }
     if (ev.key === "Escape") {
       this.cancelEdition();
-      this.DOMFocusableElementStore.focus();
+      this.domFocusableElementPlugin.focus();
     }
   }
 

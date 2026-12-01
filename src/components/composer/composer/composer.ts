@@ -9,14 +9,12 @@ import { DEFAULT_TOKEN_COLOR } from "../../../constants";
 import { EnrichedToken } from "../../../formulas/composer_tokenizer";
 import { argTargeting } from "../../../functions/arguments";
 import { functionRegistry } from "../../../functions/function_registry";
+import { DOMFocusableElementPlugin } from "../../../owl_plugins/dom_focusable_element_plugin";
 import { SpreadsheetRectPlugin } from "../../../owl_plugins/spreadsheet_rect_plugin";
 import { AutoCompleteProposal } from "../../../registries/auto_completes/auto_complete_registry";
-import { useStore } from "../../../store_engine/store_hooks";
-import { DOMFocusableElementStore } from "../../../stores/DOM_focus_store";
 import { FunctionDescription } from "../../../types/functions";
 import { CSSProperties, Color, Direction } from "../../../types/misc";
 import { Rect } from "../../../types/rendering";
-import { Store } from "../../../types/store_engine";
 import { cssPropertiesToCss } from "../../helpers/css";
 import { isIOS, isMobileOS, keyboardEventToShortcutString } from "../../helpers/dom_helpers";
 import { updateSelectionWithArrowKeys } from "../../helpers/selection_helpers";
@@ -77,7 +75,7 @@ export class Composer extends OSComponent {
     showAssistant: types.boolean().optional(true),
   });
 
-  private DOMFocusableElementStore!: Store<DOMFocusableElementStore>;
+  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
 
   composerRef = signal.ref();
   containerRef = signal.ref();
@@ -203,14 +201,13 @@ export class Composer extends OSComponent {
   };
 
   setup() {
-    this.DOMFocusableElementStore = useStore(DOMFocusableElementStore);
     onMounted(() => {
       const el = this.composerRef();
       if (!el) {
         return;
       }
       if (this.props.isDefaultFocus) {
-        this.DOMFocusableElementStore.setFocusableElement(el);
+        this.domFocusableElementPlugin.setFocusableElement(el);
       }
       this.contentHelper.updateEl(el);
     });
@@ -224,7 +221,7 @@ export class Composer extends OSComponent {
         this.props.composerStore.editionMode === "inactive" &&
         !this.props.isDefaultFocus
       ) {
-        this.DOMFocusableElementStore.focus();
+        this.domFocusableElementPlugin.focus();
       }
     });
 
