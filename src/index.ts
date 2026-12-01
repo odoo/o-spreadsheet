@@ -206,7 +206,6 @@ import {
   useStore,
   useStoreProvider,
 } from "./store_engine/store_hooks";
-import { ClientFocusStore } from "./stores/client_focus_store";
 import { GridRenderer } from "./stores/grid_renderer_store";
 import { ModelStore } from "./stores/model_store";
 import { SpreadsheetStore } from "./stores/spreadsheet_store";
@@ -388,6 +387,7 @@ import {
 import { domainToColRowDomain } from "./helpers/pivot/pivot_domain_helpers";
 import { drawHighlight } from "./helpers/rendering";
 import { fuzzyLookup } from "./helpers/search";
+import { ClientFocusPlugin } from "./owl_plugins/client_focus_plugin";
 import { ClipboardPlugin } from "./owl_plugins/clipboard_owl_plugin";
 import { DevicePixelRatioPlugin } from "./owl_plugins/device_pixel_ratio_owl_plugin";
 import { ExposeViewportsPlugin } from "./owl_plugins/expose_viewports_owl_plugin";
@@ -610,13 +610,13 @@ export const stores = {
   useLocalStore,
   SidePanelStore,
   PivotSidePanelStore,
-  ClientFocusStore,
   GridRenderer,
   globalStores,
 };
 
 export const owlPlugins = {
   OwlPluginWithModel,
+  ClientFocusPlugin,
   AutofillPlugin,
   ViewportsPlugin,
   PopoverContainerPlugin,

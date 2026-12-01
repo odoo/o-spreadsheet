@@ -35,6 +35,7 @@ import { isInside, positionToZone } from "../../helpers/zones";
 import { useLayoutEffect } from "../../owl3_compatibility_layer";
 import { AutomaticSumPlugin } from "../../owl_plugins/automatic_sum_plugin";
 import { CheckboxTogglePlugin } from "../../owl_plugins/checkbox_toggle_plugin";
+import { ClientFocusPlugin } from "../../owl_plugins/client_focus_plugin";
 import { ClipboardPlugin } from "../../owl_plugins/clipboard_owl_plugin";
 import { DevicePixelRatioPlugin } from "../../owl_plugins/device_pixel_ratio_owl_plugin";
 import { HighlightPlugin } from "../../owl_plugins/highlight_plugin";
@@ -53,7 +54,6 @@ import { rowMenuRegistry } from "../../registries/menus/row_menu_registry";
 import { useStore } from "../../store_engine/store_hooks";
 import { DOMFocusableElementStore } from "../../stores/DOM_focus_store";
 import { ArrayFormulaHighlightPlugin } from "../../stores/array_formula_highlight";
-import { ClientFocusStore } from "../../stores/client_focus_store";
 import { _t } from "../../translation";
 import { CellValueType } from "../../types/cells";
 import { ClipboardMIMEType } from "../../types/clipboard";
@@ -183,7 +183,7 @@ export class Grid extends OSComponent {
   private composerFocusStore!: Store<ComposerFocusStore>;
   private DOMFocusableElementStore!: Store<DOMFocusableElementStore>;
   private paintFormatPlugin = usePlugin(PaintFormatPlugin);
-  private clientFocusStore!: Store<ClientFocusStore>;
+  private clientFocusPlugin = usePlugin(ClientFocusPlugin);
   private clipboardPlugin = usePlugin(ClipboardPlugin);
   private navigatorClipboardPlugin = usePlugin(NavigatorClipboardPlugin);
   private checkboxTogglePlugin!: PluginInstance<typeof CheckboxTogglePlugin>;
@@ -205,7 +205,6 @@ export class Grid extends OSComponent {
     this.composerFocusStore = useStore(ComposerFocusStore);
     this.DOMFocusableElementStore = useStore(DOMFocusableElementStore);
     this.sidePanel = useStore(SidePanelStore);
-    this.clientFocusStore = useStore(ClientFocusStore);
 
     providePlugins(
       [
@@ -681,7 +680,7 @@ export class Grid extends OSComponent {
   }
 
   get focusedClients() {
-    return this.clientFocusStore.focusedClients;
+    return this.clientFocusPlugin.focusedClients();
   }
 
   private getGridRect(): Rect {

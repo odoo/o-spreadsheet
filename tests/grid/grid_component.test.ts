@@ -27,6 +27,7 @@ import { handleCopyPasteResult } from "../../src/helpers/ui/paste_interactive";
 import { toZone, zoneToXc } from "../../src/helpers/zones";
 import { createEmptyWorkbookData } from "../../src/migrations/data";
 import { Model } from "../../src/model";
+import { ClientFocusPlugin } from "../../src/owl_plugins/client_focus_plugin";
 import { ClipboardPlugin } from "../../src/owl_plugins/clipboard_owl_plugin";
 import { HighlightPlugin } from "../../src/owl_plugins/highlight_plugin";
 import { ImageProviderPlugin } from "../../src/owl_plugins/image_provider_owl_plugin";
@@ -38,7 +39,6 @@ import {
   ViewportsPluginInstance,
 } from "../../src/owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../src/owl_plugins/zoom_plugin";
-import { ClientFocusStore } from "../../src/stores/client_focus_store";
 import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import { Store } from "../../src/types/store_engine";
 import { xmlEscape } from "../../src/xlsx/helpers/xml_helpers";
@@ -1706,8 +1706,8 @@ describe("Multi User selection", () => {
 
   test("Render collaborative user when user is focused", async () => {
     const sheetId = model.getters.getActiveSheetId();
-    const clientFocusStore = env.getStore(ClientFocusStore);
-    clientFocusStore.focusClient("david");
+    const clientFocusPlugin = env.getPlugin(ClientFocusPlugin);
+    clientFocusPlugin.focusClient("david");
     await transportService.sendMessage({
       type: "CLIENT_JOINED",
       version: MESSAGE_VERSION,
@@ -1720,7 +1720,7 @@ describe("Multi User selection", () => {
 
   test("Jump to client switch to correct sheet", async () => {
     useJestFakeTimers();
-    const clientFocusStore = env.getStore(ClientFocusStore);
+    const clientFocusPlugin = env.getPlugin(ClientFocusPlugin);
     createSheet(model, { sheetId: "AliceSheet", name: "Alice Sheet", position: 1 });
     createSheet(model, { sheetId: "BobSheet", name: "Bob Sheet", position: 2 });
 
@@ -1736,41 +1736,41 @@ describe("Multi User selection", () => {
       client: { id: "bob", name: "Bob", position: { sheetId: "BobSheet", col: 20, row: 20 } },
     });
 
-    clientFocusStore.jumpToClient("alice");
+    clientFocusPlugin.jumpToClient("alice");
     await nextTick();
 
-    expect(clientFocusStore.focusedClients).toContain("alice");
+    expect(clientFocusPlugin.focusedClients()).toContain("alice");
     expect(model.getters.getActiveSheetId()).toBe("AliceSheet");
 
     jest.advanceTimersByTime(3000 + 100);
-    expect(clientFocusStore.focusedClients).not.toContain("alice");
+    expect(clientFocusPlugin.focusedClients()).not.toContain("alice");
 
-    clientFocusStore.jumpToClient("bob");
+    clientFocusPlugin.jumpToClient("bob");
     await nextTick();
 
-    expect(clientFocusStore.focusedClients).toContain("bob");
+    expect(clientFocusPlugin.focusedClients()).toContain("bob");
     expect(model.getters.getActiveSheetId()).toBe("BobSheet");
 
     jest.advanceTimersByTime(3000 + 100);
-    expect(clientFocusStore.focusedClients).not.toContain("bob");
+    expect(clientFocusPlugin.focusedClients()).not.toContain("bob");
   });
 
   test("Render collaborative user with commands", async () => {
     useJestFakeTimers();
     const sheetId = model.getters.getActiveSheetId();
-    const clientFocusStore = env.getStore(ClientFocusStore);
+    const clientFocusPlugin = env.getPlugin(ClientFocusPlugin);
     await transportService.sendMessage({
       type: "CLIENT_JOINED",
       version: MESSAGE_VERSION,
       client: { id: "david", name: "David", position: { sheetId, col: 1, row: 1 } },
     });
 
-    clientFocusStore.showClientTag();
+    clientFocusPlugin.showClientTag();
     await nextTick();
     expect(document.querySelectorAll(".o-client-tag")).toHaveLength(1);
     expect(document.querySelector(".o-client-tag")?.textContent).toBe("David");
 
-    clientFocusStore.hideClientTag();
+    clientFocusPlugin.hideClientTag();
     await nextTick();
     expect(document.querySelectorAll(".o-client-tag")).toHaveLength(0);
   });
