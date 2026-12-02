@@ -185,6 +185,6 @@
     ]
   },
   "publishConfig": {
-    "tag": "latest"
+    "tag": "20-0"
   }
 }
