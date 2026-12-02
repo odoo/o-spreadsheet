@@ -11,7 +11,7 @@ import {
   Model,
   Zone,
 } from "../../src";
-import { HoveredTableStore } from "../../src/components/tables/hovered_table_store";
+import { HoveredTableStore } from "../../src/components/tables/hovered_table_plugin";
 import {
   CANVAS_SHIFT,
   DEFAULT_CELL_HEIGHT,

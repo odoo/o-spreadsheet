@@ -125,7 +125,7 @@ import { GenericZoomableChartDesignPanel } from "./components/side_panel/chart/z
 import { SidePanelCollapsible } from "./components/side_panel/components/collapsible/side_panel_collapsible";
 import { RadioSelection } from "./components/side_panel/components/radio_selection/radio_selection";
 import { PivotMeasureDisplayPanelPlugin } from "./components/side_panel/pivot/pivot_measure_display_panel/pivot_measure_display_panel_plugin";
-import { HoveredTableStore } from "./components/tables/hovered_table_store";
+import { HoveredTableStore } from "./components/tables/hovered_table_plugin";
 import { TextInput } from "./components/text_input/text_input";
 import { ChartTerms } from "./components/translations_terms";
 import { arg } from "./functions/arguments";
