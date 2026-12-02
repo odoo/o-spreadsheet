@@ -2,7 +2,11 @@ import { PluginInstance, usePlugin } from "@odoo/owl";
 import { Model, UID } from "../../../src";
 import { useSpreadsheetEnv } from "../../../src/components/os_component";
 import { StandaloneViewport } from "../../../src/components/standalone_viewport/standalone_viewport";
-import { DEFAULT_CELL_HEIGHT, TABLE_HOVER_BACKGROUND_COLOR } from "../../../src/constants";
+import {
+  DEFAULT_CELL_HEIGHT,
+  SCROLLBAR_WIDTH,
+  TABLE_HOVER_BACKGROUND_COLOR,
+} from "../../../src/constants";
 import { buildSheetLink, range } from "../../../src/helpers/misc";
 import { zoneToXc } from "../../../src/helpers/zones";
 import { CellHoverOverlayPlugin } from "../../../src/owl_plugins/cell_hover_overlay_owl_plugin";
@@ -29,6 +33,7 @@ import {
   hideColumns,
   hoverCell,
   hoverGridIcon,
+  resizeRows,
   selectCell,
   setCellContent,
   setFormatting,
@@ -180,6 +185,32 @@ describe("Standalone viewport", () => {
     await mountViewport("A1:A2");
 
     expect(".o-scrollbar").toHaveCount(0);
+  });
+
+  test("Columns fill the whole width when no scrollbar is needed", async () => {
+    setGrid(model, { A1: "Hello", B1: "World" });
+    // smaller than the default sheet view size, so the viewport is only sized by the component
+    await mountViewport("A1:B1", { size: { width: 1000, height: 100 } });
+
+    expect(".o-scrollbar").toHaveCount(0);
+    expect(getLastRenderedBoxes()).toMatchObject([
+      { id: "A1", width: 500, x: 0 },
+      { id: "B1", width: 500, x: 500 },
+    ]);
+  });
+
+  test("Columns leave room for the scrollbar when it appears", async () => {
+    setGrid(model, { A1: "Hello", A2: "World", A3: "!" });
+    await mountViewport("A1:A3", { size: { width: 1000, height: DEFAULT_CELL_HEIGHT * 3 } });
+
+    expect(".o-scrollbar").toHaveCount(0);
+    expect(getLastRenderedBoxes()[0]).toMatchObject({ id: "A1", width: 1000 });
+
+    resizeRows(model, [0], 100);
+    await nextTick();
+
+    expect(".o-scrollbar").toHaveCount(1);
+    expect(getLastRenderedBoxes()[0]).toMatchObject({ id: "A1", width: 1000 - SCROLLBAR_WIDTH });
   });
 
   test("Standalone viewport have a functional scrollbar if too small", async () => {

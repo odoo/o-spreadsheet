@@ -1,44 +1,41 @@
-import { usePlugin } from "@odoo/owl";
+import { onWillDestroy, signal, types, useConfig, usePlugin } from "@odoo/owl";
 import { DEFAULT_CELL_WIDTH } from "../../constants";
 import { deepEquals, range, sumArray } from "../../helpers/misc";
 import { isInside, isZoneValid } from "../../helpers/zones";
 import { CellHoverOverlayPlugin } from "../../owl_plugins/cell_hover_overlay_owl_plugin";
 import { DevicePixelRatioPlugin } from "../../owl_plugins/device_pixel_ratio_owl_plugin";
+import { OwlPluginWithModel } from "../../owl_plugins/owl_plugin_with_model";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
-import { SpreadsheetStore } from "../../stores/spreadsheet_store";
 import { Command } from "../../types/commands";
 import { CellPosition, HeaderDimensions, HeaderIndex, UID } from "../../types/misc";
 import { Range } from "../../types/range";
 import { GridRenderingContext } from "../../types/rendering";
-import { Get } from "../../types/store_engine";
 
-export class StandaloneViewportStore extends SpreadsheetStore {
-  mutators = ["setContainerSize", "setRange", "resizeColumn", "setCustomColWeights"] as const;
-
+export class StandaloneViewportPlugin extends OwlPluginWithModel {
   cachedColDimensions: Record<HeaderIndex, HeaderDimensions> | undefined = undefined;
 
-  private containerWidth = 0;
-  private containerHeight = 0;
-  private range: Range;
-  private customColWeights: number[] | undefined = undefined;
+  private containerWidth = signal(0);
+  private containerHeight = signal(0);
+  private range = signal<Range>(useConfig("viewedRange", types.object<Range>()));
+  private customColWeights = signal<number[] | undefined>(
+    useConfig("customColWeights", types.array<number>().optional())
+  );
 
   private viewPlugin = usePlugin(ViewportsPlugin);
   private devicePixelRatioPlugin = usePlugin(DevicePixelRatioPlugin);
   private hoveredCellOverlayPlugin = usePlugin(CellHoverOverlayPlugin);
 
-  constructor(get: Get, range: Range, customColWeights?: number[]) {
-    super(get);
-    this.range = range;
-    this.customColWeights = customColWeights;
+  setup() {
+    super.setup();
 
-    this.viewPlugin.setDisplayedSheetId(this.range.sheetId);
+    this.viewPlugin.setDisplayedSheetId(this.range().sheetId);
     this.viewPlugin.setViewportArgs({
       getHeaderDimensions: this.getHeaderDimensions.bind(this),
-      zoneToDisplay: this.range.zone,
+      zoneToDisplay: this.range().zone,
       getFooterSize: () => 0,
     });
     this.hoveredCellOverlayPlugin.register(this);
-    this.onDispose(() => this.hoveredCellOverlayPlugin.unRegister(this));
+    onWillDestroy(() => this.hoveredCellOverlayPlugin.unRegister(this));
   }
 
   handle(cmd: Command) {
@@ -46,30 +43,28 @@ export class StandaloneViewportStore extends SpreadsheetStore {
   }
 
   setContainerSize(width: number, height: number) {
-    if (this.containerWidth !== width || this.containerHeight !== height) {
-      this.containerWidth = width;
-      this.containerHeight = height;
-      this.cachedColDimensions = undefined;
-      this.viewPlugin.resizeSheetView({ width, height });
+    if (this.containerWidth() === width && this.containerHeight() === height) {
       return;
     }
-    return "noStateChange";
+    this.containerWidth.set(width);
+    this.containerHeight.set(height);
+    this.cachedColDimensions = undefined;
+    this.viewPlugin.resizeSheetView({ width, height });
   }
 
   setRange(range: Range) {
-    if (deepEquals(this.range, range)) {
-      return "noStateChange";
+    if (deepEquals(this.range(), range)) {
+      return;
     }
-    this.range = range;
+    this.range.set(range);
     this.cachedColDimensions = undefined;
-    this.viewPlugin.setDisplayedSheetId(this.range.sheetId);
-    this.viewPlugin.setViewportArgs({ zoneToDisplay: this.range.zone });
-    return;
+    this.viewPlugin.setDisplayedSheetId(this.range().sheetId);
+    this.viewPlugin.setViewportArgs({ zoneToDisplay: this.range().zone });
   }
 
   setCustomColWeights(weights: number[] | undefined) {
-    if (deepEquals(this.customColWeights, weights)) {
-      return "noStateChange";
+    if (deepEquals(this.customColWeights(), weights)) {
+      return;
     }
     this.changeColumnWeights(weights);
     return;
@@ -78,11 +73,11 @@ export class StandaloneViewportStore extends SpreadsheetStore {
   resizeColumn(resizedCol: HeaderIndex, weightDelta: number, weightsAtStartOfDrag: number[]) {
     const startWeights: Record<HeaderIndex, number> = {};
     for (let i = 0; i < weightsAtStartOfDrag.length; i++) {
-      startWeights[this.range.zone.left + i] = weightsAtStartOfDrag[i];
+      startWeights[this.range().zone.left + i] = weightsAtStartOfDrag[i];
     }
     const minWeight = sumArray(weightsAtStartOfDrag) / 20;
 
-    const colsAtRight = range(resizedCol + 1, this.range.zone.right + 1).filter(
+    const colsAtRight = range(resizedCol + 1, this.range().zone.right + 1).filter(
       (col) => startWeights[col]
     );
     const totalWeightAtRight = sumArray(colsAtRight.map((col) => startWeights[col]));
@@ -113,7 +108,7 @@ export class StandaloneViewportStore extends SpreadsheetStore {
       }
     }
 
-    const newColWeightsArray = range(this.range.zone.left, this.range.zone.right + 1).map(
+    const newColWeightsArray = range(this.range().zone.left, this.range().zone.right + 1).map(
       (col) => newColWeights[col] || 0
     );
     const normalizedWeights = this.normalizeWeights(newColWeightsArray);
@@ -121,18 +116,18 @@ export class StandaloneViewportStore extends SpreadsheetStore {
   }
 
   private changeColumnWeights(newWeights: number[] | undefined) {
-    this.customColWeights = newWeights;
+    this.customColWeights.set(newWeights);
     this.cachedColDimensions = undefined;
     this.viewPlugin.rebuildViewports();
   }
 
   get renderingContext(): Omit<GridRenderingContext, "ctx" | "thinLineWidth"> {
-    const { sheetId } = this.range;
+    const { sheetId } = this.range();
 
     const renderingCtx: Omit<GridRenderingContext, "ctx" | "thinLineWidth"> = {
       sheetId,
       viewports: this.viewPlugin.viewports(),
-      hideGridLines: this.getters.isDashboard(),
+      hideGridLines: this.model().getters.isDashboard(),
       hideFrozenPaneBorder: true,
       dpr: this.devicePixelRatioPlugin.devicePixelRatio() || 1,
       selectedZones: [],
@@ -143,20 +138,16 @@ export class StandaloneViewportStore extends SpreadsheetStore {
     return renderingCtx;
   }
 
-  get headerDimensionsCallback() {
-    return this.getHeaderDimensions.bind(this);
-  }
-
   getHeaderDimensions(sheetId: UID, dimension: "COL" | "ROW", index: number) {
     if (dimension === "ROW") {
-      return this.getters.getRowDimensions(sheetId, index);
+      return this.model().getters.getRowDimensions(sheetId, index);
     }
 
     if (this.cachedColDimensions === undefined) {
       this.cachedColDimensions = this.computeColDimensions();
     }
 
-    const zone = this.range.zone;
+    const zone = this.range().zone;
     if (index >= zone.left && index <= zone.right) {
       return this.cachedColDimensions[index];
     } else if (index > zone.right) {
@@ -168,25 +159,25 @@ export class StandaloneViewportStore extends SpreadsheetStore {
     }
   }
 
-  get columnWeights(): number[] {
-    const numberOfColumns = this.range.zone.right - this.range.zone.left + 1;
-    const customWeights = this.customColWeights;
+  get columnWeights() {
+    const numberOfColumns = this.range().zone.right - this.range().zone.left + 1;
+    const customWeights = this.customColWeights();
     if (customWeights && customWeights.length === numberOfColumns) {
       return customWeights;
     }
-    const { sheetId, zone } = this.range;
-    if (!this.getters.tryGetSheet(sheetId) || !isZoneValid(zone)) {
+    const { sheetId, zone } = this.range();
+    if (!this.model().getters.tryGetSheet(sheetId) || !isZoneValid(zone)) {
       return Array(numberOfColumns).fill(1);
     }
 
     const colWeights: number[] = [];
     for (const col of range(zone.left, zone.right + 1)) {
-      if (this.getters.isColHidden(sheetId, col)) {
+      if (this.model().getters.isColHidden(sheetId, col)) {
         colWeights.push(0);
         continue;
       }
-      const zone = { ...this.range.zone, left: col, right: col };
-      const maxZoneWidth = Math.floor(this.getters.getZoneMaxWidth(sheetId, zone));
+      const zone = { ...this.range().zone, left: col, right: col };
+      const maxZoneWidth = Math.floor(this.model().getters.getZoneMaxWidth(sheetId, zone));
       colWeights.push(Math.max(DEFAULT_CELL_WIDTH, maxZoneWidth));
     }
 
@@ -194,7 +185,7 @@ export class StandaloneViewportStore extends SpreadsheetStore {
   }
 
   private computeColDimensions(): Record<HeaderIndex, HeaderDimensions> {
-    const { zone } = this.range;
+    const { zone } = this.range();
     const displayedColumns = range(zone.left, zone.right + 1);
 
     const colWeights = this.columnWeights;
@@ -204,7 +195,7 @@ export class StandaloneViewportStore extends SpreadsheetStore {
     let currentX = 0;
     for (const col of displayedColumns) {
       const weight = colWeights[col - zone.left];
-      const colSize = Math.floor((weight / totalWeight) * this.containerWidth);
+      const colSize = Math.floor((weight / totalWeight) * this.containerWidth());
       colSizes[col] = { start: currentX, size: colSize, end: currentX + colSize };
       currentX += colSize;
     }
@@ -212,7 +203,7 @@ export class StandaloneViewportStore extends SpreadsheetStore {
     // Adjust the last column to ensure the total width sums to containerWidth
     const lastCol = displayedColumns[displayedColumns.length - 1];
     if (lastCol !== undefined) {
-      colSizes[lastCol].size += this.containerWidth - currentX;
+      colSizes[lastCol].size += this.containerWidth() - currentX;
       colSizes[lastCol].end = colSizes[lastCol].start + colSizes[lastCol].size;
     }
 
@@ -239,11 +230,11 @@ export class StandaloneViewportStore extends SpreadsheetStore {
     const highlightedPositions: CellPosition[] = [];
 
     const { col, row, sheetId } = position;
-    if (sheetId !== this.range.sheetId || !isInside(col, row, this.range.zone)) {
+    if (sheetId !== this.range().sheetId || !isInside(col, row, this.range().zone)) {
       return highlightedPositions;
     }
 
-    for (let col = this.range.zone.left; col <= this.range.zone.right; col++) {
+    for (let col = this.range().zone.left; col <= this.range().zone.right; col++) {
       highlightedPositions.push({ ...position, col });
     }
 
