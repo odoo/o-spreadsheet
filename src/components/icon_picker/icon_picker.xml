@@ -1,15 +1,17 @@
 <templates>
   <t t-name="o-spreadsheet-IconPicker">
-    <div class="o-icon-picker bg-white">
+    <div class="o-icon-picker bg-white rounded">
       <t t-foreach="['arrows', 'smiley', 'dots']" t-as="iconSet" t-key="iconSet">
-        <div class="o-cf-icon-line os-theme-dependant">
+        <div class="o-cf-icon-line">
           <div
             t-foreach="['good', 'neutral', 'bad']"
             t-as="iconType"
             t-key="iconType"
             class="o-icon-picker-item p-1"
             t-on-click="() => this.onIconClick(this.getIconName(iconSet, iconType))">
-            <t t-call="{{this.getIconTemplate(this.getIconName(iconSet, iconType))}}"/>
+            <div class="os-theme-dependant">
+              <t t-call="{{this.getIconTemplate(this.getIconName(iconSet, iconType))}}"/>
+            </div>
           </div>
         </div>
       </t>
