@@ -1,11 +1,15 @@
 - [Adding a new custom function](#adding-a-new-custom-function)
   - [Compute function](#compute-function)
-  - [Compute format function](#compute-format-function)
+  - [Returning a format](#returning-a-format)
   - [Argument definition](#argument-definition)
-    - [Lazy arguments](#lazy-arguments)
+    - [Optional arguments and default values](#optional-arguments-and-default-values)
+    - [Arguments with errors](#arguments-with-errors)
     - [Repeating arguments](#repeating-arguments)
   - [Argument types](#argument-types)
   - [Export to xlsx file](#export-to-xlsx-file)
+- [Returning an array (spilling)](#returning-an-array-spilling)
+  - [Spill errors](#spill-errors)
+  - [Automatic vectorization](#automatic-vectorization)
 - [Raising an error](#raising-an-error)
 - [Casting and converting arguments](#casting-and-converting-arguments)
 - [Looping over arguments](#looping-over-arguments)
@@ -27,43 +31,45 @@ const { addFunction } = spreadsheet;
 const MY_FUNC_1 = {
   description: "...",
   compute: ...,
-  computeFormat: ...,
   args: ...
-  returns: ...,
 };
 const MY_FUNC_2 = {
   description: "...",
   compute: ...,
-  computeFormat: ...,
   args: ...
-  returns: ...,
 };
 addFunction("MY.FUNC", MY_FUNC_1).addFunction("MY.SECOND.FUNC", MY_FUNC_2);
 ```
 
 The properties of a function are:
 
-| property                                    | type                         |                                                                           |
-| ------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------- |
-| `description`                               | string                       | function description shown as help for the user when he types the formula |
-| [`compute`](#compute-function)              | function                     | function called to evaluate the formula value                             |
-| [`computeFormat`](#compute-format-function) | function (optional)          | function called to evaluate the formula format.                           |
-| [`args`](#argument-definition)              | ArgDefinition[]              | arguments the user has to provide, in order.                              |
-| `returns`                                   | [[ArgType](#argument-types)] | function return type                                                      |
-| [`isExported`](#export-to-xlsx-file)        | boolean (default=false)      | mark the function as exportable to Microsoft Excel                        |
+| property                             | type                    |                                                                             |
+| ------------------------------------ | ----------------------- | --------------------------------------------------------------------------- |
+| `description`                        | string                  | function description shown as help for the user when he types the formula   |
+| [`compute`](#compute-function)       | function                | function called to evaluate the formula                                     |
+| [`args`](#argument-definition)       | ArgDefinition[]         | arguments the user has to provide, in order.                                |
+| `category`                           | string (optional)       | category under which the function is listed in the "Insert > Function" menu |
+| `hidden`                             | boolean (default=false) | hide the function from the "Insert > Function" menu and the autocomplete    |
+| [`isExported`](#export-to-xlsx-file) | boolean (default=false) | mark the function as exportable to Microsoft Excel                          |
 
 Let's take a look at each property one by one.
 
 ### Compute function
 
 The `compute` property is a javascript function called to actually compute the function.
-It receives its arguments' values and should return the function result.
+It receives its arguments and should return the function result.
+
+Each argument is received as an object `{ value, format }`: `value` is the value of the
+argument and `format` its format, if any. Use the [casting helpers](#casting-and-converting-arguments)
+to read the value with the type you need.
 
 ```ts
+const { arg, toNumber } = spreadsheet.helpers;
+
 const CELSIUS_TO_FAHRENHEIT = {
   args: [arg("temperature_in_celsius (number)", "a temperature, expressed in celsius.")],
   compute: function (temperatureInCelsius) {
-    return (temperatureInCelsius * 1.8) + 32;
+    return toNumber(temperatureInCelsius, this.locale) * 1.8 + 32;
   }
   ...,
 };
@@ -71,26 +77,30 @@ addFunction("CELSIUS.TO.FAHRENHEIT", CELSIUS_TO_FAHRENHEIT);
 ```
 
 Dependencies are resolved automatically and already computed. Given the formula
-`=CELSIUS.TO.FAHRENHEIT(A1)` and the value of `A1` being `21`.
-When the `compute` function above is called, `temperatureInCelsius` value is `21`
+`=CELSIUS.TO.FAHRENHEIT(A1)` and the value of `A1` being `21`,
+when the `compute` function above is called, `temperatureInCelsius` is `{ value: 21 }`
+(with the format of `A1`, if it has one).
 
-> The functions `compute` and `computeFormat` are **_called after any change on a sheet_**
+An argument which is a range (e.g. `A1:B3`) is received as a 2D array of `{ value, format }`
+objects, indexed column first. See [Argument types](#argument-types).
+
+The function can return a raw value (number, string, boolean) or an object `{ value, format }`.
+
+> The `compute` function is **_called after any change on a sheet_**
 > during the evaluation of a worksheet. The execution of compute is synchronous, so the user
 > will be stuck until all the compute functions execute completely.
-> That means that **_it should be fast_**..
+> That means that **_it should be fast_**.
 
-### Compute format function
+### Returning a format
 
-`computeFormat` function returns a format used to display the function result.
+To control how its result is displayed, `compute` can return an object `{ value, format }`
+instead of a raw value.
 
-It takes the same number of parameters as `compute`, but as an object `{ value, format }`
-which has the [Arg](https://github.com/odoo/o-spreadsheet/blob/49285322f75dda2d5bab4aea04daa2a3d6c28370/src/types/misc.ts#L166) interface.
+If an argument comes from a reference cell, its `format` is the cell format.
+If the argument value is the result of another function, its `format` is the format
+returned by that function.
 
-If an argument comes from a reference cell, `format` is the cell format.
-If the argument value is the result of another function, `format` is the result
-of that function `computeFormat`.
-
-Note that a user-defined format takes precedence over the computed format
+Note that a user-defined format takes precedence over the returned format.
 
 It can be used to
 
@@ -106,16 +116,17 @@ const DATE = {
     arg("month (number)", "The month component of the date."),
     arg("day (number)", "The day component of the date."),
   ],
-  computeFormat: () => "m/d/yyyy",
-  returns: ["DATE"],
-  compute: function(year, month, day) { ... },
-}
+  compute: function (year, month, day) {
+    // ...
+    return { value: result, format: this.locale.dateFormat };
+  },
+};
 ```
 
 - **Preserve an argument format**
 
   The `UMINUS` function below preserves its argument format, be it a cell reference
-  format (`=UMINUS(A1)`) or the return format of another function (`=UMINUS(CEILING(1.2))`)
+  format (`=UMINUS(A1)`) or the format returned by another function (`=UMINUS(DATE(2024, 1, 1))`)
 
 ```ts
 const UMINUS = {
@@ -126,10 +137,11 @@ const UMINUS = {
       "The number to have its sign reversed. Equivalently, the number to multiply by -1."
     ),
   ],
-  computeFormat: (value) => value?.format,
-  returns: ["NUMBER"],
   compute: function (value) {
-    return -toNumber(value);
+    return {
+      value: -toNumber(value, this.locale),
+      format: value?.format,
+    };
   },
 };
 ```
@@ -140,14 +152,14 @@ Arguments are declared using an array of `Argument`, which can be created with
 `arg` function (`[arg("<arg name> (<arg type>, <other attributes>)", "<description>")]`)
 
 ```ts
-const { args } = spreadsheet.helpers.args; // get the args function
+const { arg } = spreadsheet.helpers; // get the arg function
 
 const MY_FUNC = {
   args: [
     arg("first_param (string)", "description of first parameter"),
-    arg("second_param (boolean, optional, default=false)", "description of second parameter"),
+    arg("second_param (boolean, default=false)", "description of second parameter"),
   ],
-  compute: function (firstParam, secondParam) {
+  compute: function (firstParam, secondParam = { value: false }) {
     ...
   }
   ...,
@@ -156,13 +168,12 @@ const MY_FUNC = {
 
 The table below shows all attributes.
 
-| property                            | type                       |                                                           |
-| ----------------------------------- | -------------------------- | --------------------------------------------------------- |
-| `type`                              | [ArgType](#argument-types) | the argument type                                         |
-| `optional`                          | boolean (default=false)    | defines that a parameters is optional                     |
-| [`repeating`](#repeating-arguments) | boolean (default=false)    | accept multiple parameters of the same type               |
-| [`lazy`](#lazy-arguments)           | boolean (default=false)    | this parameter will not be evaluated until it is accessed |
-| `default`                           | any                        | default value of a parameter if it is not defined         |
+| property                            | type                       |                                             |
+| ----------------------------------- | -------------------------- | ------------------------------------------- |
+| `type`                              | [ArgType](#argument-types) | the argument type                           |
+| `optional`                          | boolean (default=false)    | defines that a parameters is optional       |
+| [`repeating`](#repeating-arguments) | boolean (default=false)    | accept multiple parameters of the same type |
+| `default`                           | any                        | default value shown to the user             |
 
 Arguments without additional attribute must be first, then with `optional` or `default` and finally `repeating` arguments.
 
@@ -183,78 +194,59 @@ is equivalent to
 [
   {
     name: "first_param",
-    type: "string",
+    type: ["STRING"],
     description: "description of first parameter",
   },
   {
     name: "second_param",
-    type: "boolean",
+    type: ["BOOLEAN"],
     description: "description of second parameter",
-    optional: true,
     default: true,
-    defaultValue: false,
+    defaultValue: "false",
   },
 ];
 ```
 
-#### Lazy arguments
+> The `arg` function also sets the `acceptMatrix`, `acceptMatrixOnly` and `acceptErrors` flags
+> from the argument types. With the long version, you must set them yourself.
 
-If a parameter is defined as `lazy`, you must call it as a function to get its value.
+#### Optional arguments and default values
 
-It can be used to
+When an optional argument is not given (e.g. `=MY.FUNC("a")` or `=MY.FUNC("a", )`), `compute`
+receives `undefined` for it. The `default` value is only shown to the user in the function
+help: it is not given to `compute`. Use a default value in the `compute` parameters instead,
+as in the example above.
 
-- **Ignore errors from an unused parameter**
+#### Arguments with errors
 
-  In the `IF` function below, the argument `valueIfFalse` is never used
-  if `logicalExpression` is `true`. It should not computed eagerly. Otherwise
-  the `IF` function will result in an `#ERROR` if `valueIfFalse` itself results with an error.
+All the arguments are evaluated before `compute` is called. If an argument is an error
+(e.g. `=MY.FUNC(1/0)`), `compute` is not called and the function returns that error, unless
+the argument type is `any` or `range`. In that case, `compute` receives the error as
+`{ value: "#DIV/0!", message: "..." }` and decides what to do with it.
+
+The `IFERROR` function below uses `any` arguments to catch the errors of its first argument.
 
 ```ts
-const IF = {
-  description: "Returns value depending on logical expression.",
+const { arg, isEvaluationError } = spreadsheet.helpers;
+
+const IFERROR = {
+  description: "Value if it is not an error, otherwise 2nd argument.",
   args: [
+    arg("value (any)", "The value to return if value itself is not an error."),
     arg(
-      "logical_expression (boolean)",
-      "An expression or reference to a cell containing an expression that represents some logical value, i.e. TRUE or FALSE."
-    ),
-    arg(
-      "value_if_true (any, lazy)",
-      "The value the function returns if logical_expression is TRUE."
-    ),
-    arg(
-      "value_if_false (any, lazy)",
-      "The value the function returns if logical_expression is FALSE."
+      `value_if_error (any, default="empty")`,
+      "The value the function returns if value is an error."
     ),
   ],
-  returns: ["ANY"],
-  compute: function (logicalExpression, valueIfTrue, valueIfFalse) {
-    const result = toBoolean(logicalExpression) ? valueIfTrue() : valueIfFalse();
-    return result;
+  compute: function (value, valueIfError = { value: "" }) {
+    return isEvaluationError(value?.value) ? valueIfError : value;
   },
-  isExported: true,
 };
 ```
 
-- **Catch possible errors from a parameter**
-
-  The `IFERROR` function below catches any error resulting from its input
-
-```ts
-export const IFERROR = {
-  description: "Whether a value is an error.",
-  args: [arg("value (any, lazy)", "The value to be verified as an error type.")],
-  returns: ["BOOLEAN"],
-  compute: function (value): boolean {
-    try {
-      value();
-      return false;
-    } catch (e) {
-      return true;
-    }
-  },
-  isExported: true,
-};
-```
+Errors inside a range are not filtered out, even for other types: the
+[casting helpers](#casting-and-converting-arguments) throw them when they read them, so the
+function returns the first error it reads.
 
 #### Repeating arguments
 
@@ -269,8 +261,7 @@ const SUM = {
       arg("value1 (number, range<number>)", "The first number or range to add together."),
       arg("value2 (number, range<number>, repeating)", "Additional numbers or ranges to add to value1."),
   ],
-  returns: ["NUMBER"],
-  compute: function (...values: ArgValue[]): number {
+  compute: function (...values) {
     ...
   },
 };
@@ -288,7 +279,11 @@ The basic values can be `"ANY"`, `"BOOLEAN"`, `"DATE"`, `"NUMBER"` or `"STRING"`
 
 With their range counter part being: `"RANGE"`, `"RANGE<BOOLEAN>"`, `"RANGE<DATE>"`, `"RANGE<NUMBER>"` or `"RANGE<STRING>"`.
 
-An error is raised automatically if a range is given to a function which expect a single value.
+If a range is given to an argument which expects a single value, the function is
+[vectorized](#automatic-vectorization): it is called once per value of the range and its result spills.
+
+If an argument only accepts range types (e.g. `"range<number>"` alone), giving it a plain
+value (e.g. `=MY.FUNC(42)`) results in an error: the argument must be a reference to a cell or range.
 
 `"META"` is a special type. A `"META"` parameter is a reference that is not processed by o-spreadsheet.
 Ex: in `=row(A1)` where the parameter of `row` is defined as meta, the compute function will receive the
@@ -302,18 +297,93 @@ with formula containing the function will be exported with its result as a stati
 > ⚠ warning: If you are using `isExported: true`, make sure that both the function name and
 > behaviour you defined match those in Microsoft Excel.
 
+## Returning an array (spilling)
+
+A `compute` function can return a 2D array instead of a single value. The result then
+**spills**: the first value is shown in the formula cell and the other values are written
+into the cells to the right of it and below it. Those cells keep no content of their own;
+they only show the values of the array formula, and other formulas can reference them like
+any other cell.
+
+The array is indexed **column first**: `result[col][row]`. Each value can be a raw value or
+a `{ value, format }` object, like a single result.
+
+```ts
+const MULTIPLICATION_TABLE = {
+  description: "A multiplication table of the given size.",
+  args: [arg("size (number)", "The number of rows and columns of the table.")],
+  compute: function (size) {
+    const n = toNumber(size, this.locale);
+    const result = [];
+    for (let col = 0; col < n; col++) {
+      result.push([]);
+      for (let row = 0; row < n; row++) {
+        result[col].push((col + 1) * (row + 1));
+      }
+    }
+    return result; // result[col][row]
+  },
+};
+```
+
+With `=MULTIPLICATION.TABLE(3)` in `A1`, the 3x3 table fills `A1:C3`.
+
+Some things to know:
+
+- A 1x1 array is treated as a single value and does not spill.
+- An empty array (`[]` or `[[]]`) evaluates to `0`.
+- `null` or `undefined` values in the array are shown as `0`.
+- The spilled values are recomputed each time the formula is evaluated. When the formula
+  changes or is removed, the cells it spilled into are cleared.
+
+### Spill errors
+
+The result does not spill if the cells it needs are not available. Instead, the formula
+cell shows a `#SPILL!` error and nothing is written in the other cells. This happens when:
+
+- a cell in the spill zone is not empty: it has content, or it shows a value spilled by another
+  array formula. The error goes away as soon as the cell is emptied;
+- the spill zone contains merged cells;
+- the sheet does not have enough rows or columns to hold the result. Rows and columns are
+  never added automatically.
+
+### Automatic vectorization
+
+When a range is given to an argument that expects a single value (any type which is not
+a `range` type), the function does not receive the whole range. Instead, `compute` is
+called once per value of the range, and the results are gathered into an array that spills
+with the same shape as the range.
+
+For example, `COS` takes a single number, so `=COS(A1:B3)` calls `COS` six times and
+spills a 2x3 array of cosines. On the other hand, `SUM` declares `range<number>` arguments
+and receives the whole range, so `=SUM(A1:B3)` returns a single value.
+
+When several arguments are vectorized:
+
+- a single row (or single column) is repeated along the other dimension, so
+  `=MY.FUNC(A1:A3, B1:D1)` returns a 3x3 array with every combination;
+- arguments of different sizes give a result as large as the largest one, and the positions
+  missing in the smaller arguments get a `#N/A` error.
+
+A 1x1 range (e.g. a single cell reference) is passed as a single value and does not trigger
+vectorization.
+
 ## Raising an error
 
-Throwing an error in the `compute` function put the cell in `#ERROR` with a specified error message.
+Throwing an `EvaluationError` in the `compute` function puts the cell in error with the
+given message. The error type is `#ERROR` by default; another one can be given as second
+parameter, using `CellErrorType` (e.g. `CellErrorType.NotAvailable` for `#N/A`).
 
 The special string [[FUNCTION_NAME]] will be replaced by the actual function name before showing
 it to the user, so you can define utility functions and reuse them to validate arguments.
 
 ```ts
+const { EvaluationError, CellErrorType } = spreadsheet;
+
 const NEW_FORMULA = {
   compute : function (value1, value2)  {
-    if (value1 === 0 && value2 === 0) {
-      throw new Error ("function [[FUNCTION_NAME]] expect at least a non-zero value")
+    if (toNumber(value1, this.locale) === 0 && toNumber(value2, this.locale) === 0) {
+      throw new EvaluationError("function [[FUNCTION_NAME]] expect at least a non-zero value");
     }
     // ...
   }
@@ -321,21 +391,30 @@ const NEW_FORMULA = {
 }
 ```
 
+Any other thrown error (e.g. `throw new Error("...")`) is considered as a bug in the function:
+the cell shows `#ERROR` with a generic "unexpected error" message, and the error is logged in the browser console for debugging.
+
 ## Casting and converting arguments
 
 See [src/functions/helpers.ts](../src/functions/helpers.ts)
 
-Takes a value and converts it to the specific type, taking o-spreadsheet specific considerations into account
+Takes an argument (`{ value, format }`) or a raw value and converts it to the specific type,
+taking o-spreadsheet specific considerations into account. If the value is an error, it is thrown.
 
-- `toNumber`(value: any): number
-- `toString`(value: any): string
-- `toBoolean`(value: any): boolean
-- `strictToBoolean`(value: any): boolean
-- `strictToNumber`(value: any): number
+These helpers are available in `spreadsheet.helpers`:
+
+- `toNumber`(value, locale: Locale): number
+- `toString`(value): string
+- `toBoolean`(value): boolean
+- `toJsDate`(value, locale: Locale): DateTime
+
+The `locale` is available in the `compute` function as `this.locale`.
 
 ## Looping over arguments
 
 See [src/functions/helpers.ts](../src/functions/helpers.ts)
+
+> These helpers are used by the built-in functions. They are not part of `spreadsheet.helpers`.
 
 Most formula can take cell references as argument, ranges or list of ranges, like `=sum(A2)`, `=sum(a2,b5)` and `=sum(a2,a3, a5:b10)`.
 Treating arguments of type Range is difficult because the `compute` function doesn't know in
@@ -344,25 +423,24 @@ These helpers will treat all cases and call a sub-function on every value refere
 
 ### Processing all values of a specific reference argument
 
-- `visitAny`(arg: any, callback: (cellValue: any) => void): void
+- `visitAny`(args: Arg[], callback: (arg: FunctionResultObject) => void): void
 
 ```javascript
 export const WORKDAY_INTL = {
-  description: Net working days between two dates (specifying weekends).,
+  description: "Net working days between two dates (specifying weekends).",
   args: [
     arg("start_date (date)", "The date from which to begin counting."),
     arg("num_days (number)", "The number of working days to advance from start_date. If negative, counts backwards."),
     arg("weekend (any, default=1)", "A number or string representing which days of the week are considered weekends."),
     arg("holidays (date, range<date>, optional)", "A range or array constant containing the dates to consider holidays."), // <--
   ],
-  returns: ["DATE"],
-  compute: function (startDate: any, numDays: any, weekend: any = 1, holidays: any = undefined): number {
+  compute: function (startDate, numDays, weekend = { value: 1 }, holidays = undefined) {
     // [...]
     let timesHoliday = new Set();
     if (holidays !== undefined) { // <--
       // if the user provided any holidays, all of them will be added to timesHoliday set, no matter how the user entered them
-      visitAny(holidays, (h) => {
-        const holiday = toJseDate(h);
+      visitAny([holidays], (h) => {
+        const holiday = toJsDate(h, this.locale);
         timesHoliday.add(holiday.getTime());
       });
     }
@@ -373,7 +451,7 @@ export const WORKDAY_INTL = {
 
 Useful when all arguments must have the same processing, and ignore values that cannot be converted to a certain type.
 
-- `visitNumbers`(args: IArguments | any[], callback: (arg: number) => void): void
+- `visitNumbers`(args: Arg[], callback: (arg: { value: number, format?: string }) => void, locale: Locale): void
 
 ```javascript
 export const MEDIAN = {
@@ -388,19 +466,16 @@ export const MEDIAN = {
       "Additional values or ranges to consider when calculating the median value."
     ),
   ],
-  returns: ["NUMBER"],
-  compute: function (value1: ArgValue, value2: ArgValue): number {
-    let data: any[] = [];
-    visitNumbers([value1, value2], (arg) => {
-      data.push(arg);
-    });
-    return centile([data], 0.5, true);
+  compute: function (...values) {
+    const data = [];
+    visitNumbers(values, (value) => data.push(value), this.locale);
+    return {
+      value: centile(data, { value: 0.5 }, true, this.locale),
+      format: inferFormat(data[0]),
+    };
   },
 };
 ```
-
-- `visitNumbersTextAs0`(args: IArguments | any[], callback: (arg: number) => void): void
-- `visitBooleans`(args: IArguments, callback: (a: boolean) => boolean): void
 
 see [add plugin](../doc/extending/plugin.md)
 
@@ -423,7 +498,6 @@ addFunction("USER.NAME", {
     return this.userService.getUserName();
   },
   args: [],
-  returns: ["STRING"],
 });
 ```
 
@@ -446,7 +520,6 @@ addFunction("CURRENCY.RATE", {
   compute: function (currencyFrom, currencyTo) {
     // TODO: Implement the function logic here
   },
-  returns: ["NUMBER"],
 });
 ```
 
@@ -457,8 +530,8 @@ To adhere to the o-spreadsheet's architecture, we'll use a dedicated [plugin](./
 First, let's create the `CurrencyPlugin` class that extends `UIPlugin` and registers the necessary getters:
 
 ```ts
-const { uiPluginRegistry } = o_spreadsheet.registries;
-const { UIPlugin } = o_spreadsheet;
+const { featurePluginRegistry } = o_spreadsheet.registries;
+const { UIPlugin, EvaluationError } = o_spreadsheet;
 
 class CurrencyPlugin extends UIPlugin {
   static getters = ["getCurrencyRate"];
@@ -472,7 +545,7 @@ class CurrencyPlugin extends UIPlugin {
   }
 }
 
-uiPluginRegistry.add("currencyPlugin", CurrencyPlugin);
+featurePluginRegistry.add("currencyPlugin", CurrencyPlugin);
 ```
 
 Next, we need to update the `compute` function to use the `getCurrencyRate` getter:
@@ -509,15 +582,15 @@ class CurrencyPlugin extends UIPlugin {
     switch (rate.status) {
       case "missing":
         this.fetch(from, to);
-        throw new Error("Loading...");
+        throw new EvaluationError("Loading...");
       case "pending":
-        throw new Error("Loading...");
+        throw new EvaluationError("Loading...");
       case "fulfilled":
         return rate.value;
       case "rejected":
-        throw rate.error;
+        throw new EvaluationError(rate.error.message);
       default:
-        throw new Error("An unexpected error occurred");
+        throw new EvaluationError("An unexpected error occurred");
     }
   }
 }
@@ -549,7 +622,7 @@ class CurrencyPlugin extends UIPlugin {
         // Update the cache with the result
         this.cache[cacheKey] = {
           status: "fulfilled",
-          result: data.rate,
+          value: data.rate,
         };
       })
       .catch((error) => {
