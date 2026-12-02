@@ -394,7 +394,6 @@ import { fuzzyLookup } from "./helpers/search";
 import { ClientFocusPlugin } from "./owl_plugins/client_focus_plugin";
 import { ClipboardPlugin } from "./owl_plugins/clipboard_owl_plugin";
 import { DevicePixelRatioPlugin } from "./owl_plugins/device_pixel_ratio_owl_plugin";
-import { ExposeViewportsPlugin } from "./owl_plugins/expose_viewports_owl_plugin";
 import { DelayedHoveredCellPlugin } from "./owl_plugins/hovered_cell_owl_plugin";
 import { IsSmallPlugin } from "./owl_plugins/is_small_plugin";
 import { ModelPlugin } from "./owl_plugins/model_owl_plugin";
@@ -403,6 +402,7 @@ import { NotificationPlugin } from "./owl_plugins/notification_owl_plugin";
 import { OwlPluginWithModel } from "./owl_plugins/owl_plugin_with_model";
 import { RendererPlugin } from "./owl_plugins/renderer_plugin";
 import { SpreadsheetRectPlugin } from "./owl_plugins/spreadsheet_rect_plugin";
+import { SpreadsheetScopePlugin } from "./owl_plugins/spreadsheet_scope_plugin";
 import { chartDataSourceSidePanelComponentRegistry } from "./registries/chart_data_source_component_registry";
 import { chartDataSourceRegistry } from "./registries/chart_data_source_registry";
 import { chartSubtypeRegistry } from "./registries/chart_subtype_registry";
@@ -629,7 +629,7 @@ export const owlPlugins = {
   NavigatorClipboardPlugin,
   ModelPlugin,
   ZoomPlugin,
-  ExposeViewportsPlugin,
+  SpreadsheetScopePlugin,
   DevicePixelRatioPlugin,
   PivotMeasureDisplayPanelPlugin,
   TableAutofillPlugin,

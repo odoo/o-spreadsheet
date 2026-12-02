@@ -10,10 +10,10 @@ import {
 } from "../../src/constants";
 import { functionRegistry } from "../../src/functions/function_registry";
 import { toZone } from "../../src/helpers/zones";
-import { ExposeViewportsPlugin } from "../../src/owl_plugins/expose_viewports_owl_plugin";
 import { HighlightPlugin } from "../../src/owl_plugins/highlight_plugin";
 import { IsSmallPlugin } from "../../src/owl_plugins/is_small_plugin";
 import { NotificationPlugin } from "../../src/owl_plugins/notification_owl_plugin";
+import { SpreadsheetScopePlugin } from "../../src/owl_plugins/spreadsheet_scope_plugin";
 import { ViewportsPlugin } from "../../src/owl_plugins/viewports_owl_plugin";
 import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import { toChartDataSource } from "../test_helpers/chart_helpers";
@@ -550,11 +550,11 @@ test("Grid dimensions are rounded for the viewports", async () => {
   });
 });
 
-test("Can expose viewports to the outside if provided ExposeViewportsPlugin", async () => {
+test("Can expose plugins to the outside if provided SpreadsheetScopePlugin", async () => {
   const { getPlugin, viewPlugin } = await mountSpreadsheet(
     { model: new Model() },
-    { providedPlugins: [ExposeViewportsPlugin] }
+    { providedPlugins: [SpreadsheetScopePlugin] }
   );
-
-  expect(getPlugin(ExposeViewportsPlugin).viewports()).toEqual(viewPlugin);
+  const spreadsheetScopePlugin = getPlugin(SpreadsheetScopePlugin);
+  expect(spreadsheetScopePlugin.getPlugin(ViewportsPlugin)).toEqual(viewPlugin);
 });
