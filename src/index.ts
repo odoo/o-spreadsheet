@@ -125,7 +125,6 @@ import { GenericZoomableChartDesignPanel } from "./components/side_panel/chart/z
 import { SidePanelCollapsible } from "./components/side_panel/components/collapsible/side_panel_collapsible";
 import { RadioSelection } from "./components/side_panel/components/radio_selection/radio_selection";
 import { PivotMeasureDisplayPanelPlugin } from "./components/side_panel/pivot/pivot_measure_display_panel/pivot_measure_display_panel_plugin";
-import { HoveredTableStore } from "./components/tables/hovered_table_plugin";
 import { TextInput } from "./components/text_input/text_input";
 import { ChartTerms } from "./components/translations_terms";
 import { arg } from "./functions/arguments";
@@ -376,6 +375,7 @@ import {
   additionalSpreadsheetProviders,
   useSpreadsheetProviders,
 } from "./components/spreadsheet/spreadsheet_providers";
+import { HoveredTablePlugin } from "./components/tables/hovered_table_plugin";
 import { TopBar } from "./components/top_bar/top_bar";
 import { topBarToolBarRegistry } from "./components/top_bar/top_bar_tools_registry";
 import { createComputeFunction } from "./functions/create_compute_function";
@@ -602,7 +602,6 @@ export const stores = {
   useStoreProvider,
   proxifyStoreMutation,
   DependencyContainer,
-  HoveredTableStore,
   ModelStore,
   SpreadsheetStore,
   useStore,
@@ -613,6 +612,7 @@ export const stores = {
 export const owlPlugins = {
   OwlPluginWithModel,
   ClientFocusPlugin,
+  HoveredTablePlugin,
   AutofillPlugin,
   ViewportsPlugin,
   PopoverContainerPlugin,

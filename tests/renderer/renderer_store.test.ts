@@ -1,4 +1,4 @@
-import { PluginInstance } from "@odoo/owl";
+import { PluginConstructor, PluginInstance } from "@odoo/owl";
 import {
   Align,
   BorderPosition,
@@ -11,7 +11,7 @@ import {
   Model,
   Zone,
 } from "../../src";
-import { HoveredTableStore } from "../../src/components/tables/hovered_table_plugin";
+import { HoveredTablePlugin } from "../../src/components/tables/hovered_table_plugin";
 import {
   CANVAS_SHIFT,
   DEFAULT_CELL_HEIGHT,
@@ -106,10 +106,15 @@ function removeOffsetOfFillStyles(fillStyles: any[]): any[] {
   }));
 }
 
-function setRenderer(model: Model = new Model(), layers: LayerName[] = ["Background"]) {
-  const { container, getPlugin } = makeOwlPluginManager([SelectionRendererPlugin, GridRenderer], {
-    model,
-  });
+function setRenderer(
+  model: Model = new Model(),
+  layers: LayerName[] = ["Background"],
+  extraPlugins: PluginConstructor[] = []
+) {
+  const { container, getPlugin } = makeOwlPluginManager(
+    [SelectionRendererPlugin, GridRenderer, ...extraPlugins],
+    { model }
+  );
   const gridRenderer = getPlugin(GridRenderer);
   gridRenderer["getBoxesWithAnimations"] = function (boxes: Box[]) {
     for (const box of boxes) {
@@ -480,8 +485,10 @@ describe("renderer", () => {
   });
 
   test("fill style of hovered clickable cells goes over regular fill style", () => {
-    const { container, drawGridRenderer, model, getPlugin } = setRenderer(
-      new Model({ sheets: [{ colNumber: 1, rowNumber: 3 }] })
+    const { drawGridRenderer, model, getPlugin } = setRenderer(
+      new Model({ sheets: [{ colNumber: 1, rowNumber: 3 }] }),
+      ["Background"],
+      [HoveredTablePlugin]
     );
     const sheetId = model.getters.getSheetIds()[0];
     const background = "#DC6CDF";
@@ -490,7 +497,6 @@ describe("renderer", () => {
     setFormatting(model, "A1", { fillColor: background });
     setCellContent(model, "A1", "Data");
     model.updateMode("dashboard");
-    container.get(HoveredTableStore); // Instantiate hovered table store
 
     let fillStyle = "";
     let fillStyles: any[] = [];

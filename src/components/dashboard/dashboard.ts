@@ -4,7 +4,6 @@ import { DelayedHoveredCellPlugin } from "../../owl_plugins/hovered_cell_owl_plu
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
-import { useLocalStore } from "../../store_engine/store_hooks";
 import { Pixel } from "../../types/misc";
 import { DOMCoordinates, DOMDimension, OrderedLayers, Rect } from "../../types/rendering";
 import { ClickableCellsOverlay } from "../clickable_cells_overlay/clickable_cells_overlay";
@@ -22,7 +21,7 @@ import { Popover } from "../popover/popover";
 import { types } from "../props_validation";
 import { HorizontalScrollBar } from "../scrollbar/scrollbar_horizontal";
 import { VerticalScrollBar } from "../scrollbar/scrollbar_vertical";
-import { HoveredTableStore } from "../tables/hovered_table_plugin";
+import { HoveredTablePlugin } from "../tables/hovered_table_plugin";
 
 export class SpreadsheetDashboard extends OSComponent {
   static template = "o-spreadsheet-SpreadsheetDashboard";
@@ -53,10 +52,8 @@ export class SpreadsheetDashboard extends OSComponent {
   private canvasRef = signal.ref(HTMLCanvasElement);
 
   setup() {
-    useLocalStore(HoveredTableStore);
-
     const layers = OrderedLayers().filter((layer) => layer !== "Headers");
-    providePlugins([RendererPlugin], { layers });
+    providePlugins([HoveredTablePlugin, RendererPlugin], { layers });
     const rendererPlugin = usePlugin(RendererPlugin);
 
     useGridDrawing({
