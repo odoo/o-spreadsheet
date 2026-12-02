@@ -54,7 +54,7 @@ export function applyVectorization(
   descr: FunctionDescription,
   args: Arg[],
   argDefinitions: ArgDefinition[],
-  vectorizedArgsIndices: number[]
+  potentialVectorizedArgsIndices: number[]
 ): FunctionResultObject | Matrix<FunctionResultObject> {
   let countVectorizedCol = 1;
   let countVectorizedRow = 1;
@@ -63,7 +63,7 @@ export function applyVectorization(
 
   let vectorArgsType: VectorArgType[] | undefined = undefined;
 
-  for (const argIndex of vectorizedArgsIndices) {
+  for (const argIndex of potentialVectorizedArgsIndices) {
     const arg = args[argIndex];
 
     if (isMatrix(arg)) {
@@ -103,19 +103,23 @@ export function applyVectorization(
   // Resolve each arg's access pattern once, outside the inner loop.
   type ArgGetter = (i: number, j: number) => Arg;
   const argGetters: ArgGetter[] = [];
+  const vectorizedArgsIndices: number[] = [];
   for (let k = 0; k < args.length; k++) {
     const arg = args[k];
     switch (vectorArgsType?.[k]) {
       case "matrix": {
         argGetters.push((i, j) => arg![i][j]);
+        vectorizedArgsIndices.push(k);
         break;
       }
       case "horizontal": {
         argGetters.push((i) => arg![i][0]);
+        vectorizedArgsIndices.push(k);
         break;
       }
       case "vertical": {
         argGetters.push((_i, j) => arg![0][j]);
+        vectorizedArgsIndices.push(k);
         break;
       }
       case undefined:
