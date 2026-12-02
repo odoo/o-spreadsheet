@@ -11,12 +11,11 @@ import {
 import { provideAndUsePlugin } from "../../helpers/owl3_helpers";
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
 import { ViewportsPlugin, ViewportsPluginInstance } from "../../owl_plugins/viewports_owl_plugin";
-import { useLocalStore } from "../../store_engine/store_hooks";
 import { GridRenderer } from "../../stores/grid_renderer_store";
 import { GridRenderingContext, Rect } from "../../types/rendering";
 import { OSComponent } from "../os_component";
 import { types } from "../props_validation";
-import { StandaloneViewportStore } from "../standalone_viewport/standalone_viewport_store";
+import { StandaloneViewportPlugin } from "../standalone_viewport/standalone_viewport_owl_plugin";
 
 export class CarouselDataViewPrint extends OSComponent {
   static template = xml/* xml */ ``;
@@ -32,16 +31,15 @@ export class CarouselDataViewPrint extends OSComponent {
   gridRender!: PluginInstance<typeof GridRenderer>;
 
   setup(): void {
-    providePlugins([ViewportsPlugin]);
-    const store = useLocalStore(
-      StandaloneViewportStore,
-      this.props.range,
-      this.props.columnWeights
-    );
+    providePlugins([ViewportsPlugin, StandaloneViewportPlugin], {
+      viewedRange: this.props.range,
+      customColWeights: this.props.columnWeights,
+    });
+    const standaloneViewportPlugin = usePlugin(StandaloneViewportPlugin);
     this.gridRender = provideAndUsePlugin(GridRenderer, { shouldRender: false });
     this.viewPlugin = usePlugin(ViewportsPlugin);
     useEffect(() => {
-      store.setContainerSize(this.props.rect.width, this.props.rect.height);
+      standaloneViewportPlugin.setContainerSize(this.props.rect.width, this.props.rect.height);
     });
 
     onMounted(() => this.props.rendererPlugin.register(this));

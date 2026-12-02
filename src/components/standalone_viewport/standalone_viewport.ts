@@ -1,14 +1,14 @@
 import {
+  computed,
   PluginInstance,
   providePlugins,
   proxy,
   signal,
-  untrack,
-  useEffect,
+  useOnChange,
   usePlugin,
   useProps,
 } from "@odoo/owl";
-import { sumArray } from "../../helpers/misc";
+import { deepEquals, sumArray } from "../../helpers/misc";
 import { CellHoverOverlayPlugin } from "../../owl_plugins/cell_hover_overlay_owl_plugin";
 import {
   DelayedHoveredCellPlugin,
@@ -18,10 +18,9 @@ import { HoveredIconPlugin } from "../../owl_plugins/hovered_icon_plugin";
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
 import { ViewportsPlugin, ViewportsPluginInstance } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
-import { useLocalStore } from "../../store_engine/store_hooks";
 import { HeaderIndex } from "../../types/misc";
+import { Range } from "../../types/range";
 import { DOMDimension, Rect } from "../../types/rendering";
-import { Store } from "../../types/store_engine";
 import { ClickableCellsOverlay } from "../clickable_cells_overlay/clickable_cells_overlay";
 import { ClickableCellsPlugin } from "../dashboard/clickable_cell_owl_plugin";
 import { GridOverlay } from "../grid_overlay/grid_overlay";
@@ -35,7 +34,7 @@ import { OSComponent } from "../os_component";
 import { CellPopoverPlugin } from "../popover/cell_popover_owl_plugin";
 import { types } from "../props_validation";
 import { VerticalScrollBar } from "../scrollbar/scrollbar_vertical";
-import { StandaloneViewportStore } from "./standalone_viewport_store";
+import { StandaloneViewportPlugin } from "./standalone_viewport_owl_plugin";
 
 interface ColResizer {
   col: HeaderIndex;
@@ -61,7 +60,7 @@ export class StandaloneViewport extends OSComponent {
   private canvasRef = signal.ref(HTMLCanvasElement);
   private containerRef = signal.ref();
 
-  private store!: Store<StandaloneViewportStore>;
+  private standaloneViewportPlugin!: PluginInstance<typeof StandaloneViewportPlugin>;
 
   dndState = proxy<DnDResizeState>({
     col: undefined,
@@ -74,41 +73,60 @@ export class StandaloneViewport extends OSComponent {
   cellPopovers!: PluginInstance<typeof CellPopoverPlugin>;
 
   setup() {
-    providePlugins([
-      ViewportsPlugin,
-      HoveredCellPlugin,
-      DelayedHoveredCellPlugin,
-      CellHoverOverlayPlugin,
-      ClickableCellsPlugin,
-      HoveredIconPlugin,
-      CellPopoverPlugin,
-    ]);
+    providePlugins(
+      [
+        ViewportsPlugin,
+        HoveredCellPlugin,
+        DelayedHoveredCellPlugin,
+        CellHoverOverlayPlugin,
+        ClickableCellsPlugin,
+        HoveredIconPlugin,
+        CellPopoverPlugin,
+        StandaloneViewportPlugin,
+      ],
+      {
+        viewedRange: this.props.range,
+        customColWeights: this.props.columnWeights,
+      }
+    );
     this.viewPlugin = usePlugin(ViewportsPlugin);
-    this.store = useLocalStore(StandaloneViewportStore, this.props.range, this.props.columnWeights);
+    this.standaloneViewportPlugin = usePlugin(StandaloneViewportPlugin);
     this.cellPopovers = usePlugin(CellPopoverPlugin);
     providePlugins([RendererPlugin], { layers: ["Background", "Chart"] });
     const rendererPlugin = usePlugin(RendererPlugin);
-    useEffect(() => {
-      this.store.setRange(this.props.range);
-      if (this.dndState.col === undefined) {
-        this.store.setCustomColWeights(this.props.columnWeights);
-      }
-      const { width, height } = this.props.size;
-      const scrollBarWidth = this.zoomPlugin.scrollBarWidth();
-      // `hasVerticalScrollBar` reads the viewport that `setContainerSize` then resizes.
-      // Reading it untracked keeps this effect from depending on its own writes once the
-      // viewports become reactive: a computation that invalidates itself is silently
-      // dropped by owl, which would leave the container one scrollbar width too wide.
-      // The size and the zoom are read tracked, as they are today.
-      const contentWidth = untrack(() => this.hasVerticalScrollBar)
-        ? width - scrollBarWidth
-        : width;
-      this.store.setContainerSize(contentWidth, height);
+
+    // Use computed on the props instead of the props themselves to not trigger the effect on object reference changes
+    const range = computed<Range>(() => this.props.range, { equals: deepEquals });
+    const columnsWeights = computed<number[] | undefined>(() => this.props.columnWeights, {
+      equals: deepEquals,
     });
+    const size = computed<DOMDimension>(() => this.props.size, { equals: deepEquals });
+
+    // Only run the effect when any of the dependencies change, the content of the effect is untracked to avoid registering
+    // the effect to the signals it writes to
+    useOnChange(
+      () => [
+        range(),
+        columnsWeights(),
+        size(),
+        this.zoomPlugin.scrollBarWidth(),
+        this.dndState.col,
+        this.hasVerticalScrollBar,
+      ],
+      (range, columnsWeights, size, scrollBarWidth, dndCol, hasVerticalScrollBar) => {
+        this.standaloneViewportPlugin.setRange(range);
+        if (dndCol === undefined) {
+          this.standaloneViewportPlugin.setCustomColWeights(columnsWeights);
+        }
+        const { width, height } = size;
+        const contentWidth = hasVerticalScrollBar ? width - scrollBarWidth : width;
+        this.standaloneViewportPlugin.setContainerSize(contentWidth, height);
+      }
+    );
 
     useGridDrawing({
       canvasRef: this.canvasRef,
-      renderingCtx: () => this.store.renderingContext,
+      renderingCtx: () => this.standaloneViewportPlugin.renderingContext,
       rendererPlugin,
     });
 
@@ -126,17 +144,25 @@ export class StandaloneViewport extends OSComponent {
     });
   }
 
-  get contentWidth() {
-    return this.hasVerticalScrollBar
-      ? this.props.size.width - this.zoomPlugin.scrollBarWidth()
-      : this.props.size.width;
-  }
-
+  /**
+   * Whether the rows of the displayed range are taller than the space given to the component.
+   *
+   * This is deliberately computed from the model and not from the viewport: the viewport height is
+   * an *output* of this component (`setContainerSize` resizes it), so reading it here would make
+   * the effect computing the container width depend on its own writes.
+   */
   get hasVerticalScrollBar() {
-    return (
-      this.viewPlugin.mainViewportCoordinates.y + this.viewPlugin.mainViewportRect.height >
-      this.props.size.height
-    );
+    const { sheetId, zone } = this.props.range;
+    const getters = this.model().getters;
+    if (!getters.tryGetSheet(sheetId)) {
+      return false;
+    }
+    const lastRow = Math.min(zone.bottom, getters.getNumberRows(sheetId) - 1);
+    const firstRow = Math.min(zone.top, lastRow);
+    const displayedRowsHeight =
+      getters.getRowDimensions(sheetId, lastRow).end -
+      getters.getRowDimensions(sheetId, firstRow).start;
+    return displayedRowsHeight > this.props.size.height;
   }
 
   get scrollBarContainerStyle() {
@@ -188,21 +214,21 @@ export class StandaloneViewport extends OSComponent {
     this.dndState.col = resizer.col;
 
     const initialX = this.zoomPlugin.getZoomedEvent(ev).clientX;
-    const startingColWeights = this.store.columnWeights;
+    const startingColWeights = this.standaloneViewportPlugin.columnWeights;
     const totalWeight = sumArray(startingColWeights);
     let deltaX = 0;
 
     const onMouseUp = (ev: MouseEvent) => {
       this.dndState.col = undefined;
       if (deltaX) {
-        this.props.onResizeColumns?.(this.store.columnWeights);
+        this.props.onResizeColumns?.(this.standaloneViewportPlugin.columnWeights);
       }
     };
     const onMouseMove = (ev: MouseEvent) => {
       deltaX = this.zoomPlugin.getZoomedEvent(ev).clientX - initialX;
 
       const weightDelta = (deltaX / this.props.size.width) * totalWeight;
-      this.store.resizeColumn(resizer.col, weightDelta, startingColWeights);
+      this.standaloneViewportPlugin.resizeColumn(resizer.col, weightDelta, startingColWeights);
     };
     startDnd(onMouseMove, onMouseUp);
   }
