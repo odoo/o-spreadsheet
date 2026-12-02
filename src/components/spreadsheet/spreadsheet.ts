@@ -10,12 +10,13 @@ import {
   useListener,
   usePlugin,
   useProps,
+  useScope,
 } from "@odoo/owl";
 import { GROUP_LAYER_WIDTH, MAXIMAL_FREEZABLE_RATIO } from "../../constants";
 import { DARK_MODE_FILTER_STRING } from "../../helpers/color";
 import { unregisterChartJsExtensions } from "../../helpers/figures/charts/chart_js_extension";
 import { batched } from "../../helpers/misc";
-import { render } from "../../helpers/owl3_helpers";
+import { render, useMaybePlugin } from "../../helpers/owl3_helpers";
 import { Model } from "../../model";
 import { Component } from "../../owl3_compatibility_layer";
 import { ClipboardPlugin } from "../../owl_plugins/clipboard_owl_plugin";
@@ -24,6 +25,7 @@ import { ModelPlugin } from "../../owl_plugins/model_owl_plugin";
 import { NotificationPlugin } from "../../owl_plugins/notification_owl_plugin";
 import { PrintModePlugin } from "../../owl_plugins/print_mode_owl_plugin";
 import { SpreadsheetRectPlugin } from "../../owl_plugins/spreadsheet_rect_plugin";
+import { SpreadsheetScopePlugin } from "../../owl_plugins/spreadsheet_scope_plugin";
 import { ViewportsPlugin, ViewportsPluginInstance } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { useStore } from "../../store_engine/store_hooks";
@@ -121,6 +123,10 @@ export class Spreadsheet extends Component {
       model: this.props.model,
       spreadsheetRef: this.spreadsheetRef,
     });
+    const spreadsheetScopePlugin = useMaybePlugin(SpreadsheetScopePlugin);
+    if (spreadsheetScopePlugin) {
+      spreadsheetScopePlugin.registerScope(useScope());
+    }
     this.viewPlugin = usePlugin(ViewportsPlugin);
     this.isSmallPlugin = usePlugin(IsSmallPlugin);
     this.modelPlugin = usePlugin(ModelPlugin);

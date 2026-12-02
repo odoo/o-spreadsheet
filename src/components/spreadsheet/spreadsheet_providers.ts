@@ -1,12 +1,11 @@
 import { PluginConstructor, providePlugins, Signal, usePlugin } from "@odoo/owl";
-import { providePluginsIfNotPresent, useMaybePlugin } from "../../helpers/owl3_helpers";
+import { providePluginsIfNotPresent } from "../../helpers/owl3_helpers";
 import { Model } from "../../model";
 import { CellHoverOverlayPlugin } from "../../owl_plugins/cell_hover_overlay_owl_plugin";
 import { ClientFocusPlugin } from "../../owl_plugins/client_focus_plugin";
 import { ClipboardPlugin } from "../../owl_plugins/clipboard_owl_plugin";
 import { DevicePixelRatioPlugin } from "../../owl_plugins/device_pixel_ratio_owl_plugin";
 import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
-import { ExposeViewportsPlugin } from "../../owl_plugins/expose_viewports_owl_plugin";
 import { FocusedSelectionInputPlugin } from "../../owl_plugins/focused_selection_input_plugin";
 import { FormulaFingerprintPlugin } from "../../owl_plugins/formula_fingerprints_store";
 import { HighlightPlugin } from "../../owl_plugins/highlight_plugin";
@@ -112,11 +111,6 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
 
   for (const store of globalStores.getAll()) {
     useStore(store);
-  }
-
-  const exposeViewportsPlugin = useMaybePlugin(ExposeViewportsPlugin);
-  if (exposeViewportsPlugin) {
-    exposeViewportsPlugin.exposeViewports(usePlugin(ViewportsPlugin));
   }
 
   return { stores };
