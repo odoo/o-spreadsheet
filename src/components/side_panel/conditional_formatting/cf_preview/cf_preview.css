@@ -19,6 +19,8 @@
     .o-cf-preview-icon {
       height: 50px;
       width: 50px;
+      color-scheme: light;
+      color: var(--os-gray-700);
       .o-icon {
         width: var(--os-cf-icon-edge-length);
         height: var(--os-cf-icon-edge-length);
