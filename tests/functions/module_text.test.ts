@@ -126,21 +126,27 @@ describe("CONCATENATE formula", () => {
   });
 
   // prettier-ignore
-  test("functional tests on range arguments", () => {
+  test("range arguments are vectorized and spill", () => {
     const grid = {
-      A1: "=CONCATENATE(A2:A4)",
-      B1: "=CONCATENATE(B2:B4)",
-      C1: "=CONCATENATE(C2:C4)",
+      A1: "9",    B1: "tRuE",    C1: "7%",
+      A2: "test", B2: '="123"',  C2: '"8%"',
+      A3: '"42"', B3: '="tset"', C3: '=""',
 
-      A2: "9",    A3: "test",   A4: '"42"',
-      B2: "tRuE", B3: '="123"', B4: '="tset"',
-      C2: "7%",   C3: '"8%"',   C4: '=""',
+      A5: "=CONCATENATE(A1:C3)",
+      A9: "=CONCATENATE(A1:A3, B1:B3)",
     };
 
-    const gridResult = evaluateGrid(grid);
-    expect(gridResult.A1).toBe('9test"42"');
-    expect(gridResult.B1).toBe("TRUE123tset");
-    expect(gridResult.C1).toBe('0.07"8%"');
+    const model = createModelFromGrid(grid);
+    expect(getRangeValuesAsMatrix(model, "A5:C7")).toEqual([
+      ["9",    "TRUE", "0.07"],
+      ["test", "123",  '"8%"'],
+      ['"42"', "tset", ""],
+    ]);
+    expect(getRangeValuesAsMatrix(model, "A9:A11")).toEqual([
+      ["9TRUE"],
+      ["test123"],
+      ['"42"tset'],
+    ]);
   });
 });
 
