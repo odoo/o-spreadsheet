@@ -75,7 +75,7 @@ export const CLEAN = {
 // -----------------------------------------------------------------------------
 export const CONCATENATE = {
   description: _t("Appends strings to one another."),
-  args: [arg("string (string, range<string>, repeating)", _t("String to append in sequence."))],
+  args: [arg("string (string, repeating)", _t("String to append in sequence."))],
   compute: function (...datas: Arg[]) {
     return { value: reduceAny(datas, (acc, a) => acc + toLocaleString(a, this.locale), "") };
   },
