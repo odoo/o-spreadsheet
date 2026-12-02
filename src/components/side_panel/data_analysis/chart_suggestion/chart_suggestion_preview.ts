@@ -9,6 +9,7 @@ import { getScorecardConfiguration } from "../../../../helpers/figures/charts/sc
 import { DevicePixelRatioPlugin } from "../../../../owl_plugins/device_pixel_ratio_owl_plugin";
 import { GaugeChartRuntime } from "../../../../types/chart/gauge_chart";
 import { ScorecardChartRuntime } from "../../../../types/chart/scorecard_chart";
+import { useElementRect } from "../../../helpers/position_hook";
 import { OSComponent } from "../../../os_component";
 import { types } from "../../../props_validation";
 
@@ -26,6 +27,7 @@ export class ChartSuggestionPreview extends OSComponent {
   private chartCanvasRef = signal.ref(HTMLCanvasElement);
   private chart?: Chart;
   private devicePixelRatioPlugin = usePlugin(DevicePixelRatioPlugin);
+  private canvasRect = useElementRect(this.chartCanvasRef);
 
   setup() {
     onMounted(() => registerChartJSExtensions());
@@ -155,8 +157,8 @@ export class ChartSuggestionPreview extends OSComponent {
       getters.getSpreadsheetTheme().colorThemeName
     );
     const { type } = this.props.definition;
+    const rect = this.canvasRect();
     if (type === "scorecard") {
-      const rect = canvas.getBoundingClientRect();
       runtime = {
         ...runtime,
         keyValueStyle: {
@@ -177,7 +179,7 @@ export class ChartSuggestionPreview extends OSComponent {
           title: { text: "" },
         };
       }
-      drawGaugeChart(canvas, gaugeRuntime, dpr, 1, undefined, { labelFontSize: 8 });
+      drawGaugeChart(canvas, gaugeRuntime, dpr, 1, rect, { labelFontSize: 8 });
     }
   }
 
