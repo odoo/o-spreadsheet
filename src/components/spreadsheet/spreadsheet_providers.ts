@@ -29,6 +29,7 @@ import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { Registry } from "../../registries/registry";
 import { useStore, useStoreProvider } from "../../store_engine/store_hooks";
 import { globalStores } from "../../store_engine/store_registries";
+import { MainViewportPlugin } from "../../stores/main_viewport_store";
 import { ModelStore } from "../../stores/model_store";
 import { AutoCompletePlugin } from "../composer/autocomplete_dropdown/autocomplete_dropdown_plugin";
 import { ChartAnimationPlugin } from "../figures/chart/chartJs/chartjs_animation_owl_plugin";
@@ -84,6 +85,7 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
       ChartAnimationPlugin,
       ZoomableChartPlugin,
       ViewportsPlugin,
+      MainViewportPlugin,
       TopBarToolPlugin,
       AutoCompletePlugin,
       HoveredIconPlugin,
