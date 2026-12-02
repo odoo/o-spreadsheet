@@ -29,12 +29,12 @@ export class ConditionalFormatPreview extends Component<SpreadsheetChildEnv> {
   get previewImageStyle(): string {
     const rule = this.props.conditionalFormat.rule;
     if (rule.type === "CellIsRule") {
-      return cssPropertiesToCss(cellStyleToCss(rule.style));
+      return cssPropertiesToCss({ ...cellStyleToCss(rule.style), color: TEXT_BODY });
     } else if (rule.type === "ColorScaleRule") {
       const minColor = colorNumberToHex(rule.minimum.color);
       const midColor = rule.midpoint ? colorNumberToHex(rule.midpoint.color) : null;
       const maxColor = colorNumberToHex(rule.maximum.color);
-      const baseString = "background-image: linear-gradient(to right, ";
+      const baseString = `color: ${TEXT_BODY}; background-image: linear-gradient(to right, `;
       return midColor
         ? baseString + minColor + ", " + midColor + ", " + maxColor + ")"
         : baseString + minColor + ", " + maxColor + ")";

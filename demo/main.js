@@ -334,7 +334,7 @@ class Demo extends Component {
         transportService: this.transportService,
         client: this.client,
         mode: "normal",
-        colorScheme: prefersDark ? "dark" : "light",
+        colorScheme: true ? "dark" : "light",
       },
       this.stateUpdateMessages
     );
