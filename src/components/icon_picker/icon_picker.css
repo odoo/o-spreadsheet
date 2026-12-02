@@ -16,4 +16,8 @@
       outline: var(--os-action-color) solid 1px;
     }
   }
+
+  &.dark .o-icon-picker {
+    border: 1px solid var(--os-border-color);
+  }
 }
