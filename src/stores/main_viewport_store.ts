@@ -1,32 +1,31 @@
-import { usePlugin } from "@odoo/owl";
+import { onWillDestroy, usePlugin } from "@odoo/owl";
 import { findCellInNewZone, isEqual } from "../helpers/zones";
+import { OwlPluginWithModel } from "../owl_plugins/owl_plugin_with_model";
 import { ViewportsPlugin } from "../owl_plugins/viewports_owl_plugin";
 import { Command } from "../types/commands";
 import { SelectionEvent } from "../types/event_stream/selection_events";
 import { UID } from "../types/misc";
-import { Get } from "../types/store_engine";
-import { SpreadsheetStore } from "./spreadsheet_store";
 
 /**
- * The goal of this store is to make its attached viewport store follow the active sheet
+ * The goal of this plugin is to make its attached viewport plugin follow the active sheet
  */
-export class MainViewportStore extends SpreadsheetStore {
+export class MainViewportPlugin extends OwlPluginWithModel {
   private viewPlugin = usePlugin(ViewportsPlugin);
 
   private sheetIdAtFinalize: UID | undefined = undefined;
 
-  constructor(get: Get) {
-    super(get);
-    this.model.selection.observe(this, {
+  setup() {
+    super.setup();
+    this.model().selection.observe(this, {
       handleEvent: this.handleEvent.bind(this),
     });
-    this.onDispose(() => {
-      this.model.selection.unobserve(this);
+    onWillDestroy(() => {
+      this.model().selection.unobserve(this);
     });
   }
 
   private handleEvent(event: SelectionEvent) {
-    const eventSheetId = this.getters.getActiveSheetId();
+    const eventSheetId = this.model().getters.getActiveSheetId();
     if (event.options.scrollIntoView) {
       const oldZone = event.previousAnchor.zone;
       const newZone = event.anchor.zone;
@@ -46,8 +45,8 @@ export class MainViewportStore extends SpreadsheetStore {
           row = top > row || row > bottom ? top : row;
         }
       }
-      col = Math.min(col, this.getters.getNumberCols(eventSheetId) - 1);
-      row = Math.min(row, this.getters.getNumberRows(eventSheetId) - 1);
+      col = Math.min(col, this.model().getters.getNumberCols(eventSheetId) - 1);
+      row = Math.min(row, this.model().getters.getNumberRows(eventSheetId) - 1);
       this.viewPlugin.scrollToCell(eventSheetId, col, row);
     }
   }
@@ -57,8 +56,8 @@ export class MainViewportStore extends SpreadsheetStore {
       case "UNDO":
       case "REDO":
       case "DELETE_SHEET":
-        if (!this.getters.tryGetSheet(this.viewPlugin.displayedSheetId())) {
-          this.sheetIdAtFinalize = this.model.getters.getActiveSheetId();
+        if (!this.model().getters.tryGetSheet(this.viewPlugin.displayedSheetId())) {
+          this.sheetIdAtFinalize = this.model().getters.getActiveSheetId();
         }
         break;
       case "ACTIVATE_SHEET":
