@@ -6,6 +6,9 @@
     - [Repeating arguments](#repeating-arguments)
   - [Argument types](#argument-types)
   - [Export to xlsx file](#export-to-xlsx-file)
+- [Returning an array (spilling)](#returning-an-array-spilling)
+  - [Spill errors](#spill-errors)
+  - [Automatic vectorization](#automatic-vectorization)
 - [Raising an error](#raising-an-error)
 - [Casting and converting arguments](#casting-and-converting-arguments)
 - [Looping over arguments](#looping-over-arguments)
@@ -288,7 +291,11 @@ The basic values can be `"ANY"`, `"BOOLEAN"`, `"DATE"`, `"NUMBER"` or `"STRING"`
 
 With their range counter part being: `"RANGE"`, `"RANGE<BOOLEAN>"`, `"RANGE<DATE>"`, `"RANGE<NUMBER>"` or `"RANGE<STRING>"`.
 
-An error is raised automatically if a range is given to a function which expect a single value.
+If a range is given to an argument which expects a single value, the function is
+[vectorized](#automatic-vectorization): it is called once per value of the range and its result spills.
+
+If an argument only accepts range types (e.g. `"range<number>"` alone), giving it a plain
+value (e.g. `=MY.FUNC(42)`) results in an error: the argument must be a reference to a cell or range.
 
 `"META"` is a special type. A `"META"` parameter is a reference that is not processed by o-spreadsheet.
 Ex: in `=row(A1)` where the parameter of `row` is defined as meta, the compute function will receive the
@@ -301,6 +308,77 @@ with formula containing the function will be exported with its result as a stati
 
 > ⚠ warning: If you are using `isExported: true`, make sure that both the function name and
 > behaviour you defined match those in Microsoft Excel.
+
+## Returning an array (spilling)
+
+A `compute` function can return a 2D array instead of a single value. The result then
+**spills**: the first value is shown in the formula cell and the other values are written
+into the cells to the right of it and below it. Those cells keep no content of their own;
+they only show the values of the array formula, and other formulas can reference them like
+any other cell.
+
+The array is indexed **column first**: `result[col][row]`. Each value can be a raw value or
+a `{ value, format }` object, like a single result.
+
+```ts
+const MULTIPLICATION_TABLE = {
+  description: "A multiplication table of the given size.",
+  args: [arg("size (number)", "The number of rows and columns of the table.")],
+  compute: function (size) {
+    const n = toNumber(size, this.locale);
+    const result = [];
+    for (let col = 0; col < n; col++) {
+      result.push([]);
+      for (let row = 0; row < n; row++) {
+        result[col].push((col + 1) * (row + 1));
+      }
+    }
+    return result; // result[col][row]
+  },
+};
+```
+
+With `=MULTIPLICATION.TABLE(3)` in `A1`, the 3x3 table fills `A1:C3`.
+
+Some things to know:
+
+- A 1x1 array is treated as a single value and does not spill.
+- An empty array (`[]` or `[[]]`) evaluates to `0`.
+- `null` or `undefined` values in the array are shown as `0`.
+- The spilled values are recomputed each time the formula is evaluated. When the formula
+  changes or is removed, the cells it spilled into are cleared.
+
+### Spill errors
+
+The result does not spill if the cells it needs are not available. Instead, the formula
+cell shows a `#SPILL!` error and nothing is written in the other cells. This happens when:
+
+- a cell in the spill zone is not empty: it has content, or it shows a value spilled by another
+  array formula. The error goes away as soon as the cell is emptied;
+- the spill zone contains merged cells;
+- the sheet does not have enough rows or columns to hold the result. Rows and columns are
+  never added automatically.
+
+### Automatic vectorization
+
+When a range is given to an argument that expects a single value (any type which is not
+a `range` type), the function does not receive the whole range. Instead, `compute` is
+called once per value of the range, and the results are gathered into an array that spills
+with the same shape as the range.
+
+For example, `COS` takes a single number, so `=COS(A1:B3)` calls `COS` six times and
+spills a 2x3 array of cosines. On the other hand, `SUM` declares `range<number>` arguments
+and receives the whole range, so `=SUM(A1:B3)` returns a single value.
+
+When several arguments are vectorized:
+
+- a single row (or single column) is repeated along the other dimension, so
+  `=MY.FUNC(A1:A3, B1:D1)` returns a 3x3 array with every combination;
+- arguments of different sizes give a result as large as the largest one, and the positions
+  missing in the smaller arguments get a `#N/A` error.
+
+A 1x1 range (e.g. a single cell reference) is passed as a single value and does not trigger
+vectorization.
 
 ## Raising an error
 
