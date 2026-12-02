@@ -22,7 +22,7 @@ import { Popover } from "../popover/popover";
 import { types } from "../props_validation";
 import { HorizontalScrollBar } from "../scrollbar/scrollbar_horizontal";
 import { VerticalScrollBar } from "../scrollbar/scrollbar_vertical";
-import { HoveredTableStore } from "../tables/hovered_table_store";
+import { HoveredTableStore } from "../tables/hovered_table_plugin";
 
 export class SpreadsheetDashboard extends OSComponent {
   static template = "o-spreadsheet-SpreadsheetDashboard";

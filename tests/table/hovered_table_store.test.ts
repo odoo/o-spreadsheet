@@ -1,6 +1,6 @@
 import { PluginInstance } from "@odoo/owl";
 import { Model, UID } from "../../src";
-import { HoveredTableStore } from "../../src/components/tables/hovered_table_store";
+import { HoveredTableStore } from "../../src/components/tables/hovered_table_plugin";
 import { TABLE_HOVER_BACKGROUND_COLOR } from "../../src/constants";
 import { CellHoverOverlayPlugin } from "../../src/owl_plugins/cell_hover_overlay_owl_plugin";
 import { HoveredCellPlugin } from "../../src/owl_plugins/hovered_cell_owl_plugin";
