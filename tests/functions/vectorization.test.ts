@@ -51,6 +51,12 @@ describe("vectorization", () => {
     expect(checkFunctionDoesntSpreadBeyondRange(model, "D1:D2")).toBeTruthy();
   });
 
+  test("single cell range arg with vertical arg", () => {
+    const model = createModelFromGrid(grid);
+    setCellContent(model, "D1", "=FUNCTION.WITHOUT.RANGE.ARGS(A1:A1, B1:B2)");
+    expect(getRangeValuesAsMatrix(model, "D1:D2")).toEqual([["A1B1"], ["A1B2"]]);
+  });
+
   test("scalar arg with horizontal arg", () => {
     const model = createModelFromGrid(grid);
     setCellContent(model, "D1", "=FUNCTION.WITHOUT.RANGE.ARGS(A1, B1:C1)");
