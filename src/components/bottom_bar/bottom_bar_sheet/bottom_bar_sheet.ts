@@ -2,6 +2,7 @@ import {
   onMounted,
   onPatched,
   onWillUnmount,
+  PluginInstance,
   proxy,
   signal,
   useListener,
@@ -9,6 +10,7 @@ import {
   useProps,
 } from "@odoo/owl";
 import { throttle } from "../../../helpers/misc";
+import { provideAndUsePlugin } from "../../../helpers/owl3_helpers";
 import { interactiveRenameSheet } from "../../../helpers/ui/sheet_interactive";
 import { useLayoutEffect } from "../../../owl3_compatibility_layer";
 import { DOMFocusableElementPlugin } from "../../../owl_plugins/dom_focusable_element_plugin";
@@ -23,6 +25,7 @@ import { cssPropertiesToCss } from "../../helpers/css";
 import { getElBoundingRect, isMobileOS } from "../../helpers/dom_helpers";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
+import { BottomBarSheetHoverPlugin } from "./bottom_bar_sheet_hover_owl_plugin";
 
 interface State {
   isEditing: boolean;
@@ -30,19 +33,20 @@ interface State {
   currentPickerColor?: string;
 }
 
-const getSheetLockAnimation = (
-  duration: number,
-  iterations: number
-): [Keyframe[], KeyframeAnimationOptions] => {
-  return [
-    [{ backgroundColor: "light-dark(darkgrey, lightgrey)" }],
-    {
-      duration,
-      iterations,
-      easing: "cubic-bezier(1, 0, 0, 1)",
-    },
-  ];
-};
+/** Damped head-shake of the lock icon, played when an edit is refused on a locked sheet. */
+const LOCK_WIGGLE_ANIMATION: [Keyframe[], KeyframeAnimationOptions] = [
+  [
+    { transform: "rotate(0) scale(1)" },
+    { transform: "rotate(-18deg) scale(1.8)", offset: 0.12 },
+    { transform: "rotate(16deg) scale(1.7)", offset: 0.28 },
+    { transform: "rotate(-14deg) scale(1.55)", offset: 0.44 },
+    { transform: "rotate(11deg) scale(1.4)", offset: 0.6 },
+    { transform: "rotate(-7deg) scale(1.25)", offset: 0.76 },
+    { transform: "rotate(4deg) scale(1.1)", offset: 0.88 },
+    { transform: "rotate(0) scale(1)" },
+  ],
+  { duration: 600, easing: "ease-in-out" },
+];
 
 export class BottomBarSheet extends OSComponent {
   static template = "o-spreadsheet-BottomBarSheet";
@@ -57,12 +61,17 @@ export class BottomBarSheet extends OSComponent {
   private state = proxy<State>({ isEditing: false, openedPicker: undefined });
 
   private sheetDivRef = signal.ref();
-  private iconRef = signal.ref();
+  private lockIconRef = signal.ref();
   private sheetNameRef = signal.ref();
 
   private editionState: "initializing" | "editing" = "initializing";
+  private animateLockedSheet!: () => Promise<Animation | undefined> | undefined;
 
   private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+  private hoverSheetPlugin!: PluginInstance<typeof BottomBarSheetHoverPlugin>;
+
+  private sheetHoverTimeoutId: ReturnType<typeof setTimeout> | undefined;
+
   setup() {
     useListener(window, "click", this.onExternalClick.bind(this), { capture: true });
 
@@ -90,15 +99,19 @@ export class BottomBarSheet extends OSComponent {
       () => [this.model().getters.getActiveSheetId()]
     );
 
+    this.animateLockedSheet = throttle(() => {
+      const lockIcon = this.lockIconRef();
+      if (!lockIcon) {
+        return;
+      }
+      lockIcon.classList.add("o-sheet-locked-denied");
+      const animation = lockIcon.animate(...LOCK_WIGGLE_ANIMATION);
+      return animation.finished.finally(() => lockIcon.classList.remove("o-sheet-locked-denied"));
+    }, 1000);
+    this.hoverSheetPlugin = provideAndUsePlugin(BottomBarSheetHoverPlugin, {
+      animateLockedSheet: this.animateLockedSheet,
+    });
     onMounted(() => {
-      const animateLockedSheet = throttle(
-        () =>
-          this.sheetDivRef()
-            ?.animate(...getSheetLockAnimation(200, 1))
-            .finished.then(() => this.iconRef()?.animate(...getSheetLockAnimation(200, 2))),
-        800
-      );
-
       this.model().on(
         "command-rejected",
         this,
@@ -110,7 +123,7 @@ export class BottomBarSheet extends OSComponent {
               (isSheetDependent(command) && command.sheetId === this.props.sheetId)
             ) {
               this.scrollToSheet();
-              await animateLockedSheet();
+              await this.animateLockedSheet();
             }
           }
         }
@@ -167,6 +180,24 @@ export class BottomBarSheet extends OSComponent {
     }
     this.activateSheet();
     this.props.onMouseDown(ev);
+  }
+
+  onMouseEnter() {
+    this.sheetHoverTimeoutId = setTimeout(() => {
+      this.hoverSheetPlugin.hoverSheet(this.props.sheetId);
+    }, 200);
+  }
+
+  onMouseLeave() {
+    if (this.sheetHoverTimeoutId) {
+      window.clearTimeout(this.sheetHoverTimeoutId);
+      this.sheetHoverTimeoutId = undefined;
+    }
+    this.hoverSheetPlugin.stopHoverSheet(this.props.sheetId);
+  }
+
+  onFillAnimationEnd() {
+    this.hoverSheetPlugin.onSheetHoverAnimationEnd(this.props.sheetId);
   }
 
   private activateSheet() {
@@ -242,6 +273,10 @@ export class BottomBarSheet extends OSComponent {
     if ((ev.target as HTMLElement).isContentEditable) {
       return;
     }
+    if (this.hoverSheetPlugin.isDraggingFigure()) {
+      ev.preventDefault();
+      return;
+    }
     if (!this.isSheetActive) {
       this.activateSheet();
     }
@@ -307,5 +342,9 @@ export class BottomBarSheet extends OSComponent {
 
   get isSheetLocked() {
     return this.model().getters.isSheetLocked(this.props.sheetId);
+  }
+
+  get hasFillAnimation() {
+    return this.hoverSheetPlugin.shouldRunAnimationOnSheetHover(this.props.sheetId);
   }
 }
