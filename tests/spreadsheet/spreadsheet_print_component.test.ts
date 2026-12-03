@@ -5,7 +5,7 @@ import { SpreadsheetPrint } from "../../src/components/spreadsheet_print/spreads
 import { SpreadsheetPrintPlugin } from "../../src/components/spreadsheet_print/spreadsheet_print_owl_plugin";
 import { FigureRendererPlugin } from "../../src/components/standalone_grid_canvas/figure_renderer_owl_plugin";
 import { DEFAULT_CELL_HEIGHT, DEFAULT_CELL_WIDTH, PRINT_DPR } from "../../src/constants";
-import { GridRenderer } from "../../src/stores/grid_renderer_store";
+import { GridRenderer } from "../../src/owl_plugins/grid_renderer_plugin";
 import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { MockCanvasRenderingContext2D } from "../setup/canvas.mock";
 import { registerCleanup } from "../setup/jest.setup";

@@ -1,5 +1,5 @@
 import { toZone } from "../../src/helpers/zones";
-import { ArrayFormulaHighlightPlugin } from "../../src/stores/array_formula_highlight";
+import { ArrayFormulaHighlightPlugin } from "../../src/owl_plugins/array_formula_highlight";
 import { selectCell, setCellContent } from "../test_helpers/commands_helpers";
 import { flattenHighlightRange, getHighlightsFromPlugin, setGrid } from "../test_helpers/helpers";
 import { makeOwlPluginManager } from "../test_helpers/owl_plugins_helpers";

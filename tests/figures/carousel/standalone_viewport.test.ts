@@ -12,11 +12,11 @@ import { zoneToXc } from "../../../src/helpers/zones";
 import { CellHoverOverlayPlugin } from "../../../src/owl_plugins/cell_hover_overlay_owl_plugin";
 import { DevicePixelRatioPlugin } from "../../../src/owl_plugins/device_pixel_ratio_owl_plugin";
 import { FormulaFingerprintPlugin } from "../../../src/owl_plugins/formula_fingerprints_store";
+import { GridRenderer } from "../../../src/owl_plugins/grid_renderer_plugin";
 import { HoveredIconPlugin } from "../../../src/owl_plugins/hovered_icon_plugin";
 import { RendererPlugin } from "../../../src/owl_plugins/renderer_plugin";
 import { ViewportsPlugin } from "../../../src/owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../../src/owl_plugins/zoom_plugin";
-import { GridRenderer } from "../../../src/stores/grid_renderer_store";
 import { PropsOf } from "../../../src/types/props_of";
 import { SpreadsheetActionEnv } from "../../../src/types/spreadsheet_env";
 import {

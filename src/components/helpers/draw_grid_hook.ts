@@ -8,10 +8,10 @@ import {
 } from "@odoo/owl";
 import { CANVAS_SHIFT } from "../../constants";
 import { useEffectAfterPatch } from "../../helpers/owl3_helpers";
+import { GridRenderer } from "../../owl_plugins/grid_renderer_plugin";
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
 import { StoreRendererPlugin } from "../../owl_plugins/stores_render_owl_plugin";
 import { useStoreProvider } from "../../store_engine/store_hooks";
-import { GridRenderer } from "../../stores/grid_renderer_store";
 import { GridRenderingContext } from "../../types/rendering";
 import { cssPropertiesToCss } from "./css";
 

@@ -30,12 +30,6 @@ import {
   union,
   zoneToXc,
 } from "../helpers/zones";
-import { CellHoverOverlayPlugin } from "../owl_plugins/cell_hover_overlay_owl_plugin";
-import { FormulaFingerprintPlugin } from "../owl_plugins/formula_fingerprints_store";
-import { HoveredIconPlugin } from "../owl_plugins/hovered_icon_plugin";
-import { ModelPlugin } from "../owl_plugins/model_owl_plugin";
-import { RendererPlugin } from "../owl_plugins/renderer_plugin";
-import { ReadonlyViewportCollection } from "../owl_plugins/viewports_owl_plugin";
 import { cellAnimationRegistry } from "../registries/cell_animation_registry";
 import { CellValueType } from "../types/cells";
 import { Command, CoreCommand } from "../types/commands";
@@ -49,6 +43,12 @@ import {
   RenderingBox,
   Viewport,
 } from "../types/rendering";
+import { CellHoverOverlayPlugin } from "./cell_hover_overlay_owl_plugin";
+import { FormulaFingerprintPlugin } from "./formula_fingerprints_store";
+import { HoveredIconPlugin } from "./hovered_icon_plugin";
+import { ModelPlugin } from "./model_owl_plugin";
+import { RendererPlugin } from "./renderer_plugin";
+import { ReadonlyViewportCollection } from "./viewports_owl_plugin";
 
 export const CELL_ANIMATION_DURATION = 200;
 

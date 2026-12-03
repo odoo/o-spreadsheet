@@ -9,9 +9,9 @@ import {
   xml,
 } from "@odoo/owl";
 import { provideAndUsePlugin } from "../../helpers/owl3_helpers";
+import { GridRenderer } from "../../owl_plugins/grid_renderer_plugin";
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
 import { ViewportsPlugin, ViewportsPluginInstance } from "../../owl_plugins/viewports_owl_plugin";
-import { GridRenderer } from "../../stores/grid_renderer_store";
 import { GridRenderingContext, Rect } from "../../types/rendering";
 import { OSComponent } from "../os_component";
 import { types } from "../props_validation";

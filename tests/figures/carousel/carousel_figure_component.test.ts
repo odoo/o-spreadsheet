@@ -6,8 +6,8 @@ import { downloadFile } from "../../../src/components/helpers/dom_helpers";
 import { SidePanelPlugin } from "../../../src/components/side_panel/side_panel/side_panel_plugin";
 import { CAROUSEL_LAYOUT } from "../../../src/constants";
 import { toZone } from "../../../src/helpers/zones";
+import { GridRenderer } from "../../../src/owl_plugins/grid_renderer_plugin";
 import { NavigatorClipboardPlugin } from "../../../src/owl_plugins/navigator_clipboard_plugin";
-import { GridRenderer } from "../../../src/stores/grid_renderer_store";
 import { SpreadsheetActionEnv } from "../../../src/types/spreadsheet_env";
 import { xmlEscape } from "../../../src/xlsx/helpers/xml_helpers";
 import {

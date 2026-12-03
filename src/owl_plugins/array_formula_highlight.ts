@@ -1,7 +1,7 @@
 import { onWillDestroy, usePlugin } from "@odoo/owl";
-import { HighlightPlugin } from "../owl_plugins/highlight_plugin";
-import { OwlPluginWithModel } from "../owl_plugins/owl_plugin_with_model";
 import { Highlight } from "../types/misc";
+import { HighlightPlugin } from "./highlight_plugin";
+import { OwlPluginWithModel } from "./owl_plugin_with_model";
 
 export class ArrayFormulaHighlightPlugin extends OwlPluginWithModel {
   protected highlightPlugin = usePlugin(HighlightPlugin);

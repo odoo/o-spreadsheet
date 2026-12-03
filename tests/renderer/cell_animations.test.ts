@@ -8,13 +8,13 @@ import {
   MIN_CELL_TEXT_MARGIN,
 } from "../../src/constants";
 import { toZone } from "../../src/helpers/zones";
+import { CELL_ANIMATION_DURATION, GridRenderer } from "../../src/owl_plugins/grid_renderer_plugin";
 import { RendererPlugin } from "../../src/owl_plugins/renderer_plugin";
 import {
   ViewportsPlugin,
   ViewportsPluginInstance,
 } from "../../src/owl_plugins/viewports_owl_plugin";
 import { EASING_FN, cellAnimationRegistry } from "../../src/registries/cell_animation_registry";
-import { CELL_ANIMATION_DURATION, GridRenderer } from "../../src/stores/grid_renderer_store";
 import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { MockCanvasRenderingContext2D } from "../setup/canvas.mock";
 import {

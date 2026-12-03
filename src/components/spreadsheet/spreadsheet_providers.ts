@@ -17,6 +17,7 @@ import {
 import { HoveredIconPlugin } from "../../owl_plugins/hovered_icon_plugin";
 import { ImageProviderPlugin } from "../../owl_plugins/image_provider_owl_plugin";
 import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
+import { MainViewportPlugin } from "../../owl_plugins/main_viewport_plugin";
 import { ModelPlugin } from "../../owl_plugins/model_owl_plugin";
 import { NavigatorClipboardPlugin } from "../../owl_plugins/navigator_clipboard_plugin";
 import { NotificationPlugin } from "../../owl_plugins/notification_owl_plugin";
@@ -30,7 +31,6 @@ import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { Registry } from "../../registries/registry";
 import { useStore, useStoreProvider } from "../../store_engine/store_hooks";
 import { globalStores } from "../../store_engine/store_registries";
-import { MainViewportPlugin } from "../../stores/main_viewport_store";
 import { ModelStore } from "../../stores/model_store";
 import { AutoCompletePlugin } from "../composer/autocomplete_dropdown/autocomplete_dropdown_plugin";
 import { CellComposerPlugin } from "../composer/composer/cell_composer_owl_plugin";

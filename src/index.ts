@@ -163,6 +163,7 @@ import { migrationStepRegistry } from "./migrations/migration_steps";
 
 import { inverseCommandRegistry } from "./command_registry";
 import { CellComposerPlugin } from "./components/composer/composer/cell_composer_owl_plugin";
+import { GridRenderer } from "./owl_plugins/grid_renderer_plugin";
 import { HighlightPlugin } from "./owl_plugins/highlight_plugin";
 import { ViewportsPlugin } from "./owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "./owl_plugins/zoom_plugin";
@@ -203,7 +204,6 @@ import {
   useStore,
   useStoreProvider,
 } from "./store_engine/store_hooks";
-import { GridRenderer } from "./stores/grid_renderer_store";
 import { ModelStore } from "./stores/model_store";
 import { SpreadsheetStore } from "./stores/spreadsheet_store";
 import { CHART_TYPES, schemeToColorScale } from "./types/chart/chart";
