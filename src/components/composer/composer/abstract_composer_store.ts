@@ -560,7 +560,8 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
       }));
     for (const provider of providers) {
       let proposals = provider.getProposals();
-      const exactMatch = proposals?.find((p) => p.text === tokenAtCursor.value);
+      const upperCaseToken = tokenAtCursor.value.toUpperCase();
+      const exactMatch = proposals?.find((p) => p.text.toUpperCase() === upperCaseToken);
       // remove tokens that are likely to be other parts of the formula that slipped in the token if it's a string
       const searchTerm = tokenAtCursor.value.replace(/[ ,\(\)]/g, "");
       if (
@@ -575,10 +576,6 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
           canBeToggled: provider.canBeToggled,
         };
       }
-      if (exactMatch && this._currentContent !== this.initialContent) {
-        // this means the user has chosen a proposal
-        return;
-      }
       if (
         searchTerm &&
         proposals &&
@@ -592,6 +589,10 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
         if (!exactMatch || filteredProposals.length) {
           proposals = filteredProposals;
         }
+      }
+      if (exactMatch && (proposals?.length ?? 0) <= 1) {
+        // this means the user has chosen a proposal
+        return;
       }
       if (provider.maxDisplayedProposals) {
         proposals = proposals?.slice(0, provider.maxDisplayedProposals);
