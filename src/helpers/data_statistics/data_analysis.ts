@@ -32,15 +32,19 @@ export function hasSameRowSpan(zones: Zone[]) {
   return otherZones.every((zone) => zone.top === firstZone.top && zone.bottom === firstZone.bottom);
 }
 
-export function analyzeColumns(zones: Zone[], getters: Getters): ColumnAnalysis[] {
+export function analyzeColumns(
+  zones: Zone[],
+  firstRowIsHeader: boolean,
+  getters: Getters
+): ColumnAnalysis[] {
   const columns = getZonesByColumns(zones)
-    .map((zone) => analyzeColumn(zone, getters))
+    .map((zone) => analyzeColumn(zone, firstRowIsHeader, getters))
     .filter((c) => c.type !== "empty");
   const isNum = (col: ColumnAnalysis) => (NUMBER_OR_PERCENTAGE.includes(col.type) ? 1 : 0);
   return columns.sort((a, b) => isNum(a) - isNum(b));
 }
 
-function analyzeColumn(zone: Zone, getters: Getters): ColumnAnalysis {
+function analyzeColumn(zone: Zone, firstRowIsHeader: boolean, getters: Getters): ColumnAnalysis {
   const sheetId = getters.getActiveSheetId();
   const cells = getters
     .getEvaluatedCellsInZone(sheetId, zone)
@@ -50,7 +54,7 @@ function analyzeColumn(zone: Zone, getters: Getters): ColumnAnalysis {
     return {
       zone,
       type: "empty",
-      headerInZone: false,
+      headerInZone: firstRowIsHeader,
       rowCount: 0,
       uniqueCount: 0,
       nonEmpty: [],
@@ -62,20 +66,11 @@ function analyzeColumn(zone: Zone, getters: Getters): ColumnAnalysis {
 
   let title: string | undefined;
   let dataCells: EvaluatedCell[] = [];
-  let headerInZone = false;
-  let analyzedZone: Zone = zone;
   const tableHeaderPosition = getColumnTableHeaderPosition(sheetId, zone, getters);
 
   if (tableHeaderPosition) {
     title = getters.getCellText(tableHeaderPosition) || undefined;
     dataCells = cells.filter((c) => c.position && c.position.row > tableHeaderPosition.row);
-    headerInZone = tableHeaderPosition.row >= zone.top && tableHeaderPosition.row <= zone.bottom;
-    if (headerInZone) {
-      analyzedZone = {
-        ...analyzedZone,
-        top: tableHeaderPosition.row,
-      };
-    }
   } else if (
     firstCell.type === CellValueType.text &&
     rest.some((c) => c.type !== CellValueType.text)
@@ -83,7 +78,6 @@ function analyzeColumn(zone: Zone, getters: Getters): ColumnAnalysis {
     //first cell is text AND rest has at least one non-text, non-empty cell
     title = firstCell.value;
     dataCells = rest;
-    headerInZone = true;
   } else {
     dataCells = cells;
   }
@@ -96,10 +90,10 @@ function analyzeColumn(zone: Zone, getters: Getters): ColumnAnalysis {
   const uniqueCount = new Set(allVals).size;
 
   return {
-    zone: analyzedZone,
+    zone,
     type: computeColumnType(dataCells),
     title,
-    headerInZone,
+    headerInZone: firstRowIsHeader,
     rowCount: dataCells.length,
     uniqueCount,
     maxValue: numericValues.length

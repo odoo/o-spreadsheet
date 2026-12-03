@@ -55,6 +55,8 @@ export class DataAnalysisPanel extends OSComponent {
   }
 
   get checkboxLabel(): string {
-    return _t("Use row %(row)s as header", { row: this.dataAnalysisPlugin.headerNumberRow() + 1 });
+    return _t("Use row %(row)s as header", {
+      row: this.dataAnalysisPlugin.myHeaderNumberRow() + 1,
+    });
   }
 }

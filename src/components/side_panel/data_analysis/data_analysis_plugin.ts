@@ -1,4 +1,4 @@
-import { computed, signal } from "@odoo/owl";
+import { computed, signal, useOnChange } from "@odoo/owl";
 import {
   analyzeColumns,
   hasSameRowSpan,
@@ -25,6 +25,16 @@ export interface OccurrencesSortType {
 }
 
 export class DataAnalysisPlugin extends OwlPluginWithModel {
+  setup() {
+    super.setup();
+    useOnChange(
+      () => [this.model().getters.getSelectedZones()],
+      () => {
+        this.firstRowIsHeader.set(this.defaultIsFirstRowHeader);
+      }
+    );
+  }
+
   hasSameRowSpan = computed(() => {
     const zones = this.model().getters.getSelectedZones();
     return hasSameRowSpan(zones);
@@ -63,31 +73,40 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
     return bottom - top + 1;
   });
 
+  nonEmptyZones = computed(() => {
+    if (!this.hasData()) {
+      return [];
+    }
+    const zones = this.model().getters.getSelectedZones();
+    return zones.map((zone) => ({ ...zone, top: zone.top + this.numberOfEmptyRows() }));
+  });
+
   private analyzedColumns = computed(() => {
-    const zones = this.model()
-      .getters.getSelectedZones()
-      .map((zone) => ({
-        ...zone,
-        top: zone.top + this.numberOfEmptyRows(),
-      }));
-    return analyzeColumns(zones, this.model().getters);
+    const zones = this.nonEmptyZones().map((zone) => ({
+      ...zone,
+      top: this.myHeaderNumberRow(), //au cas où j'ai une table avec plusieurs header
+    }));
+    return analyzeColumns(zones, this.firstRowIsHeader(), this.model().getters);
   });
 
-  hasHeader = computed(() => {
-    return this.analyzedColumns().some((c) => c.headerInZone);
+  myHeaderNumberRow = computed(() => {
+    if (!this.hasData()) {
+      return 0; //plutôt undefined ? adapter
+    }
+    const sheetId = this.model().getters.getActiveSheetId();
+    return (
+      headerNumberRow(sheetId, this.nonEmptyZones(), this.model().getters) ||
+      this.nonEmptyZones()[0].top
+    );
   });
 
-  headerNumberRow = computed(() => {
+  get defaultIsFirstRowHeader() {
     const sheetId = this.model().getters.getActiveSheetId();
     const zones = this.model().getters.getSelectedZones();
-    const result =
-      headerNumberRow(sheetId, zones, this.model().getters) ||
-      zones[0].top + this.numberOfEmptyRows();
-    console.log(result, "result");
-    return result;
-  });
+    return headerNumberRow(sheetId, zones, this.model().getters) !== undefined;
+  }
 
-  firstRowIsHeader = signal(false);
+  firstRowIsHeader = signal<boolean>(this.defaultIsFirstRowHeader);
 
   toggleHeader() {
     this.firstRowIsHeader.set(!this.firstRowIsHeader());
@@ -247,11 +266,6 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
       day: [],
       date: [],
     };
-  }
-
-  get numberOfRows() {
-    const zones = this.model().getters.getSelectedZones();
-    return zones[0].top - zones[0].bottom + 1;
   }
 }
 
