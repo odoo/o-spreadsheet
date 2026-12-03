@@ -65,7 +65,6 @@ import {
 } from "../types/pivot";
 import { Range } from "../types/range";
 import { DOMCoordinates, DOMDimension, Rect } from "../types/rendering";
-import { Store } from "../types/store_engine";
 import {
   CoreTable,
   CriterionFilter,
@@ -198,14 +197,6 @@ function validateContextMenuType(): Type<ContextMenuType> {
   ) as any;
 }
 
-/**
- * Validate that a prop is a store. Typed as the CQS-wrapped `Store<T>` to
- * match what `useStore(...)` returns at the call site.
- */
-function validateStore<T>(): Type<Store<T>> {
-  return owlTypes.object() as any;
-}
-
 function validateFunction<T = () => void>(): Type<T> {
   return owlTypes.function() as any;
 }
@@ -238,7 +229,6 @@ export const types = {
   DOMDimension: validateDOMDimension,
   ComposerFocusType: validateComposerFocusType,
   SortDirection: validateSortDirection,
-  Store: validateStore,
   Position: validateObject<Position>,
   PivotCoreDefinition: validateObject<PivotCoreDefinition>,
   PivotField: validateObject<PivotField>,

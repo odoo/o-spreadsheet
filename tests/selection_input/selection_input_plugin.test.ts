@@ -24,7 +24,7 @@ import { flattenHighlightRange } from "../test_helpers/helpers";
 import { makeOwlPluginManager } from "../test_helpers/owl_plugins_helpers";
 
 function makeSelectionInputPlugin(initialRanges: string[] = [], hasSingleRange = false) {
-  const { container, model, getPlugin } = makeOwlPluginManager([SelectionInputPlugin], {
+  const { model, getPlugin } = makeOwlPluginManager([SelectionInputPlugin], {
     model: new Model(),
     initialRanges,
     hasSingleRange,
@@ -32,7 +32,7 @@ function makeSelectionInputPlugin(initialRanges: string[] = [], hasSingleRange =
     disabledRanges: [],
   });
   const plugin = getPlugin(SelectionInputPlugin);
-  return { plugin, model, container, getPlugin };
+  return { plugin, model, getPlugin };
 }
 
 /** returns the highlighted zone by the selection input component */
@@ -127,9 +127,9 @@ describe("selection input plugin", () => {
 
   test("focused input should not change when selecting a zone for composer", () => {
     const { plugin, model, getPlugin } = makeSelectionInputPlugin();
-    const composerStore = getPlugin(CellComposerPlugin);
+    const composerPlugin = getPlugin(CellComposerPlugin);
     plugin.focusById(idOfRange(plugin, 0));
-    composerStore.startEdition("=");
+    composerPlugin.startEdition("=");
     selectCell(model, "C2");
     expect(plugin.selectionInputs[0].xc).toBe("");
   });

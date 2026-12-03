@@ -14,7 +14,6 @@ import {
 import { GROUP_LAYER_WIDTH, MAXIMAL_FREEZABLE_RATIO } from "../../constants";
 import { DARK_MODE_FILTER_STRING } from "../../helpers/color";
 import { unregisterChartJsExtensions } from "../../helpers/figures/charts/chart_js_extension";
-import { batched } from "../../helpers/misc";
 import { render, useMaybePlugin } from "../../helpers/owl3_helpers";
 import { Model } from "../../model";
 import { Component } from "../../owl3_compatibility_layer";
@@ -28,9 +27,9 @@ import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { _t } from "../../translation";
 import { CommandResult } from "../../types/commands";
 import { CSSProperties, HeaderGroup, Pixel } from "../../types/misc";
+import { NotificationCallbacks } from "../../types/notification_callbacks";
 import { PropsOf } from "../../types/props_of";
 import { ColorThemeName } from "../../types/rendering";
-import { NotificationCallbacks } from "../../types/stores/notification_store_methods";
 import { BottomBar } from "../bottom_bar/bottom_bar";
 import { SpreadsheetDashboard } from "../dashboard/dashboard";
 import { FiguresDragAndDropContainer } from "../figures/figure_dnd_container/figure_dnd_container";
@@ -117,7 +116,7 @@ export class Spreadsheet extends Component {
   }
 
   setup() {
-    const { stores } = useSpreadsheetProviders({
+    useSpreadsheetProviders({
       model: this.props.model,
       spreadsheetRef: this.spreadsheetRef,
     });
@@ -180,15 +179,12 @@ export class Spreadsheet extends Component {
       }
     });
 
-    const batchedRender = batched(() => render(this, true));
     onMounted(() => {
       this.bindModelEvents();
       this.checkViewportSize();
-      stores.on("store-updated", this, batchedRender);
     });
     onWillUnmount(() => {
       this.unbindModelEvents();
-      stores.off("store-updated", this);
       unregisterChartJsExtensions();
     });
     onPatched(() => {

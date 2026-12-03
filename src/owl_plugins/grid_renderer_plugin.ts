@@ -44,7 +44,7 @@ import {
   Viewport,
 } from "../types/rendering";
 import { CellHoverOverlayPlugin } from "./cell_hover_overlay_owl_plugin";
-import { FormulaFingerprintPlugin } from "./formula_fingerprints_store";
+import { FormulaFingerprintPlugin } from "./formula_fingerprints_plugin";
 import { HoveredIconPlugin } from "./hovered_icon_plugin";
 import { ModelPlugin } from "./model_owl_plugin";
 import { RendererPlugin } from "./renderer_plugin";

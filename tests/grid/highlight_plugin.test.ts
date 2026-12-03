@@ -13,7 +13,7 @@ import { MockGridRenderingContext } from "../test_helpers/renderer_helpers";
 function setupHighlightPlugin() {
   const model = new Model();
   const sheetId = model.getters.getActiveSheetId();
-  const { container, getPlugin } = makeOwlPluginManager([], { model });
+  const { getPlugin } = makeOwlPluginManager([], { model });
   const highlightPlugin = getPlugin(HighlightPlugin);
 
   const ctxInstructions: string[] = [];
@@ -40,7 +40,6 @@ function setupHighlightPlugin() {
     ctxInstructions,
     drawHighlight,
     getPlugin,
-    container,
   };
 }
 

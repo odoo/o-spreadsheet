@@ -50,8 +50,8 @@ Two layers: **Model** (headless data + logic) and **UI** (Owl components + canva
 ### UI
 
 - `src/components/` — Owl components (sidepanels, top bar, bottom bar, composer, popovers, figures, charts wrappers, etc.).
-- `src/components/grid/` draws the grid on `<canvas>`. Draw layers come from `UIPlugin.drawLayer` (`ui_feature/collaborative`) and from stores extending `SpreadsheetStore` (selection, clipboard and grid renderers in `src/stores/`); `EvaluationPlugin` cannot draw. The DOM only hosts overlays, composer, figures, popovers.
-- `src/stores/` + `src/store_engine/` — Owl-store-style reactive stores for UI state that doesn't belong in the Model (notifications, sidepanels, hovered link, etc.). Components access them via the store engine, not directly.
+- `src/components/grid/` draws the grid on `<canvas>`. Draw layers come from `UIPlugin.drawLayer` (`ui_feature/collaborative`) and from Owl plugins (selection, clipboard and grid renderers in `src/owl_plugins/`); `EvaluationPlugin` cannot draw. The DOM only hosts overlays, composer, figures, popovers.
+- `src/owl_plugins/` — Owl plugins for UI state that doesn't belong in the Model (notifications, zoom, highlights, renderer, hovered cell, etc.). Components read them with `usePlugin`, menu items and actions with `env.getPlugin`; they are provided in `components/spreadsheet/spreadsheet_providers.ts`.
 - `src/registries/` — extension points (menus, side panels, autofill rules, clipboard handlers, topbar components, cell popovers…). Adding a feature usually means registering in one of these plus a plugin.
 - `src/selection_stream/` — keyboard/mouse selection state machine, observed by composer, find-and-replace, etc.
 

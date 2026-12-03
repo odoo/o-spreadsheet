@@ -1,4 +1,4 @@
-import { InformationNotification } from "../env";
+import { InformationNotification } from "./env";
 
 export interface NotificationCallbacks {
   notifyUser: (notification: InformationNotification) => void;

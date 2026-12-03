@@ -20,7 +20,6 @@ const {
 } = owl;
 const { Spreadsheet, Model } = o_spreadsheet;
 const { topbarMenuRegistry } = o_spreadsheet.registries;
-const { useStoreProvider } = o_spreadsheet.stores;
 const { UuidGenerator } = o_spreadsheet.helpers;
 const { Component, App } = o_spreadsheet.compatibility;
 
@@ -73,7 +72,6 @@ class Demo extends Component {
       name: "Clear",
       sequence: 10.5,
       execute: async () => {
-        stores.resetStores();
         this.leaveCollaborativeSession();
         await fetch(`http://${window.location.hostname}:9090/clear`);
         await this.initiateConnection({});
@@ -212,7 +210,6 @@ class Demo extends Component {
             inputFiles[images[i]] = { imageSrc };
           }
           await this.initiateConnection(inputFiles);
-          stores.resetStores();
           this.state.key = this.state.key + 1;
 
           // note : the onchange won't be called if we cancel the dialog w/o selecting a file, so this won't be called.
@@ -265,7 +262,6 @@ class Demo extends Component {
           this.leaveCollaborativeSession();
           await fetch("http://localhost:9090/clear");
           await this.initiateConnection(data);
-          stores.resetStores();
           this.state.key = this.state.key + 1;
 
           input.oncancel = input.remove;
@@ -276,8 +272,6 @@ class Demo extends Component {
       icon: "o-spreadsheet-Icon.IMPORT_XLSX",
       isEnabledOnLockedSheet: true,
     });
-
-    const stores = useStoreProvider();
 
     useListener(window, "beforeunload", this.leaveCollaborativeSession.bind(this));
     useListener(window, "unhandledrejection", this.notifyError.bind(this));

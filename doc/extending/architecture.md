@@ -74,7 +74,7 @@ It also defines what a plugin is allowed to handle: core plugins only see `CoreC
 
 More details about plugins here: [Adding a new feature](./business_feature.md)
 
-Not sure whether your new code belongs in a core plugin, a UI plugin, or a store? See [Where should this code live?](./where_to_put_code.md).
+Not sure whether your new code belongs in a core plugin, a UI plugin, or an Owl plugin? See [Where should this code live?](./where_to_put_code.md).
 
 ## UI rendering
 

@@ -10,7 +10,7 @@ import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { nextTick } from "../test_helpers/helpers";
 import { makeOwlPluginManager } from "../test_helpers/owl_plugins_helpers";
 
-describe("Cell hover overlay store", () => {
+describe("Cell hover overlay plugin", () => {
   let hoveredCellOverlayPlugin: PluginInstance<typeof CellHoverOverlayPlugin>;
   let hoveredCellPlugin: PluginInstance<typeof HoveredCellPlugin>;
   let model: Model;
@@ -24,7 +24,7 @@ describe("Cell hover overlay store", () => {
     sheetId = model.getters.getActiveSheetId();
   });
 
-  test("Store doesn't trigger a re-render when nothing changes", async () => {
+  test("Plugin doesn't trigger a re-render when nothing changes", async () => {
     const effectCalled = jest.fn();
     effect(() => {
       hoveredCellOverlayPlugin.overlayColors(); // Subscribes to overlay colors changes
@@ -35,7 +35,7 @@ describe("Cell hover overlay store", () => {
     expect(effectCalled).toHaveBeenCalledTimes(1); // Initial effect call
     hoveredCellPlugin.hover(A1);
     await nextTick();
-    expect(effectCalled).toHaveBeenCalledTimes(1); // No render: no overlay provider are registered in the store yet
+    expect(effectCalled).toHaveBeenCalledTimes(1); // No render: no overlay provider are registered in the plugin yet
     expect(hoveredCellOverlayPlugin.overlayColors().get(A1)).toBe(undefined);
 
     hoveredCellOverlayPlugin.register({
@@ -51,7 +51,7 @@ describe("Cell hover overlay store", () => {
     expect(hoveredCellOverlayPlugin.overlayColors().get(A1)).toBe(TABLE_HOVER_BACKGROUND_COLOR);
   });
 
-  test("Store content is reset when registering/unregistering overlay providers", () => {
+  test("Plugin content is reset when registering/unregistering overlay providers", () => {
     const A1 = { sheetId, col: 0, row: 0 };
     const A2 = { sheetId, col: 0, row: 1 };
 

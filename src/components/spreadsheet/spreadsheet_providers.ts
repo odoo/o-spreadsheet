@@ -8,7 +8,7 @@ import { CustomNumberFormatPlugin } from "../../owl_plugins/custom_number_format
 import { DevicePixelRatioPlugin } from "../../owl_plugins/device_pixel_ratio_owl_plugin";
 import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
 import { FocusedSelectionInputPlugin } from "../../owl_plugins/focused_selection_input_plugin";
-import { FormulaFingerprintPlugin } from "../../owl_plugins/formula_fingerprints_store";
+import { FormulaFingerprintPlugin } from "../../owl_plugins/formula_fingerprints_plugin";
 import { HighlightPlugin } from "../../owl_plugins/highlight_plugin";
 import {
   DelayedHoveredCellPlugin,
@@ -29,9 +29,6 @@ import { TrimWhitespacePlugin } from "../../owl_plugins/trim_whitespace_owl_plug
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { Registry } from "../../registries/registry";
-import { useStore, useStoreProvider } from "../../store_engine/store_hooks";
-import { globalStores } from "../../store_engine/store_registries";
-import { ModelStore } from "../../stores/model_store";
 import { AutoCompletePlugin } from "../composer/autocomplete_dropdown/autocomplete_dropdown_plugin";
 import { CellComposerPlugin } from "../composer/composer/cell_composer_owl_plugin";
 import { ComposerFocusPlugin } from "../composer/composer_focus_owl_plugin";
@@ -57,7 +54,7 @@ interface SpreadsheetProvidersConfig {
 export const additionalSpreadsheetProviders = new Registry<PluginConstructor>();
 
 /**
- * Provide every plugin and store container shared by all the components of a spreadsheet.
+ * Provide every plugin container shared by all the components of a spreadsheet.
  * It's used by the Spreadsheet component and in the tests. So both share the
  * same initialization logic.
  */
@@ -105,9 +102,6 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
   );
   providePluginsIfNotPresent([PrintModePlugin, NotificationPlugin, RendererPlugin]);
 
-  const stores = useStoreProvider();
-  stores.inject(ModelStore, model);
-
   // HighlightPlugin has to be declared after RendererPlugin to capture it.
   providePlugins([
     DraggedFigurePlugin,
@@ -118,10 +112,4 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
     ComposerFocusPlugin,
     ...additionalSpreadsheetProviders.getAll(),
   ]);
-
-  for (const store of globalStores.getAll()) {
-    useStore(store);
-  }
-
-  return { stores };
 }

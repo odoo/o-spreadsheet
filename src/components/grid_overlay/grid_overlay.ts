@@ -20,7 +20,6 @@ import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { CellPosition, GridClickModifiers, HeaderIndex, Position } from "../../types/misc";
 import { DOMCoordinates } from "../../types/rendering";
-import { SpreadsheetChildEnv } from "../../types/spreadsheet_env";
 import { GridAddRowsFooter } from "../grid_add_rows_footer/grid_add_rows_footer";
 import { cssPropertiesToCss } from "../helpers/css";
 import { getElBoundingRect, isChildEvent, isCtrlKey, isMobileOS } from "../helpers/dom_helpers";
@@ -31,10 +30,7 @@ import { PaintFormatPlugin } from "../paint_format_button/paint_format_plugin";
 import { CellPopoverPlugin } from "../popover/cell_popover_owl_plugin";
 import { types } from "../props_validation";
 
-function useCellHovered(
-  env: SpreadsheetChildEnv,
-  gridRef: Signal<HTMLElement | null>
-): Partial<Position> {
+function useCellHovered(gridRef: Signal<HTMLElement | null>): Partial<Position> {
   const delayedHoveredCell = usePlugin(DelayedHoveredCellPlugin);
   const hoveredCell = usePlugin(HoveredCellPlugin);
   const viewPlugin = usePlugin(ViewportsPlugin);
@@ -190,7 +186,7 @@ export class GridOverlay extends OSComponent {
   private zoomPlugin = usePlugin(ZoomPlugin);
 
   setup() {
-    useCellHovered(this.env, this.gridOverlayRef);
+    useCellHovered(this.gridOverlayRef);
     const resizeObserver = new ResizeObserver(() => {
       this.props.onGridResized();
     });

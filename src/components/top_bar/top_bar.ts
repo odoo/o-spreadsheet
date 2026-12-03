@@ -2,7 +2,7 @@ import { proxy, signal, useEffect, useListener, usePlugin, useProps } from "@odo
 import { Action } from "../../actions/action";
 import { setStyle } from "../../actions/menu_items_actions";
 import { DEFAULT_FONT_SIZE } from "../../constants";
-import { FormulaFingerprintPlugin } from "../../owl_plugins/formula_fingerprints_store";
+import { FormulaFingerprintPlugin } from "../../owl_plugins/formula_fingerprints_plugin";
 import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
 import { SpreadsheetRectPlugin } from "../../owl_plugins/spreadsheet_rect_plugin";
 import { formatNumberMenuItemSpec } from "../../registries/menus/number_format_menu_registry";

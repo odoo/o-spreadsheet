@@ -59,7 +59,7 @@ export class TextStyler extends OSComponent {
    * TODO: This is clearly not a goot way to handle external click, but
    * we currently have no other way to do it ... Should be done in
    * another task to handle the fact we want only one menu opened at a
-   * time with something like a menuStore ?
+   * time with something like a menu plugin ?
    */
   onExternalClick(ev: MouseEvent) {
     if (this.openedEl === ev.target) {

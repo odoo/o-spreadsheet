@@ -1330,8 +1330,8 @@ export function showSheet(model: Model, sheetId: UID) {
 }
 
 export function setViewportOffset(env: SpreadsheetActionEnv, offsetX: number, offsetY: number) {
-  const store = env.getPlugin(ViewportsPlugin);
-  return store.setViewportOffset({ offsetX, offsetY });
+  const plugin = env.getPlugin(ViewportsPlugin);
+  return plugin.setViewportOffset({ offsetX, offsetY });
 }
 
 export function setFormatting(
@@ -1752,8 +1752,8 @@ export function insertPivot(
 }
 
 export function resizeSheetView(env: SpreadsheetActionEnv, dimensions: SheetViewDimensions) {
-  const store = env.getPlugin(ViewportsPlugin);
-  return store.resizeSheetView(dimensions);
+  const plugin = env.getPlugin(ViewportsPlugin);
+  return plugin.resizeSheetView(dimensions);
 }
 
 export function addCf(
@@ -2044,13 +2044,13 @@ export function moveFigures(model: Model, payloads: UpdateFiguresPayload[]) {
 }
 
 export function shiftViewportDown(env: SpreadsheetActionEnv) {
-  const store = env.getPlugin(ViewportsPlugin);
-  return store.shiftViewportDown();
+  const plugin = env.getPlugin(ViewportsPlugin);
+  return plugin.shiftViewportDown();
 }
 
 export function shiftViewportUp(env: SpreadsheetActionEnv) {
-  const store = env.getPlugin(ViewportsPlugin);
-  return store.shiftViewportUp();
+  const plugin = env.getPlugin(ViewportsPlugin);
+  return plugin.shiftViewportUp();
 }
 
 export function setZoom(env: SpreadsheetActionEnv, zoom: number) {

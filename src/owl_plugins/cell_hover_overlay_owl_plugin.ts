@@ -21,7 +21,7 @@ export class CellHoverOverlayPlugin extends OwlPluginWithModel {
         return newColors;
       }
 
-      // FIXME OWL3: manually register to model changes. Can be removed once the provider stores are transformed into plugins,
+      // FIXME OWL3: manually register to model changes. Can be removed once the providers are transformed into plugins,
       // and getting the highlights read the model signal
       this.model();
 

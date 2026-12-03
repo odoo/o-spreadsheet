@@ -7,7 +7,6 @@ import {
   useScope,
   xml,
 } from "@odoo/owl";
-import { EditionMode, StoreConstructor } from "../../src";
 import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_owl_plugin";
 import {
   createGetPluginFunctionFromScope,
@@ -27,16 +26,10 @@ import {
   ViewportsPlugin,
   ViewportsPluginInstance,
 } from "../../src/owl_plugins/viewports_owl_plugin";
-import { DependencyContainer } from "../../src/store_engine/dependency_container";
-import { proxifyStoreMutation } from "../../src/store_engine/store_hooks";
-import { globalStores } from "../../src/store_engine/store_registries";
 import { _t } from "../../src/translation";
+import { EditionMode } from "../../src/types/misc";
 import { PropsOf } from "../../src/types/props_of";
-import {
-  OwlPluginGetter,
-  SpreadsheetActionEnv,
-  SpreadsheetChildEnv,
-} from "../../src/types/spreadsheet_env";
+import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import { registerCleanup } from "../setup/jest.setup";
 import { makeTestFixture, nextTick } from "./helpers";
 import { makeOwlPluginManager } from "./owl_plugins_helpers";
@@ -51,12 +44,8 @@ class FakeRendererPlugin extends RendererPlugin {
   stopAnimation() {}
 }
 
-/**
- * Test-only store setup, shared by every way of mounting something in tests: a fake inactive composer,
- * and the global stores instantiated.
- */
-function setupTestStores(container: DependencyContainer, getPlugin: OwlPluginGetter) {
-  // For tests without the grid composer mounted, we register fake composer
+/** For tests without the grid composer mounted, we register a fake inactive composer */
+function registerFakeComposer(getPlugin: OwlPluginGetter) {
   getPlugin(ComposerFocusPlugin).focusComposer(
     {
       id: "mockTestComposer",
@@ -67,41 +56,20 @@ function setupTestStores(container: DependencyContainer, getPlugin: OwlPluginGet
     },
     { focusMode: "inactive" }
   );
-
-  for (const store of globalStores.getAll()) {
-    container.get(store);
-  }
-}
-
-interface SpreadsheetActionEnvWithStores extends SpreadsheetActionEnv {
-  __spreadsheet_stores__: DependencyContainer;
 }
 
 export function makeSpreadsheetActionTestEnv(
   model: Model = new Model(),
-  mockEnv: Partial<SpreadsheetActionEnvWithStores & { useTrueRenderer?: boolean }> = {}
-): SpreadsheetActionEnvWithStores {
-  if (mockEnv.__spreadsheet_stores__) {
-    throw new Error(
-      "Cannot call makeSpreadsheetActionTestEnv on a partial env that already have a store container"
-    );
-  }
-
-  const { getPlugin, container } = makeOwlPluginManager([], { model }, () => {
+  mockEnv: Partial<SpreadsheetActionEnv & { useTrueRenderer?: boolean }> = {}
+): SpreadsheetActionEnv {
+  const { getPlugin } = makeOwlPluginManager([], { model }, () => {
     if (!mockEnv.useTrueRenderer) {
       providePlugins([FakeRendererPlugin], { model });
     }
   });
-  setupTestStores(container, getPlugin);
-
+  registerFakeComposer(getPlugin);
   return {
     model: getPlugin(ModelPlugin).model,
-    getStore<T extends StoreConstructor>(Store: T) {
-      const store = container.get(Store);
-      return proxifyStoreMutation(store, () => container.trigger("store-updated"));
-    },
-    // @ts-ignore
-    __spreadsheet_stores__: container,
     getPlugin,
   };
 }
@@ -119,7 +87,7 @@ function mockNotificationCallbacks() {
 /**
  * Minimal component to render an isolated component
  * It renders the `.o-spreadsheet` element (popover container and portal target),
- * with the exact same plugins and stores as the real Spreadsheet.
+ * with the exact same plugins as the real Spreadsheet.
  */
 class StandaloneTestComponent extends Component {
   static template = xml/*xml*/ `
@@ -136,12 +104,12 @@ class StandaloneTestComponent extends Component {
 
   setup() {
     providePlugins([FakeRendererPlugin], { model: this.props.model });
-    const { stores } = useSpreadsheetProviders({
+    useSpreadsheetProviders({
       model: this.props.model,
       spreadsheetRef: this.ref,
     });
-    setupTestStores(stores, createGetPluginFunctionFromScope(useScope()));
     mockNotificationCallbacks();
+    registerFakeComposer(createGetPluginFunctionFromScope(useScope()));
   }
 }
 
@@ -176,7 +144,7 @@ interface MountComponentArgs<Props extends ComponentProps> {
 
 interface MountComponentReturn {
   app: App;
-  parent: Component<SpreadsheetChildEnv>;
+  parent: Component;
   testRoot: Component;
   model: Model;
   fixture: HTMLElement;
@@ -186,7 +154,7 @@ interface MountComponentReturn {
 }
 
 export async function mountComponent<Props extends ComponentProps>(
-  component: ComponentConstructor<SpreadsheetChildEnv>,
+  component: ComponentConstructor,
   optionalArgs: MountComponentArgs<Props> = {}
 ): Promise<MountComponentReturn> {
   const model = optionalArgs.model || new Model();
@@ -199,8 +167,8 @@ export async function mountComponent<Props extends ComponentProps>(
 
 async function _mount<Props extends ComponentProps>(
   model: Model,
-  rootComponent: ComponentConstructor<SpreadsheetChildEnv>,
-  spiedComponent: ComponentConstructor<SpreadsheetChildEnv>,
+  rootComponent: ComponentConstructor,
+  spiedComponent: ComponentConstructor,
   optionalArgs: MountComponentArgs<Props>,
   rootProps: ComponentProps
 ): Promise<MountComponentReturn> {
@@ -210,7 +178,7 @@ async function _mount<Props extends ComponentProps>(
   const originalSetup = spiedComponent.prototype.setup;
   let getPlugin: OwlPluginGetter | undefined = undefined;
   let env: SpreadsheetActionEnv;
-  let parent: Component<SpreadsheetChildEnv> | undefined = undefined;
+  let parent: Component | undefined = undefined;
   const spySetup = jest
     .spyOn(spiedComponent.prototype, "setup")
     .mockImplementation(function (this: Component) {
@@ -240,15 +208,11 @@ async function _mount<Props extends ComponentProps>(
   if (optionalArgs.renderOnModelUpdate === undefined || optionalArgs.renderOnModelUpdate) {
     model.on("update", null, batchedRender);
   }
-  // @ts-ignore
-  env.__spreadsheet_stores__.on("store-updated", null, batchedRender);
 
   registerCleanup(() => {
     app.destroy();
     fixture.remove();
     model.off("update", null);
-    // @ts-ignore
-    env.__spreadsheet_stores__.off("store-updated", null);
   });
   const viewPlugin = env!.getPlugin(ViewportsPlugin);
 

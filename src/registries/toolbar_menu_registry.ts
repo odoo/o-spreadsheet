@@ -1,5 +1,5 @@
 import { PropsOf } from "../types/props_of";
-import { SpreadsheetChildEnv } from "../types/spreadsheet_env";
+import type { SpreadsheetActionEnv } from "../types/spreadsheet_env";
 
 import { ComponentConstructor } from "../owl3_compatibility_layer";
 import { Registry } from "./registry";
@@ -9,7 +9,7 @@ type ToolBarItem<C extends ComponentConstructor = ComponentConstructor> = {
   component: C;
   props: PropsOf<C>;
   sequence: number;
-  isVisible?: (env: SpreadsheetChildEnv) => boolean;
+  isVisible?: (env: SpreadsheetActionEnv) => boolean;
 };
 
 export class ToolBarRegistry extends Registry<ToolBarItem[]> {

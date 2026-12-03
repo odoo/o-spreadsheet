@@ -1,7 +1,7 @@
 import { PluginInstance } from "@odoo/owl";
 import { Model } from "../../src";
 import { DataSourcesCleanup } from "../../src/components/side_panel/data_sources_cleanup/data_sources_cleanup";
-import { DataSourcesCleanupPlugin } from "../../src/components/side_panel/data_sources_cleanup/data_sources_cleanup_store";
+import { DataSourcesCleanupPlugin } from "../../src/components/side_panel/data_sources_cleanup/data_sources_cleanup_plugin";
 import {
   addCfRule,
   addDataValidation,
@@ -85,7 +85,7 @@ describe("Data source cleanup panel", () => {
   });
 });
 
-describe("Data source cleanup store", () => {
+describe("Data source cleanup plugin", () => {
   let plugin: PluginInstance<typeof DataSourcesCleanupPlugin>;
   let sheetId: string;
 

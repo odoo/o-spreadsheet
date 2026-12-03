@@ -1,7 +1,7 @@
 import { SidePanelPlugin } from "../components/side_panel/side_panel/side_panel_plugin";
 import { numberToLetters } from "../helpers/coordinates";
 import { interactiveFreezeColumnsRows } from "../helpers/ui/freeze_interactive";
-import { FormulaFingerprintPlugin } from "../owl_plugins/formula_fingerprints_store";
+import { FormulaFingerprintPlugin } from "../owl_plugins/formula_fingerprints_plugin";
 import { ZoomPlugin } from "../owl_plugins/zoom_plugin";
 import { _t } from "../translation";
 import { Dimension } from "../types/misc";
@@ -210,11 +210,11 @@ export const viewGridlines: ActionSpec = {
 export const irregularityMap: ActionSpec = {
   name: _t("Irregularity map"),
   execute: (env) => {
-    const fingerprintStore = env.getPlugin(FormulaFingerprintPlugin);
-    if (fingerprintStore.isEnabled()) {
-      fingerprintStore.disable();
+    const fingerprintPlugin = env.getPlugin(FormulaFingerprintPlugin);
+    if (fingerprintPlugin.isEnabled()) {
+      fingerprintPlugin.disable();
     } else {
-      fingerprintStore.enable();
+      fingerprintPlugin.enable();
     }
   },
   isReadonlyAllowed: true,

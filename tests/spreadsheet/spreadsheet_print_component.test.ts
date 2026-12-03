@@ -126,7 +126,7 @@ describe("Spreadsheet print rendering", () => {
     await nextTick(); // Need to wait a render for the iframe to be loaded/initialized before we draw the pages
   }
 
-  function getPrintStore() {
+  function getPrintPlugin() {
     return getPlugin(SpreadsheetPrintPlugin);
   }
 
@@ -145,9 +145,9 @@ describe("Spreadsheet print rendering", () => {
   test("Can print change print scaling", async () => {
     setCellContent(model, "A1", "=RANDARRAY(50, 12)");
     await mountSpreadsheetPrint();
-    expect(getPrintStore().printScale()).toBe("fitToWidth");
+    expect(getPrintPlugin().printScale()).toBe("fitToWidth");
     await editSelectComponent(".o-print-scale", "actualSize");
-    expect(getPrintStore().printScale()).toBe("actualSize");
+    expect(getPrintPlugin().printScale()).toBe("actualSize");
   });
 
   test("Printed pages includes the image figures", async () => {
@@ -208,12 +208,12 @@ describe("Spreadsheet print rendering", () => {
 
     expect(".o-print-layout").toHaveText("A4 (210 x 297 mm)");
     expect(getPrintPages()[0]).toHaveStyle({ height: "1122px", width: "793px" });
-    expect(getPrintStore().pageLayout()).toBe("A4");
+    expect(getPrintPlugin().pageLayout()).toBe("A4");
 
     await editSelectComponent(".o-print-layout", "A3");
     expect(".o-print-layout").toHaveText("A3 (297 x 420 mm)");
     expect(getPrintPages()[0]).toHaveStyle({ height: "1587px", width: "1122px" });
-    expect(getPrintStore().pageLayout()).toBe("A3");
+    expect(getPrintPlugin().pageLayout()).toBe("A3");
   });
 
   test("Can change the page orientation", async () => {
@@ -222,22 +222,22 @@ describe("Spreadsheet print rendering", () => {
 
     expect(".o-badge-selection .selected").toHaveAttribute("data-id", "portrait");
     expect(getPrintPages()[0]).toHaveStyle({ height: "1122px", width: "793px" });
-    expect(getPrintStore().orientation()).toBe("portrait");
+    expect(getPrintPlugin().orientation()).toBe("portrait");
 
     await simulateClick(".o-badge-selection button[data-id='landscape']");
     expect(".o-badge-selection .selected").toHaveAttribute("data-id", "landscape");
     expect(getPrintPages()[0]).toHaveStyle({ height: "793px", width: "1122px" });
-    expect(getPrintStore().orientation()).toBe("landscape");
+    expect(getPrintPlugin().orientation()).toBe("landscape");
   });
 
   test("Can hide or show grid lines", async () => {
     setCellContent(model, "A1", "Hello");
     await mountSpreadsheetPrint();
 
-    expect(getPrintStore().hideGridLines()).toBe(false);
+    expect(getPrintPlugin().hideGridLines()).toBe(false);
 
     await simulateClick("input[name='showGridLines']");
-    expect(getPrintStore().hideGridLines()).toBe(true);
+    expect(getPrintPlugin().hideGridLines()).toBe(true);
   });
 
   test("Can change print selection", async () => {
@@ -245,13 +245,13 @@ describe("Spreadsheet print rendering", () => {
     createSheet(model, { name: "Sheet2", sheetId: "Sheet2" });
     setCellContent(model, "A1", "World", "Sheet2");
     await mountSpreadsheetPrint();
-    expect(getPrintStore().printSelection()).toBe("currentSheet");
+    expect(getPrintPlugin().printSelection()).toBe("currentSheet");
 
     await editSelectComponent(".o-print-selection", "entireWorkbook");
-    expect(getPrintStore().printSelection()).toBe("entireWorkbook");
+    expect(getPrintPlugin().printSelection()).toBe("entireWorkbook");
 
     await editSelectComponent(".o-print-selection", "selection");
-    expect(getPrintStore().printSelection()).toBe("selection");
+    expect(getPrintPlugin().printSelection()).toBe("selection");
   });
 
   test("In dashboard, can only print the active sheet and cannot show the grid lines", async () => {

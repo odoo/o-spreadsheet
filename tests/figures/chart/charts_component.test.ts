@@ -2720,7 +2720,7 @@ describe("charts", () => {
       await mountChartSidePanel("chart1");
       await click(fixture, "input[name='cumulative']");
       expect(model.getters.getChartDefinition("chart1")["cumulative"]).toBe(true);
-      await changeChartType("bar"); // save chart1 context creation the side panel store
+      await changeChartType("bar"); // save chart1 context creation the side panel plugin
 
       const figure2id = model.getters.getFigureIdFromChartId("chart2")!;
       selectFigure(model, figure2id);
