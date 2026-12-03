@@ -13,6 +13,7 @@ import { resetMapValueDimensionDate } from "../../../src/helpers/pivot/spreadshe
 import { PIVOT_TABLE_PRESETS } from "../../../src/helpers/pivot_table_presets";
 import { positions, toZone } from "../../../src/helpers/zones";
 import { CellValue, CellValueType } from "../../../src/types/cells";
+import { PivotCoreMeasure } from "../../../src/types/pivot";
 import {
   addColumns,
   addRows,
@@ -32,7 +33,12 @@ import {
   getEvaluatedCell,
   getEvaluatedGrid,
 } from "../../test_helpers/getters_helpers";
-import { createModelFromGrid, getGrid, getGridStyle } from "../../test_helpers/helpers";
+import {
+  createModelFromGrid,
+  getGrid,
+  getGridStyle,
+  toCellPosition,
+} from "../../test_helpers/helpers";
 import {
   addPivot,
   createModelWithPivot,
@@ -1097,18 +1103,18 @@ describe("Spreadsheet Pivot", () => {
     expect(cellsWithMargins).toMatchObject([
       { value: "Pivot", format: undefined, iconMargin: 0 },
       { value: "", format: undefined, iconMargin: 0 },
-      { value: 1995, format: "0* ", iconMargin: margin },
-      { value: "Q2", format: "@* ", iconMargin: PIVOT_INDENT + margin },
-      { value: 34803, format: "dd mmm yyyy* ", iconMargin: PIVOT_INDENT * 2 },
-      { value: 2024, format: "0* ", iconMargin: margin },
-      { value: "Q4", format: "@* ", iconMargin: PIVOT_INDENT + margin },
-      { value: 45624, format: "dd mmm yyyy* ", iconMargin: PIVOT_INDENT * 2 },
-      { value: 45654, format: "dd mmm yyyy* ", iconMargin: PIVOT_INDENT * 2 },
+      { value: 1995, format: "0", iconMargin: margin },
+      { value: "Q2", format: "@", iconMargin: PIVOT_INDENT + margin },
+      { value: 34803, format: "dd mmm yyyy", iconMargin: PIVOT_INDENT * 2 },
+      { value: 2024, format: "0", iconMargin: margin },
+      { value: "Q4", format: "@", iconMargin: PIVOT_INDENT + margin },
+      { value: 45624, format: "dd mmm yyyy", iconMargin: PIVOT_INDENT * 2 },
+      { value: 45654, format: "dd mmm yyyy", iconMargin: PIVOT_INDENT * 2 },
       { value: "Total", format: undefined, iconMargin: 0 },
     ]);
   });
 
-  test("Pivot column headers are aligned left with their format", () => {
+  test("Pivot column headers are aligned left", () => {
     // prettier-ignore
     const grid = {
           A1: "Date",       B1: "Price", C1: "Active", D1: "=PIVOT(1)",
@@ -1122,9 +1128,14 @@ describe("Spreadsheet Pivot", () => {
       measures: [{ id: "Price:sum", fieldName: "Price", aggregator: "sum" }],
     });
 
-    expect(getEvaluatedCell(model, "E1")).toMatchObject({ value: 2024, format: "0* " });
-    expect(getEvaluatedCell(model, "E2")).toMatchObject({ value: "TRUE", format: "@* " });
-    expect(getEvaluatedCell(model, "F2")).toMatchObject({ value: "FALSE", format: "@* " });
+    const sheetId = model.getters.getActiveSheetId();
+    expect(getEvaluatedCell(model, "E1")).toMatchObject({ value: 2024, format: "0" });
+    expect(getEvaluatedCell(model, "E2")).toMatchObject({ value: true, format: undefined });
+    expect(getEvaluatedCell(model, "F2")).toMatchObject({ value: false, format: undefined });
+
+    for (const xc of ["E1", "E2", "F2"]) {
+      expect(model.getters.getCellComputedStyle(toCellPosition(sheetId, xc)).align).toBe("left");
+    }
   });
 
   test("PIVOT.HEADER grand total", () => {
@@ -2395,14 +2406,14 @@ describe("Spreadsheet Pivot", () => {
       const tabularPivotGrid = {
         A25: "Stage",        B25: "Active",            C25: "Total",
         A26: "",             B26: "",                  C26: "Expected Revenue",
-        A27: "New",          B27: "FALSE",             C27: 91000,
-        A28: "New",          B28: "TRUE",              C28: 30500,
-        A29: "Proposition",  B29: "FALSE",             C29: 80600,
-        A30: "Proposition",  B30: "TRUE",              C30: 9000,
-        A31: "Qualified",    B31: "FALSE",             C31: 83500,
-        A32: "Qualified",    B32: "TRUE",              C32: 3800,
-        A33: "Won",          B33: "FALSE",             C33: 2000,
-        A34: "Won",          B34: "TRUE",              C34: 19800,
+        A27: "New",          B27: false,               C27: 91000,
+        A28: "New",          B28: true,                C28: 30500,
+        A29: "Proposition",  B29: false,               C29: 80600,
+        A30: "Proposition",  B30: true,                C30: 9000,
+        A31: "Qualified",    B31: false,               C31: 83500,
+        A32: "Qualified",    B32: true,                C32: 3800,
+        A33: "Won",          B33: false,               C33: 2000,
+        A34: "Won",          B34: true,                C34: 19800,
         A35: "Total",        B35: "",                  C35: 320200,
       }
       expect(getGrid(model)).toMatchObject(tabularPivotGrid);
@@ -2447,14 +2458,14 @@ describe("Spreadsheet Pivot", () => {
       expect(getGrid(model)).toMatchObject({
         A25: "Stage",        B25: "Active",  C25: "Eden",              D25: "Kevin",             E25: "Total",
         A26: "",             B26: "",        C26: "Expected Revenue",  D26: "Expected Revenue",  E26: "Expected Revenue",
-        A27: "New",          B27: "FALSE",   C27: "",                  D27: 91000,               E27: 91000,
-        A28: "New",          B28: "TRUE",    C28: 24000,               D28: 6500,                E28: 30500,
-        A29: "Proposition",  B29: "FALSE",   C29: 15000,               D29: 65600,               E29: 80600,
-        A30: "Proposition",  B30: "TRUE",    C30: "",                  D30: 9000,                E30: 9000,
-        A31: "Qualified",    B31: "FALSE",   C31: 36000,               D31: 47500,               E31: 83500,
-        A32: "Qualified",    B32: "TRUE",    C32: "",                  D32: 3800,                E32: 3800,
-        A33: "Won",          B33: "FALSE",   C33: 2000,                D33: "",                  E33: 2000,
-        A34: "Won",          B34: "TRUE",    C34: "",                  D34: 19800,               E34: 19800,
+        A27: "New",          B27: false,     C27: "",                  D27: 91000,               E27: 91000,
+        A28: "New",          B28: true,      C28: 24000,               D28: 6500,                E28: 30500,
+        A29: "Proposition",  B29: false,     C29: 15000,               D29: 65600,               E29: 80600,
+        A30: "Proposition",  B30: true,      C30: "",                  D30: 9000,                E30: 9000,
+        A31: "Qualified",    B31: false,     C31: 36000,               D31: 47500,               E31: 83500,
+        A32: "Qualified",    B32: true,      C32: "",                  D32: 3800,                E32: 3800,
+        A33: "Won",          B33: false,     C33: 2000,                D33: "",                  E33: 2000,
+        A34: "Won",          B34: true,      C34: "",                  D34: 19800,               E34: 19800,
         A35: "Total",        B35: "",        C35: 77000,               D35: 243200,              E35: 320200,
       });
     });
@@ -2479,14 +2490,14 @@ describe("Spreadsheet Pivot", () => {
       expect(getGrid(model)).toMatchObject({
         A25: "Stage",        B25: "Active",  C25: "Total",             D25: "",
         A26: "",             B26: "",        C26: "Expected Revenue",  D26: "Opportunity",
-        A27: "New",          B27: "FALSE",   C27: 91000,               D27: 4,
-        A28: "New",          B28: "TRUE",    C28: 30500,               D28: 3,
-        A29: "Proposition",  B29: "FALSE",   C29: 80600,               D29: 3,
-        A30: "Proposition",  B30: "TRUE",    C30: 9000,                D30: 2,
-        A31: "Qualified",    B31: "FALSE",   C31: 83500,               D31: 4,
-        A32: "Qualified",    B32: "TRUE",    C32: 3800,                D32: 1,
-        A33: "Won",          B33: "FALSE",   C33: 2000,                D33: 1,
-        A34: "Won",          B34: "TRUE",    C34: 19800,               D34: 3,
+        A27: "New",          B27: false,     C27: 91000,               D27: 4,
+        A28: "New",          B28: true,      C28: 30500,               D28: 3,
+        A29: "Proposition",  B29: false,     C29: 80600,               D29: 3,
+        A30: "Proposition",  B30: true,      C30: 9000,                D30: 2,
+        A31: "Qualified",    B31: false,     C31: 83500,               D31: 4,
+        A32: "Qualified",    B32: true,      C32: 3800,                D32: 1,
+        A33: "Won",          B33: false,     C33: 2000,                D33: 1,
+        A34: "Won",          B34: true,      C34: 19800,               D34: 3,
         A35: "Total",        B35: "",        C35: 320200,              D35: 21,
       });
     });
@@ -2507,14 +2518,14 @@ describe("Spreadsheet Pivot", () => {
       // prettier-ignore
       expect(getGrid(model)).toMatchObject({
         A25: "My pivot",     B25: "",        C25: "Expected Revenue",
-        A26: "New",          B26: "FALSE",   C26: 91000,
-        A27: "New",          B27: "TRUE",    C27: 30500,
-        A28: "Proposition",  B28: "FALSE",   C28: 80600,
-        A29: "Proposition",  B29: "TRUE",    C29: 9000,
-        A30: "Qualified",    B30: "FALSE",   C30: 83500,
-        A31: "Qualified",    B31: "TRUE",    C31: 3800,
-        A32: "Won",          B32: "FALSE",   C32: 2000,
-        A33: "Won",          B33: "TRUE",    C33: 19800,
+        A26: "New",          B26: false,     C26: 91000,
+        A27: "New",          B27: true,      C27: 30500,
+        A28: "Proposition",  B28: false,     C28: 80600,
+        A29: "Proposition",  B29: true,      C29: 9000,
+        A30: "Qualified",    B30: false,     C30: 83500,
+        A31: "Qualified",    B31: true,      C31: 3800,
+        A32: "Won",          B32: false,     C32: 2000,
+        A33: "Won",          B33: true,      C33: 19800,
         A34: "Total",        B34: "",        C34: 320200,
       });
     });
@@ -2535,14 +2546,14 @@ describe("Spreadsheet Pivot", () => {
       // prettier-ignore
       expect(getGrid(model)).toMatchObject({
         A25: "Stage",        B25: "Active", C25: "Total",
-        A26: "New",          B26: "FALSE",  C26: 91000,
-        A27: "New",          B27: "TRUE",   C27: 30500,
-        A28: "Proposition",  B28: "FALSE",  C28: 80600,
-        A29: "Proposition",  B29: "TRUE",   C29: 9000,
-        A30: "Qualified",    B30: "FALSE",  C30: 83500,
-        A31: "Qualified",    B31: "TRUE",   C31: 3800,
-        A32: "Won",          B32: "FALSE",  C32: 2000,
-        A33: "Won",          B33: "TRUE",   C33: 19800,
+        A26: "New",          B26: false,    C26: 91000,
+        A27: "New",          B27: true,     C27: 30500,
+        A28: "Proposition",  B28: false,    C28: 80600,
+        A29: "Proposition",  B29: true,     C29: 9000,
+        A30: "Qualified",    B30: false,    C30: 83500,
+        A31: "Qualified",    B31: true,     C31: 3800,
+        A32: "Won",          B32: false,    C32: 2000,
+        A33: "Won",          B33: true,     C33: 19800,
         A34: "Total",        B34: "",       C34: 320200,
       });
     });
@@ -2564,14 +2575,14 @@ describe("Spreadsheet Pivot", () => {
       expect(getGrid(model, "A25:C35")).toMatchObject({
         A25: "Stage",        B25: "Active",            C25: "Total",
         A26: "",             B26: "",                  C26: "Expected Revenue",
-        A27: "New",          B27: "FALSE",             C27: 91000,
-        A28: "New",          B28: "TRUE",              C28: 30500,
-        A29: "Proposition",  B29: "FALSE",             C29: 80600,
-        A30: "Proposition",  B30: "TRUE",              C30: 9000,
-        A31: "Qualified",    B31: "FALSE",             C31: 83500,
-        A32: "Qualified",    B32: "TRUE",              C32: 3800,
-        A33: "Won",          B33: "FALSE",             C33: 2000,
-        A34: "Won",          B34: "TRUE",              C34: 19800,
+        A27: "New",          B27: false,               C27: 91000,
+        A28: "New",          B28: true,                C28: 30500,
+        A29: "Proposition",  B29: false,               C29: 80600,
+        A30: "Proposition",  B30: true,                C30: 9000,
+        A31: "Qualified",    B31: false,               C31: 83500,
+        A32: "Qualified",    B32: true,                C32: 3800,
+        A33: "Won",          B33: false,               C33: 2000,
+        A34: "Won",          B34: true,                C34: 19800,
         A35: "",             B35: "",                  C35: "",
       });
     });
@@ -2593,8 +2604,8 @@ describe("Spreadsheet Pivot", () => {
       expect(getGrid(model, "A25:D29")).toMatchObject({
         A25: "Stage",        B25: "Active",  C25: "Eden",              D25: "",
         A26: "",             B26: "",        C26: "Expected Revenue",  D26: "",
-        A27: "New",          B27: "FALSE",   C27: "",                  D27: "",
-        A28: "New",          B28: "TRUE",    C28: 24000,               D28: "",
+        A27: "New",          B27: false,     C27: "",                  D27: "",
+        A28: "New",          B28: true,      C28: 24000,               D28: "",
         A29: "",             B29: "",        C29: "",                  D29: "",
       });
     });
@@ -3023,5 +3034,128 @@ describe("Spreadsheet arguments parsing", () => {
       ["",            "Price",  "Price", "Price"],
       ["Total",       "10",     "20",    "30"],
     ]);
+  });
+
+  describe("Pivot empty values", () => {
+    /**
+     * Alice/Table and Bob/Chair have no data at all, while Bob/Table aggregates to a real zero.
+     */
+    function createModelWithEmptyPivotValues(measure: Partial<PivotCoreMeasure> = {}) {
+      // prettier-ignore
+      const grid = {
+        A1: "Customer", B1: "Product", C1: "Amount", E1: "=PIVOT(1)",
+        A2: "Alice",    B2: "Chair",   C2: "10",
+        A3: "Bob",      B3: "Table",   C3: "0",
+      };
+      const model = createModelFromGrid(grid);
+      addPivot(model, "A1:C3", {
+        rows: [{ fieldName: "Customer" }],
+        columns: [{ fieldName: "Product" }],
+        measures: [{ id: "Amount:sum", fieldName: "Amount", aggregator: "sum", ...measure }],
+      });
+      return model;
+    }
+
+    test("Empty pivot values are blank by default", () => {
+      const model = createModelWithEmptyPivotValues();
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "E1:H5")).toEqual([
+        ["Pivot",  "Chair",  "Table",  "Total"],
+        ["",       "Amount", "Amount", "Amount"],
+        ["Alice",  "10",     "",       "10"],
+        ["Bob",    "",       "0",      "0"],
+        ["Total",  "10",     "0",      "10"],
+      ]);
+    });
+
+    test("Empty pivot values can be displayed as a dash", () => {
+      const model = createModelWithEmptyPivotValues();
+      updatePivot(model, "1", { style: { emptyValueDisplay: "dash" } });
+
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "E1:H5")).toEqual([
+        ["Pivot",  "Chair",  "Table",  "Total"],
+        ["",       "Amount", "Amount", "Amount"],
+        ["Alice",  "10",     "\u2014",      "10"],
+        ["Bob",    "\u2014",      "0",      "0"],
+        ["Total",  "10",     "0",      "10"],
+      ]);
+    });
+
+    test("Empty pivot values can be displayed as a zero", () => {
+      const model = createModelWithEmptyPivotValues();
+      updatePivot(model, "1", { style: { emptyValueDisplay: "zero" } });
+
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "E1:H5")).toEqual([
+        ["Pivot",  "Chair",  "Table",  "Total"],
+        ["",       "Amount", "Amount", "Amount"],
+        ["Alice",  "10",     "0",      "10"],
+        ["Bob",    "0",      "0",      "0"],
+        ["Total",  "10",     "0",      "10"],
+      ]);
+    });
+
+    test("A measure aggregating to zero is not an empty value", () => {
+      const model = createModelWithEmptyPivotValues();
+      updatePivot(model, "1", { style: { emptyValueDisplay: "dash" } });
+
+      // Bob/Table sums to 0, it keeps its value while Bob/Chair has no data at all
+      expect(getEvaluatedCell(model, "G4")).toMatchObject({ value: 0 });
+      expect(getEvaluatedCell(model, "F4")).toMatchObject({ value: "\u2014" });
+    });
+
+    test("The measure format is kept when empty values are displayed as a zero", () => {
+      const model = createModelWithEmptyPivotValues({ format: "#,##0.00" });
+      updatePivot(model, "1", { style: { emptyValueDisplay: "zero" } });
+
+      expect(getEvaluatedCell(model, "G3")).toMatchObject({ value: 0, format: "#,##0.00" });
+      expect(getCellContent(model, "G3")).toBe("0.00");
+    });
+
+    test("The dash placeholder is rendered as is, whatever the measure format", () => {
+      const model = createModelWithEmptyPivotValues({ format: "#,##0.00" });
+      updatePivot(model, "1", { style: { emptyValueDisplay: "dash" } });
+
+      expect(getCellContent(model, "G3")).toBe("\u2014");
+    });
+
+    test("Errors are not replaced by the empty value placeholder", () => {
+      const model = createModelWithEmptyPivotValues();
+      const sheetId = model.getters.getActiveSheetId();
+      updatePivot(model, "1", {
+        style: { emptyValueDisplay: "dash" },
+        measures: [
+          {
+            id: "Broken",
+            fieldName: "Broken",
+            aggregator: "sum",
+            computedBy: { formula: "=1/0", sheetId },
+          },
+        ],
+      });
+
+      expect(getEvaluatedCell(model, "F3").value).toBe(CellErrorType.DivisionByZero);
+    });
+
+    test("PIVOT.VALUE is not affected by the empty value display", () => {
+      const model = createModelWithEmptyPivotValues();
+      updatePivot(model, "1", { style: { emptyValueDisplay: "dash" } });
+      setCellContent(
+        model,
+        "A10",
+        '=PIVOT.VALUE(1,"Amount:sum","Customer","Alice","Product","Table")'
+      );
+
+      expect(getEvaluatedCell(model, "A10")).toMatchObject({ value: "" });
+    });
+
+    test("Empty values are right aligned like the other pivot values", () => {
+      const model = createModelWithEmptyPivotValues();
+      updatePivot(model, "1", { style: { emptyValueDisplay: "dash" } });
+      const sheetId = model.getters.getActiveSheetId();
+
+      expect(model.getters.getCellComputedStyle(toCellPosition(sheetId, "G3")).align).toBe("right");
+    });
   });
 });
