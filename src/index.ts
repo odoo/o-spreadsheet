@@ -197,15 +197,6 @@ import {
 import { sidePanelRegistry } from "./registries/side_panel_registry";
 import "./registries/side_panel_registry_definition";
 import { topbarComponentRegistry } from "./registries/topbar_component_registry";
-import { DependencyContainer } from "./store_engine/dependency_container";
-import {
-  proxifyStoreMutation,
-  useLocalStore,
-  useStore,
-  useStoreProvider,
-} from "./store_engine/store_hooks";
-import { ModelStore } from "./stores/model_store";
-import { SpreadsheetStore } from "./stores/spreadsheet_store";
 import { CHART_TYPES, schemeToColorScale } from "./types/chart/chart";
 import { errorTypes } from "./types/errors";
 import { AddFunctionDescription } from "./types/functions";
@@ -412,7 +403,6 @@ import { dynamicToStaticFormulaRegistry } from "./registries/dynamic_to_static_f
 import { onIterationEndEvaluationRegistry } from "./registries/evaluation_registry";
 import { performanceRegistry } from "./registries/performance_registry";
 import { specificRangeTransformRegistry } from "./registries/srt_registry";
-import { globalStores } from "./store_engine/store_registries";
 
 export const helpers = {
   arg,
@@ -598,17 +588,6 @@ export const compatibility: {
   App,
 };
 
-export const stores = {
-  useStoreProvider,
-  proxifyStoreMutation,
-  DependencyContainer,
-  ModelStore,
-  SpreadsheetStore,
-  useStore,
-  useLocalStore,
-  globalStores,
-};
-
 export const owlPlugins = {
   OwlPluginWithModel,
   ClientFocusPlugin,
@@ -648,7 +627,6 @@ export type {
   NonSquishableFunctionRegistry,
 } from "./functions/function_registry";
 export { categories } from "./functions/function_registry_population";
-export type { StoreConstructor, StoreParams } from "./types/store_engine";
 export function addFunction(functionName: string, functionDescription: AddFunctionDescription) {
   functionRegistry.add(functionName, functionDescription);
   return {

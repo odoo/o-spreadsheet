@@ -9,7 +9,7 @@ import { createTable, hideColumns, setCellContent } from "../test_helpers/comman
 import { mountSpreadsheet, nextTick } from "../test_helpers/helpers";
 import { makeOwlPluginManager, spyPluginCreation } from "../test_helpers/owl_plugins_helpers";
 
-describe("Hovered Table Store", () => {
+describe("Hovered Table Plugin", () => {
   let hoveredCellOverlayPlugin: PluginInstance<typeof CellHoverOverlayPlugin>;
   let hoveredCellPlugin: PluginInstance<typeof HoveredCellPlugin>;
   let model: Model;
@@ -71,7 +71,7 @@ describe("Hovered Table Store", () => {
 });
 
 describe("Spreadsheet integration tests", () => {
-  test("Hovered table store is only present in dashboard mode", async () => {
+  test("Hovered table plugin is only present in dashboard mode", async () => {
     const model = new Model();
     createTable(model, "A1:A2");
     setCellContent(model, "A2", "Data");

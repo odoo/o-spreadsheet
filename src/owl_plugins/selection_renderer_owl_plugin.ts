@@ -48,7 +48,7 @@ export class SelectionRendererPlugin extends OwlPluginWithModel {
 
   private getRenderingState(renderingContext: GridRenderingContext): SelectionRenderingState {
     // FIXME: during the rendering process, we need to render the sheet/viewports of the GridRenderingContext
-    // But in stores, there's nothing preventing us to call the getters or to use the store state, and draw
+    // But in plugins, there's nothing preventing us to call the getters or to use the plugin state, and draw
     // at the wrong position. We should think of a way to improve that.
     const { viewports, sheetId, selectedZones: zones } = renderingContext;
 

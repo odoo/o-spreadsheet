@@ -113,7 +113,7 @@ describe("Autofill", () => {
     expect(autoFill["autofillZone"]).toEqual(toZone(expected));
   });
 
-  test("Autofill zone is rendered through the renderer store", () => {
+  test("Autofill zone is rendered through the renderer plugin", () => {
     const { ctx, isDotOutlined } = watchDashedOutline(model, getPlugin);
 
     autofillSelect(model, "A1", "A2");

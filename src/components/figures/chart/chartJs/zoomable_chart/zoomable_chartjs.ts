@@ -301,8 +301,8 @@ export class ZoomableChartJsComponent extends ChartJsComponent {
   }
 
   /**
-   * Compute min and max from the store, adjusting them if needed for non linear scales.
-   * Getting the value from the store, we have to ensure that the values are integers for
+   * Compute min and max from the plugin, adjusting them if needed for non linear scales.
+   * Getting the value from the plugin, we have to ensure that the values are integers for
    * non linear scales (bar and category). To select a bar in the chart, we have to include
    * the whole bar, which means that for the i-th bar, the selected min should be <= i and
    * the selected max should be >= i, so using the Math.floor and Math.ceil functions is

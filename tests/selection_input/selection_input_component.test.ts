@@ -10,9 +10,7 @@ import { render } from "../../src/helpers/owl3_helpers";
 import { toZone, zoneToXc } from "../../src/helpers/zones";
 import { Component, useSubEnv } from "../../src/owl3_compatibility_layer";
 import { HighlightPlugin } from "../../src/owl_plugins/highlight_plugin";
-import { useStoreProvider } from "../../src/store_engine/store_hooks";
-import { ModelStore } from "../../src/stores/model_store";
-import { OwlPluginGetter, SpreadsheetChildEnv } from "../../src/types/spreadsheet_env";
+import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import {
   activateSheet,
   addCellToSelection,
@@ -93,8 +91,6 @@ class Parent extends Component<any> {
     useSubEnv({
       model: this.props.model,
     });
-    const stores = useStoreProvider();
-    stores.inject(ModelStore, this.props.model);
     this.initialRanges = this.props.config.initialRanges;
     this.hasSingleRange = this.props.config.hasSingleRange;
     this.colors.set(this.props.config.colors);
@@ -128,8 +124,6 @@ class MultiParent extends Component<any> {
     useSubEnv({
       model: this.props.model,
     });
-    const stores = useStoreProvider();
-    stores.inject(ModelStore, this.props.model);
   }
 }
 
@@ -169,7 +163,7 @@ async function createSelectionInput(
   const id = (parent as Parent).id;
   return {
     parent: parent as Parent,
-    env: parent.env as SpreadsheetChildEnv,
+    env: parent.env as SpreadsheetActionEnv,
     getPlugin,
     model,
     id,

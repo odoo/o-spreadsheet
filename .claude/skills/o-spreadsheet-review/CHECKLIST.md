@@ -49,9 +49,9 @@ skip and cheap to fix, so do not suppress one for being small.
   charts or styles stale.
 - Evaluation commands skip the `validators`; an `EvaluationPlugin` may dispatch those and nothing
   else; no non-evaluation command may be dispatched while a top-level evaluation command is handled.
-- `drawLayer` comes from `UIPlugin` or a `SpreadsheetStore` — never from an `EvaluationPlugin`.
-- No business logic in components — delegate to plugins or stores.
-- UI state that is not document data belongs in `src/stores/`, not in a plugin.
+- `drawLayer` comes from `UIPlugin` or an Owl plugin — never from an `EvaluationPlugin`.
+- No business logic in components — delegate to model plugins or Owl plugins.
+- UI state that is not document data belongs in an Owl plugin (`src/owl_plugins/`), not in a model plugin.
 - Extension points go through `src/registries/`, not a hardcoded switch.
 
 ## Performance

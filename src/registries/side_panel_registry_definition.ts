@@ -1,6 +1,6 @@
 import type { SidePanelState } from "../components/side_panel/side_panel/side_panel_plugin";
 import { Getters } from "../types/getters";
-import { SpreadsheetChildEnv } from "../types/spreadsheet_env";
+import type { SpreadsheetActionEnv } from "../types/spreadsheet_env";
 import { Registry } from "./registry";
 
 //------------------------------------------------------------------------------
@@ -15,7 +15,7 @@ import { Registry } from "./registry";
  */
 
 export interface SidePanelContent {
-  title: string | ((env: SpreadsheetChildEnv, props: object) => string);
+  title: string | ((env: SpreadsheetActionEnv, props: object) => string);
   Body: any;
   Footer?: any;
   /**

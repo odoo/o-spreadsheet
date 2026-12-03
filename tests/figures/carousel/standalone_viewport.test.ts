@@ -11,7 +11,7 @@ import { buildSheetLink, range } from "../../../src/helpers/misc";
 import { zoneToXc } from "../../../src/helpers/zones";
 import { CellHoverOverlayPlugin } from "../../../src/owl_plugins/cell_hover_overlay_owl_plugin";
 import { DevicePixelRatioPlugin } from "../../../src/owl_plugins/device_pixel_ratio_owl_plugin";
-import { FormulaFingerprintPlugin } from "../../../src/owl_plugins/formula_fingerprints_store";
+import { FormulaFingerprintPlugin } from "../../../src/owl_plugins/formula_fingerprints_plugin";
 import { GridRenderer } from "../../../src/owl_plugins/grid_renderer_plugin";
 import { HoveredIconPlugin } from "../../../src/owl_plugins/hovered_icon_plugin";
 import { RendererPlugin } from "../../../src/owl_plugins/renderer_plugin";
@@ -306,11 +306,13 @@ describe("Standalone viewport", () => {
     addDataValidation(model, "A1:A2", "id", { type: "isBoolean", values: [] }, "blocking", "sh2");
 
     await mountViewport("A1:A2", { sheetId: "sh2" });
-    const iconStore = subActionEnv.getPlugin(HoveredIconPlugin);
-    expect(iconStore.hoveredIcon()).toBeUndefined();
+    const iconPlugin = subActionEnv.getPlugin(HoveredIconPlugin);
+    expect(iconPlugin.hoveredIcon()).toBeUndefined();
 
     await hoverGridIcon(subActionEnv, "A1");
-    expect(iconStore.hoveredIcon()).toMatchObject({ position: { sheetId: "sh2", col: 0, row: 0 } });
+    expect(iconPlugin.hoveredIcon()).toMatchObject({
+      position: { sheetId: "sh2", col: 0, row: 0 },
+    });
 
     await clickGridIcon(subActionEnv, "A1");
     expect(getCellContent(model, "A1", "sh2")).toEqual("TRUE");
@@ -368,17 +370,17 @@ describe("Standalone viewport", () => {
     const { env } = await mountSpreadsheet({ model });
 
     const mainZoomPlugin = env.getPlugin(ZoomPlugin);
-    const standaloneViewportStore = subActionEnv.getPlugin(ViewportsPlugin);
+    const standaloneViewportPlugin = subActionEnv.getPlugin(ViewportsPlugin);
 
     mainZoomPlugin.setZoom(2);
     await nextTick();
     expect(subZoomPlugin.zoomLevel()).toEqual(2);
-    expect(standaloneViewportStore.sheetViewDimension).toEqual({ width: 1000, height: 1000 });
+    expect(standaloneViewportPlugin.sheetViewDimension).toEqual({ width: 1000, height: 1000 });
 
     mainZoomPlugin.setZoom(0.5);
     await nextTick();
     expect(subZoomPlugin.zoomLevel()).toEqual(0.5);
-    expect(standaloneViewportStore.sheetViewDimension).toEqual({ width: 1000, height: 1000 });
+    expect(standaloneViewportPlugin.sheetViewDimension).toEqual({ width: 1000, height: 1000 });
     spy.mockRestore();
   });
 
@@ -387,18 +389,18 @@ describe("Standalone viewport", () => {
     setGrid(model, { A1: "Hello", B1: "World", C1: "!" }, "sh2");
 
     await mountViewport("A1:C3", { sheetId: "sh2" });
-    const overlayStore = subActionEnv.getPlugin(CellHoverOverlayPlugin);
-    expect(overlayStore.overlayColors().get(toCellPosition("sh2", "A1"))).toBeUndefined();
+    const overlayPlugin = subActionEnv.getPlugin(CellHoverOverlayPlugin);
+    expect(overlayPlugin.overlayColors().get(toCellPosition("sh2", "A1"))).toBeUndefined();
 
     await hoverCell(subActionEnv, "A1", 500);
     const color = TABLE_HOVER_BACKGROUND_COLOR;
 
-    expect(overlayStore.overlayColors().get(toCellPosition("sh2", "A1"))).toEqual(color);
-    expect(overlayStore.overlayColors().get(toCellPosition("sh2", "B1"))).toEqual(color);
-    expect(overlayStore.overlayColors().get(toCellPosition("sh2", "C1"))).toEqual(color);
-    expect(overlayStore.overlayColors().get(toCellPosition("sh2", "A2"))).toBeUndefined();
-    expect(overlayStore.overlayColors().get(toCellPosition("sh2", "B2"))).toBeUndefined();
-    expect(overlayStore.overlayColors().get(toCellPosition("sh2", "C2"))).toBeUndefined();
+    expect(overlayPlugin.overlayColors().get(toCellPosition("sh2", "A1"))).toEqual(color);
+    expect(overlayPlugin.overlayColors().get(toCellPosition("sh2", "B1"))).toEqual(color);
+    expect(overlayPlugin.overlayColors().get(toCellPosition("sh2", "C1"))).toEqual(color);
+    expect(overlayPlugin.overlayColors().get(toCellPosition("sh2", "A2"))).toBeUndefined();
+    expect(overlayPlugin.overlayColors().get(toCellPosition("sh2", "B2"))).toBeUndefined();
+    expect(overlayPlugin.overlayColors().get(toCellPosition("sh2", "C2"))).toBeUndefined();
     jest.useRealTimers();
   });
 

@@ -29,7 +29,7 @@ class ToggleProvidersHost extends Component {
 
 /**
  * An integrator can provide the RendererPlugin above the spreadsheet, so it outlives the
- * spreadsheet's plugins and stores: they must unregister from it when destroyed.
+ * spreadsheet's plugins: they must unregister from it when destroyed.
  */
 test("Destroyed spreadsheet providers unregister all their renderers from a surviving RendererPlugin", async () => {
   const model = new Model();

@@ -159,7 +159,7 @@ export type EvaluationGetters = {
   PluginGetters<typeof DynamicTranslate> &
   PluginGetters<typeof FormulaTrackerPlugin>;
 /**
- * The getters that can be used in the rendering-related stores and helpers. The SheetView and Selection getters should
+ * The getters that can be used in the rendering-related plugins and helpers. The SheetView and Selection getters should
  * not be used in those, they should use the values in the GridRenderingContext instead.
  */
 export type RenderingGetters = {

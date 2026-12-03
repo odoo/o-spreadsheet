@@ -53,7 +53,7 @@ import {
 import { computeFunctionsCache } from "../../src/formulas/compiler";
 import { getItemId } from "../../src/helpers/data_normalization";
 import { detectDateFormat } from "../../src/helpers/format/format";
-import { FormulaFingerprintPlugin } from "../../src/owl_plugins/formula_fingerprints_store";
+import { FormulaFingerprintPlugin } from "../../src/owl_plugins/formula_fingerprints_plugin";
 import { HighlightPlugin } from "../../src/owl_plugins/highlight_plugin";
 import { NotificationPlugin } from "../../src/owl_plugins/notification_owl_plugin";
 import { EvaluationPluginConstructor } from "../../src/plugins/evaluation_plugin";
@@ -61,8 +61,8 @@ import { topbarMenuRegistry } from "../../src/registries/menus/topbar_menu_regis
 import { GeoChartRegion } from "../../src/types/chart/geo_chart";
 import { Image } from "../../src/types/image";
 import { ModelExternalConfig } from "../../src/types/model";
+import { NotificationCallbacks } from "../../src/types/notification_callbacks";
 import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
-import { NotificationCallbacks } from "../../src/types/stores/notification_store_methods";
 import { XLSXExport } from "../../src/types/xlsx";
 import { isXLSXExportXMLFile } from "../../src/xlsx/helpers/xlsx_helper";
 import { fixLengthySheetNames, purgeSingleRowTables } from "../../src/xlsx/xlsx_writer";

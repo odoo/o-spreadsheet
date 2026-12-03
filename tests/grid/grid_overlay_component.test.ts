@@ -1417,21 +1417,21 @@ test("Mouse leave events correctly change the hovered cell", async () => {
   const { model, env } = await mountSpreadsheet();
   const sheetId = model.getters.getActiveSheetId();
 
-  const hoverStore = env.getPlugin(HoveredCellPlugin);
+  const hoverPlugin = env.getPlugin(HoveredCellPlugin);
 
   triggerMouseEvent(".o-grid-overlay", "pointermove", 10, 10);
-  expect(hoverStore.position()).toEqual({ sheetId, col: 0, row: 0 });
+  expect(hoverPlugin.position()).toEqual({ sheetId, col: 0, row: 0 });
 
   triggerMouseEvent(".o-grid-overlay", "mouseleave", 500, 500);
-  expect(hoverStore.position()).toEqual({ sheetId, col: 0, row: 0 }); // mouseleave while still inside the grid overlay => do not trigger an hover
+  expect(hoverPlugin.position()).toEqual({ sheetId, col: 0, row: 0 }); // mouseleave while still inside the grid overlay => do not trigger an hover
 
   triggerMouseEvent(".o-grid-overlay", "mouseenter", 500, 500);
   triggerMouseEvent(".o-grid-overlay", "mouseleave", 2000, 500); // mouseleave outside the grid
-  expect(hoverStore.position()).toEqual(undefined);
+  expect(hoverPlugin.position()).toEqual(undefined);
 
   triggerMouseEvent(".o-grid-overlay", "mouseenter", 500, 500);
   triggerMouseEvent(".o-grid-overlay", "mouseleave", 1000, 1000); // mouseleave exactly at the limit of the grid
-  expect(hoverStore.position()).toEqual(undefined);
+  expect(hoverPlugin.position()).toEqual(undefined);
 
   jest.useRealTimers();
 });

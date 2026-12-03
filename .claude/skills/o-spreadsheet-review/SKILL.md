@@ -65,7 +65,7 @@ Spawn one `general-purpose` agent per dimension below, **all in a single message
 | ----------------- | --------------------------------------------------------------------------- |
 | `correctness`     | Logic, edge cases, command state transitions, bounds, shared-object mutation |
 | `model-integrity` | undo/redo, collaborative, ranges, duplicate sheet, migrations, import/export |
-| `architecture`    | Plugin category and scopes, layering, stores vs plugins, registries          |
+| `architecture`    | Plugin category and scopes, layering, model plugins vs Owl plugins, registries          |
 | `performance`     | Hot paths: rendering, evaluation, large-range operations                     |
 | `tests`           | Coverage of new behavior, undo/redo and collab tests, determinism            |
 | `translations`    | `_t()` rules, `.translate` directives                                        |

@@ -1,5 +1,5 @@
 import { Plugin } from "@odoo/owl";
-import { NotificationCallbacks } from "../types/stores/notification_store_methods";
+import { NotificationCallbacks } from "../types/notification_callbacks";
 
 export class NotificationPlugin extends Plugin {
   notifyUser: NotificationCallbacks["notifyUser"] = (notification) =>

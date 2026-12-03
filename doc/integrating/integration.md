@@ -46,13 +46,13 @@ Spreadsheet component takes the following props:
 
 - `notifyUser`
   A function used to notify the user. It supports several levels of severity as well as a sticky behaviour.
-  See its [`interface`](../../src/types/stores/notification_store_methods.ts)
+  See its [`interface`](../../src/types/notification_callbacks.ts)
 - `askConfirmation`
   A function used to ask the user confirmation before applying a callback
 - `raiseError`
   A function to warn the user when a manipulation error occurs.
 
-The optional props should implement [`NotificationCallbacks`](../../src/types/stores/notification_store_methods.ts#L3).
+The optional props should implement [`NotificationCallbacks`](../../src/types/notification_callbacks.ts#L3).
 
 ## Model creation
 
@@ -162,7 +162,3 @@ const model = new Model(data, {
   },
 });
 ```
-
-## Managing application state with stores
-
-See [Managing application state with stores](/src/store_engine/README.md)

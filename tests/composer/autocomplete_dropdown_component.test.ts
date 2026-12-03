@@ -376,7 +376,7 @@ describe("Functions autocomplete", () => {
       await typeInComposer("hello");
       await keyDown({ key: "Enter" });
       expect(getCellText(model, "A2")).toBe("hello");
-      expect(parent.env.getStore(CellComposerPlugin).editionMode()).toBe("inactive");
+      expect(getPlugin(CellComposerPlugin).editionMode()).toBe("inactive");
     });
 
     test("autocomplete proposal can be automatically expanded", async () => {

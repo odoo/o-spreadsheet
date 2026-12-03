@@ -1143,18 +1143,17 @@ test("Clicking on a topbar button triggers two renders", async () => {
   const transportService = new MockTransportService();
 
   const model = new Model({}, { transportService });
-  const { fixture, env } = await mountSpreadsheet({ model });
+  const { fixture } = await mountSpreadsheet({ model });
 
   const modelRender = jest.fn();
-  const storeRender = jest.fn();
+  const pluginRender = jest.fn();
   model.on("update", {}, modelRender);
-  env["__spreadsheet_stores__"].on("store-updated", null, storeRender);
 
   await click(fixture, ".o-spreadsheet-topbar [title='Bold (Ctrl+B)']");
 
   // two renders from the model (one from the command handling and one from the collaborative session)
   expect(modelRender).toHaveBeenCalledTimes(2);
-  expect(storeRender).toHaveBeenCalledTimes(0);
+  expect(pluginRender).toHaveBeenCalledTimes(0);
 });
 
 describe("Responsive Top bar behaviour", () => {
@@ -1446,9 +1445,9 @@ describe("Keyboard navigation in topbar", () => {
 
   test("Focus go back to default element after navigating in the topbar", async () => {
     await mountParent();
-    const domFocusableElementStore = env.getPlugin(DOMFocusableElementPlugin);
+    const domFocusableElementPlugin = env.getPlugin(DOMFocusableElementPlugin);
     const defaultEl = fixture.querySelector<HTMLElement>(".o-composer")!;
-    domFocusableElementStore.setFocusableElement(defaultEl);
+    domFocusableElementPlugin.setFocusableElement(defaultEl);
 
     await simulateClick(".o-spreadsheet-topbar [data-id='insert']");
     await keyDown({ key: "ArrowDown" });

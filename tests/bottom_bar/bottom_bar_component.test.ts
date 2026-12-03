@@ -375,16 +375,13 @@ describe("BottomBar component", () => {
       "Pressing %s ends the edition and yields back the DOM focus",
       async (key) => {
         const sheetName = fixture.querySelector<HTMLElement>(".o-sheet-name")!;
-        const triggerRender = jest.fn();
-        env["__spreadsheet_stores__"].on("store-updated", null, triggerRender);
         // will give focus back to the component main node
         triggerMouseEvent(sheetName, "dblclick");
         await nextTick();
         sheetName.textContent = "New name";
-        expect(triggerRender).not.toHaveBeenCalled();
         await keyDown({ key });
-        const focusableElementStore = env.getPlugin(DOMFocusableElementPlugin);
-        expect(focusableElementStore.focus).toHaveBeenCalled();
+        const focusableElementPlugin = env.getPlugin(DOMFocusableElementPlugin);
+        expect(focusableElementPlugin.focus).toHaveBeenCalled();
       }
     );
 

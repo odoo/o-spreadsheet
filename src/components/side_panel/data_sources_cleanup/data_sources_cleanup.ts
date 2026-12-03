@@ -4,7 +4,7 @@ import { UID } from "../../../types/misc";
 import { OSComponent } from "../../os_component";
 import { Checkbox } from "../components/checkbox/checkbox";
 import { Section } from "../components/section/section";
-import { DataSourcesCleanupPlugin } from "./data_sources_cleanup_store";
+import { DataSourcesCleanupPlugin } from "./data_sources_cleanup_plugin";
 
 interface State {
   uncheckedDataSources: Record<UID, boolean>;

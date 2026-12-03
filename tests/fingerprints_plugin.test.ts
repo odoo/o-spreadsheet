@@ -1,6 +1,6 @@
 import { PluginInstance } from "@odoo/owl";
 import { Model } from "../src";
-import { FormulaFingerprintPlugin } from "../src/owl_plugins/formula_fingerprints_store";
+import { FormulaFingerprintPlugin } from "../src/owl_plugins/formula_fingerprints_plugin";
 import {
   activateSheet,
   createSheet,

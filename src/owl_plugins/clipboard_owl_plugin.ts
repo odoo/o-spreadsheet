@@ -43,7 +43,7 @@ interface InsertDeleteCellsTargets {
 }
 
 /**
- * Clipboard Store
+ * Clipboard Plugin
  *
  * This clipboard manages all cut/copy/paste interactions internal to the
  * application, and with the OS clipboard as well.

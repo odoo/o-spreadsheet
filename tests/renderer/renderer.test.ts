@@ -34,7 +34,7 @@ import { COLOR_THEMES } from "../../src/helpers/color_themes";
 import { fontSizeInPixels, getContextFontSize } from "../../src/helpers/text_helper";
 import { toZone } from "../../src/helpers/zones";
 import { CellHoverOverlayPlugin } from "../../src/owl_plugins/cell_hover_overlay_owl_plugin";
-import { FormulaFingerprintPlugin } from "../../src/owl_plugins/formula_fingerprints_store";
+import { FormulaFingerprintPlugin } from "../../src/owl_plugins/formula_fingerprints_plugin";
 import { GridRenderer } from "../../src/owl_plugins/grid_renderer_plugin";
 import { HoveredCellPlugin } from "../../src/owl_plugins/hovered_cell_owl_plugin";
 import { RendererPlugin } from "../../src/owl_plugins/renderer_plugin";
@@ -111,7 +111,7 @@ function setRenderer(
   layers: LayerName[] = ["Background"],
   extraPlugins: PluginConstructor[] = []
 ) {
-  const { container, getPlugin } = makeOwlPluginManager(
+  const { getPlugin } = makeOwlPluginManager(
     [SelectionRendererPlugin, GridRenderer, ...extraPlugins],
     { model }
   );
@@ -132,7 +132,7 @@ function setRenderer(
     }
   };
   const sheetId = model.getters.getActiveSheetId();
-  return { model, gridRenderer, drawGridRenderer, container, sheetId, getPlugin };
+  return { model, gridRenderer, drawGridRenderer, sheetId, getPlugin };
 }
 
 describe("renderer", () => {

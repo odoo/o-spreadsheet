@@ -378,7 +378,7 @@ describe("Composer / selectionInput interactions", () => {
 
       // focus selection input
       await simulateClick(".o-selection-input input");
-      expect(env.getStore(CellComposerPlugin).editionMode()).toBe("inactive");
+      expect(getPlugin(CellComposerPlugin).editionMode()).toBe("inactive");
     }
   );
 
@@ -506,7 +506,7 @@ test("Commands rejected on locked sheet trigger a notification", async () => {
   });
 });
 
-test("Spreadsheet main viewport store follows the active sheet", async () => {
+test("Spreadsheet main viewport plugin follows the active sheet", async () => {
   ({ env, getPlugin, fixture, model } = await mountSpreadsheet({ model: new Model() }));
   createSheet(model, { sheetId: "sh2" });
   const viewPlugin = env.getPlugin(ViewportsPlugin);

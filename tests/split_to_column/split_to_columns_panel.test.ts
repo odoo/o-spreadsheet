@@ -49,7 +49,7 @@ describe("split to columns sidePanel component", () => {
     expect(values).toContain("auto");
   });
 
-  test("Editing the separator select updates the store", async () => {
+  test("Editing the separator select updates the plugin", async () => {
     await editSelectComponent(".o-split-to-cols-panel .o-select", ",");
     expect(splitToColumnsPlugin.separatorValue()).toBe(",");
 
