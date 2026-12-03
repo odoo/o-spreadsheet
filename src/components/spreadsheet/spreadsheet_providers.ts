@@ -4,6 +4,7 @@ import { Model } from "../../model";
 import { CellHoverOverlayPlugin } from "../../owl_plugins/cell_hover_overlay_owl_plugin";
 import { ClientFocusPlugin } from "../../owl_plugins/client_focus_plugin";
 import { ClipboardPlugin } from "../../owl_plugins/clipboard_owl_plugin";
+import { CustomNumberFormatPlugin } from "../../owl_plugins/custom_number_format_plugin";
 import { DevicePixelRatioPlugin } from "../../owl_plugins/device_pixel_ratio_owl_plugin";
 import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
 import { FocusedSelectionInputPlugin } from "../../owl_plugins/focused_selection_input_plugin";
@@ -94,6 +95,7 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
       HoveredIconPlugin,
       FocusedSelectionInputPlugin,
       SidePanelPlugin,
+      CustomNumberFormatPlugin,
     ],
     {
       popoverContainerRectSignal: spreadsheetRectPlugin.rect,
