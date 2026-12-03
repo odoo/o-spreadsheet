@@ -1389,3 +1389,68 @@ test("edited cell follows a column added by another user", () => {
   });
   expect(getActivePosition(alice)).toBe("C1");
 });
+
+describe("Enter after a sequence of Tab", () => {
+  test("Enter goes below the cell where the Tab sequence started", () => {
+    selectCell(model, "B2");
+    composerPlugin.startEdition("a");
+    composerPlugin.stopEdition("right");
+    composerPlugin.startEdition("b");
+    composerPlugin.stopEdition("right");
+    composerPlugin.startEdition("c");
+    composerPlugin.stopEdition("down");
+    expect(getActivePosition(model)).toBe("B3");
+  });
+
+  test("Enter goes below the start cell after Shift+Tab", () => {
+    selectCell(model, "C2");
+    composerPlugin.startEdition("a");
+    composerPlugin.stopEdition("right");
+    composerPlugin.startEdition("b");
+    composerPlugin.stopEdition("left");
+    composerPlugin.startEdition("c");
+    composerPlugin.stopEdition("left");
+    composerPlugin.startEdition("d");
+    composerPlugin.stopEdition("down");
+    expect(getActivePosition(model)).toBe("C3");
+  });
+
+  test("Enter without previous Tab goes below the edited cell", () => {
+    selectCell(model, "B2");
+    composerPlugin.startEdition("a");
+    composerPlugin.stopEdition("down");
+    expect(getActivePosition(model)).toBe("B3");
+  });
+
+  test("Tab sequence is reset by a second Enter", () => {
+    selectCell(model, "B2");
+    composerPlugin.startEdition("a");
+    composerPlugin.stopEdition("right");
+    composerPlugin.startEdition("b");
+    composerPlugin.stopEdition("down");
+    composerPlugin.startEdition("c");
+    composerPlugin.stopEdition("right");
+    composerPlugin.startEdition("d");
+    composerPlugin.stopEdition("down");
+    expect(getActivePosition(model)).toBe("B4");
+  });
+
+  test("Tab sequence is reset when selecting another cell", () => {
+    selectCell(model, "B2");
+    composerPlugin.startEdition("a");
+    composerPlugin.stopEdition("right");
+    selectCell(model, "E5");
+    composerPlugin.startEdition("b");
+    composerPlugin.stopEdition("down");
+    expect(getActivePosition(model)).toBe("E6");
+  });
+
+  test("Shift+Enter goes above the cell where the Tab sequence started", () => {
+    selectCell(model, "B2");
+    composerPlugin.startEdition("a");
+    composerPlugin.stopEdition("right");
+    composerPlugin.startEdition("b");
+    composerPlugin.stopEdition("up");
+    expect(getActivePosition(model)).toBe("B1");
+  });
+});
