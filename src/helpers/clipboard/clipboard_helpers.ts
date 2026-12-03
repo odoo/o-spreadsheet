@@ -458,7 +458,11 @@ export const applyClipboardHandlersPaste = (
   handlers.forEach(({ handlerName, handler }) => {
     const data = expandedData[handlerName];
     if (data) {
-      handler.paste(target, data, options, positions);
+      if (options.targetFigureId && !options.pasteOption) {
+        handler.pasteIntoFigure(target, data, options, positions);
+      } else {
+        handler.paste(target, data, options, positions);
+      }
     }
   });
 };
