@@ -2,6 +2,8 @@ import { Plugin } from "@odoo/owl";
 import { NotificationCallbacks } from "../types/notification_callbacks";
 
 export class NotificationPlugin extends Plugin {
+  static id = "NotificationPlugin";
+
   notifyUser: NotificationCallbacks["notifyUser"] = (notification) =>
     window.alert(notification.text);
   askConfirmation: NotificationCallbacks["askConfirmation"] = (content, confirm, cancel) => {
@@ -15,10 +17,4 @@ export class NotificationPlugin extends Plugin {
     window.alert(text);
     callback?.();
   };
-
-  updateNotificationCallbacks(methods: Partial<NotificationCallbacks>) {
-    this.notifyUser = methods.notifyUser || this.notifyUser;
-    this.raiseError = methods.raiseError || this.raiseError;
-    this.askConfirmation = methods.askConfirmation || this.askConfirmation;
-  }
 }

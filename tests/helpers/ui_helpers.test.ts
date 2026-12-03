@@ -73,7 +73,7 @@ describe("Interactive rename sheet", () => {
     model = new Model({});
     env = makeSpreadsheetActionTestEnv(model);
     const notificationPlugin = env.getPlugin(NotificationPlugin);
-    notificationPlugin.updateNotificationCallbacks({ raiseError: raiseErrorSpy });
+    Object.assign(notificationPlugin, { raiseError: raiseErrorSpy });
   });
 
   test.each([
@@ -117,7 +117,7 @@ describe("Interactive Freeze columns/rows", () => {
     const raiseError = jest.fn();
     const env = makeSpreadsheetActionTestEnv(model);
     const notificationPlugin = env.getPlugin(NotificationPlugin);
-    notificationPlugin.updateNotificationCallbacks({ raiseError });
+    Object.assign(notificationPlugin, { raiseError });
     interactiveFreezeColumnsRows(env, dimension as Dimension, 2);
     expect(raiseError).toHaveBeenCalled();
   });
@@ -143,7 +143,7 @@ describe("UI Helpers", () => {
     };
     env = makeSpreadsheetActionTestEnv(model);
     const notificationPlugin = env.getPlugin(NotificationPlugin);
-    notificationPlugin.updateNotificationCallbacks({
+    Object.assign(notificationPlugin, {
       raiseError,
       askConfirmation,
       notifyUser: notifyUserTextSpy,
@@ -407,7 +407,7 @@ describe("UI Helpers", () => {
       anchor = toCartesian("A2");
       const env = makeSpreadsheetActionTestEnv(model);
       const notificationPlugin = env.getPlugin(NotificationPlugin);
-      notificationPlugin.updateNotificationCallbacks({ askConfirmation });
+      Object.assign(notificationPlugin, { askConfirmation });
 
       interactiveSortSelection(env, sheetId, anchor, zone, "desc");
       expect(askConfirmation).toHaveBeenCalled();
@@ -420,7 +420,7 @@ describe("UI Helpers", () => {
       const contiguousZone = model.getters.getContiguousZone(sheetId, zone);
       const env = makeSpreadsheetActionTestEnv(model);
       const notificationPlugin = env.getPlugin(NotificationPlugin);
-      notificationPlugin.updateNotificationCallbacks({ askConfirmation });
+      Object.assign(notificationPlugin, { askConfirmation });
 
       interactiveSortSelection(env, sheetId, anchor, contiguousZone, "desc");
       expect(askConfirmation).not.toHaveBeenCalled();
@@ -433,7 +433,7 @@ describe("UI Helpers", () => {
       anchor = toCartesian("A3");
       const env = makeSpreadsheetActionTestEnv(model);
       const notificationPlugin = env.getPlugin(NotificationPlugin);
-      notificationPlugin.updateNotificationCallbacks({ askConfirmation });
+      Object.assign(notificationPlugin, { askConfirmation });
 
       interactiveSortSelection(env, sheetId, anchor, zone, "desc");
       expect(getCellsObject(model, sheetId)).toMatchObject({
@@ -456,7 +456,7 @@ describe("UI Helpers", () => {
       anchor = toCartesian("A3");
       const env = makeSpreadsheetActionTestEnv(model);
       const notificationPlugin = env.getPlugin(NotificationPlugin);
-      notificationPlugin.updateNotificationCallbacks({ askConfirmation });
+      Object.assign(notificationPlugin, { askConfirmation });
 
       interactiveSortSelection(env, sheetId, anchor, zone, "desc");
       expect(getCellsObject(model, sheetId)).toMatchObject({
@@ -479,7 +479,7 @@ describe("UI Helpers", () => {
     model = createModelFromGrid({ A1: "9", A2: "8", A3: "=CHOOSECOLS(A1:A2, 1)" });
     const env = makeSpreadsheetActionTestEnv(model);
     const notificationPlugin = env.getPlugin(NotificationPlugin);
-    notificationPlugin.updateNotificationCallbacks({ raiseError });
+    Object.assign(notificationPlugin, { raiseError });
 
     interactiveSortSelection(env, sheetId, toCartesian("A1"), toZone("A1:A4"), "asc");
     expect(raiseError).toHaveBeenCalledWith("Cannot sort a zone with array formulas.");
@@ -490,7 +490,7 @@ describe("UI Helpers", () => {
     model = createModelFromGrid({ A1: "9", A2: "8", B1: "1", C1: "=MMULT(A1:A2, A1:B1)" });
     const env = makeSpreadsheetActionTestEnv(model);
     const notificationPlugin = env.getPlugin(NotificationPlugin);
-    notificationPlugin.updateNotificationCallbacks({ raiseError });
+    Object.assign(notificationPlugin, { raiseError });
 
     interactiveSortSelection(env, sheetId, toCartesian("C1"), toZone("C1:D2"), "asc");
     expect(raiseError).toHaveBeenCalledTimes(1);
@@ -549,7 +549,7 @@ describe("UI Helpers", () => {
       anchor = toCartesian("B2");
       const env = makeSpreadsheetActionTestEnv(model);
       const notificationPlugin = env.getPlugin(NotificationPlugin);
-      notificationPlugin.updateNotificationCallbacks({ raiseError });
+      Object.assign(notificationPlugin, { raiseError });
 
       interactiveSortSelection(env, sheetId, anchor, contiguousZone, "asc");
       expect(raiseError).toHaveBeenCalled();
@@ -579,7 +579,7 @@ describe("UI Helpers", () => {
       const anchor = toCartesian("B2");
       const env = makeSpreadsheetActionTestEnv(model);
       const notificationPlugin = env.getPlugin(NotificationPlugin);
-      notificationPlugin.updateNotificationCallbacks({ raiseError });
+      Object.assign(notificationPlugin, { raiseError });
 
       interactiveSortSelection(env, sheetId, anchor, contiguousZone, "asc");
       expect(raiseError).toHaveBeenCalled();

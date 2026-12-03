@@ -27,7 +27,6 @@ import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { _t } from "../../translation";
 import { CommandResult } from "../../types/commands";
 import { CSSProperties, HeaderGroup, Pixel } from "../../types/misc";
-import { NotificationCallbacks } from "../../types/notification_callbacks";
 import { PropsOf } from "../../types/props_of";
 import { ColorThemeName } from "../../types/rendering";
 import { BottomBar } from "../bottom_bar/bottom_bar";
@@ -57,9 +56,6 @@ export class Spreadsheet extends Component {
   static template = "o-spreadsheet-Spreadsheet";
   protected props = useProps({
     model: types.Model(),
-    notifyUser: types.function<NotificationCallbacks["notifyUser"]>().optional(),
-    raiseError: types.function<NotificationCallbacks["raiseError"]>().optional(),
-    askConfirmation: types.function<NotificationCallbacks["askConfirmation"]>().optional(),
   });
   static components = {
     TopBar,
@@ -132,8 +128,6 @@ export class Spreadsheet extends Component {
     this.notificationPlugin = usePlugin(NotificationPlugin);
     this.sidePanelPlugin = usePlugin(SidePanelPlugin);
 
-    this.notificationPlugin.updateNotificationCallbacks({ ...this.props });
-
     onPatched(() => {
       /**
        * Only refocus the grid if the active element is not a child of the spreadsheet
@@ -169,13 +163,6 @@ export class Spreadsheet extends Component {
     onWillUpdateProps((nextProps: PropsOf<Spreadsheet>) => {
       if (nextProps.model !== this.props.model) {
         throw new Error("Changing the props model is not supported at the moment.");
-      }
-      if (
-        nextProps.notifyUser !== this.props.notifyUser ||
-        nextProps.askConfirmation !== this.props.askConfirmation ||
-        nextProps.raiseError !== this.props.raiseError
-      ) {
-        this.notificationPlugin.updateNotificationCallbacks({ ...nextProps });
       }
     });
 
