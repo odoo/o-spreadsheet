@@ -628,19 +628,6 @@ export const ADD_DATA_FILTER = (env: SpreadsheetActionEnv) => {
   }
 };
 
-export const REMOVE_DATA_FILTER = (env: SpreadsheetActionEnv) => {
-  const sheetId = env.model().getters.getActiveSheetId();
-  const table = FIRST_TABLE_IN_SELECTION(env);
-  if (!table) {
-    return;
-  }
-  env.model().dispatch("UPDATE_TABLE", {
-    sheetId,
-    zone: table.range.zone,
-    config: { hasFilters: false },
-  });
-};
-
 export const INSERT_TABLE = (env: SpreadsheetActionEnv) => {
   const sheetId = env.model().getters.getActiveSheetId();
 
@@ -691,6 +678,6 @@ export const CREATE_OR_REMOVE_FILTER_ACTION: ActionSpec = {
     SELECTED_TABLE_HAS_FILTERS(env) ? _t("Remove selected filters") : _t("Add filters"),
   isEnabled: (env) => IS_SELECTION_CONTINUOUS(env),
   execute: (env) =>
-    SELECTED_TABLE_HAS_FILTERS(env) ? REMOVE_DATA_FILTER(env) : ADD_DATA_FILTER(env),
+    SELECTED_TABLE_HAS_FILTERS(env) ? DELETE_SELECTED_TABLE(env) : ADD_DATA_FILTER(env),
   icon: "o-spreadsheet-Icon.FILTER_ICON_ACTIVE",
 };
