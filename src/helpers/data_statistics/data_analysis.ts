@@ -176,3 +176,30 @@ export function getColumnTableHeaderPosition(
   }
   return { sheetId, col: zone.left, row: table.range.zone.top + numberOfHeaders - 1 };
 }
+
+//Same row span and empty first rows check already done
+export function headerNumberRow(sheetId: UID, zones: Zone[], getters: Getters): number | undefined {
+  const tables = getters.getTablesOverlappingZones(sheetId, zones);
+  if (tables.length !== 1) {
+    return undefined;
+  }
+  const table = tables[0];
+  if (zones[zones.length - 1].bottom > table.range.zone.bottom) {
+    for (const zone of zones) {
+      const cells = getters
+        .getEvaluatedCellsInZone(sheetId, zone)
+        .filter((c) => c.type !== CellValueType.empty);
+      for (const cell of cells) {
+        if (cell.position && !isInside(cell.position.col, cell.position.row, table.range.zone)) {
+          return undefined;
+        }
+      }
+    }
+  }
+  const numberOfHeaders = table.config.numberOfHeaders;
+  if (numberOfHeaders === 0) {
+    return undefined;
+  }
+  const headerRow = table.range.zone.top + numberOfHeaders - 1;
+  return headerRow >= zones[0].top ? headerRow : undefined;
+}

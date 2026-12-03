@@ -1,16 +1,9 @@
 <templates>
   <div t-name="o-spreadsheet-DataAnalysisPanel" class="o-data-analysis-panel p-2">
     <t t-set="isReadonly" t-value="this.model().getters.isReadonly()"/>
-     <Section>
-        <div class="o-sidePanel-label mb-1">Rows to ignore</div>
-        <NumberInput
-          value="this.dataAnalysisPlugin.ignoredRows()"
-          class="'o-ignored-rows-input'"
-          min="0"
-          max="this.dataAnalysisPlugin.numberOfRows"
-          onChange.bind="this.updateIgnoredRows"
-        />
-      </Section>
+    <Section>
+      <Checkbox label="this.checkboxLabel" onChange="() => this.dataAnalysisPlugin.toggleHeader()"/>
+    </Section>
     <SidePanelCollapsible title.translate="Suggested charts" isInitiallyCollapsed="false">
       <t t-set-slot="content">
         <div t-if="isReadonly" class="o-chart-suggestion-readonly text-muted p-3 text-center">

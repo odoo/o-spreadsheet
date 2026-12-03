@@ -3,9 +3,9 @@ import { provideAndUsePlugin } from "../../../helpers/owl3_helpers";
 import { _t } from "../../../translation";
 import { ChartDefinition } from "../../../types/chart/chart";
 import { useChartDragAndDrop } from "../../helpers/chart_drag_and_drop";
-import { NumberInput } from "../../number_input/number_input";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
+import { Checkbox } from "../components/checkbox/checkbox";
 import { SidePanelCollapsible } from "../components/collapsible/side_panel_collapsible";
 import { Section } from "../components/section/section";
 import { ChartSuggestionPreview } from "./chart_suggestion/chart_suggestion_preview";
@@ -24,7 +24,7 @@ export class DataAnalysisPanel extends OSComponent {
     OccurrencesStatistics,
     GeneralStatsSection,
     DateSection,
-    NumberInput,
+    Checkbox,
   };
 
   dataAnalysisPlugin = provideAndUsePlugin(DataAnalysisPlugin);
@@ -54,8 +54,7 @@ export class DataAnalysisPanel extends OSComponent {
     );
   }
 
-  updateIgnoredRows(value: string) {
-    const ignoredRows = parseInt(value, 10);
-    this.dataAnalysisPlugin.updateIgnoredRows(isNaN(ignoredRows) ? 0 : Math.max(0, ignoredRows));
+  get checkboxLabel(): string {
+    return _t("Use row %(row)s as header", { row: this.dataAnalysisPlugin.headerNumberRow() + 1 });
   }
 }

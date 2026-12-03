@@ -1,5 +1,9 @@
-import { computed, signal, useOnChange } from "@odoo/owl";
-import { analyzeColumns, hasSameRowSpan } from "../../../helpers/data_statistics/data_analysis";
+import { computed, signal } from "@odoo/owl";
+import {
+  analyzeColumns,
+  hasSameRowSpan,
+  headerNumberRow,
+} from "../../../helpers/data_statistics/data_analysis";
 import { DateGranularity, StatValue } from "../../../helpers/data_statistics/statistics_items";
 import {
   buildBooleanItems,
@@ -59,27 +63,12 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
     return bottom - top + 1;
   });
 
-  ignoredRows = signal(this.numberOfEmptyRows());
-
-  setup() {
-    useOnChange(
-      () => [this.model().getters.getSelectedZones(), this.numberOfEmptyRows()],
-      () => {
-        this.ignoredRows.set(this.numberOfEmptyRows());
-      }
-    );
-  }
-
-  updateIgnoredRows(value: number) {
-    this.ignoredRows.set(value);
-  }
-
   private analyzedColumns = computed(() => {
     const zones = this.model()
       .getters.getSelectedZones()
       .map((zone) => ({
         ...zone,
-        top: zone.top + this.ignoredRows(),
+        top: zone.top + this.numberOfEmptyRows(),
       }));
     return analyzeColumns(zones, this.model().getters);
   });
@@ -87,6 +76,22 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
   hasHeader = computed(() => {
     return this.analyzedColumns().some((c) => c.headerInZone);
   });
+
+  headerNumberRow = computed(() => {
+    const sheetId = this.model().getters.getActiveSheetId();
+    const zones = this.model().getters.getSelectedZones();
+    const result =
+      headerNumberRow(sheetId, zones, this.model().getters) ||
+      zones[0].top + this.numberOfEmptyRows();
+    console.log(result, "result");
+    return result;
+  });
+
+  firstRowIsHeader = signal(false);
+
+  toggleHeader() {
+    this.firstRowIsHeader.set(!this.firstRowIsHeader());
+  }
 
   chartSuggestions = computed(() => {
     return this.hasData() ? getChartSuggestions(this.analyzedColumns(), this.model().getters) : [];
