@@ -1,4 +1,4 @@
-import { types as owlTypes, Type } from "@odoo/owl";
+import { types as owlTypes, Signal, Type } from "@odoo/owl";
 import { Action, ActionSpec, MenuItemOrSeparator } from "../actions/action";
 import { Token } from "../formulas/tokenizer";
 import { PivotRuntimeDefinition } from "../helpers/pivot/pivot_runtime_definition";
@@ -132,6 +132,11 @@ function validateSetOf<T>(): Type<Set<T>> {
   return owlTypes.instanceOf(Set) as any;
 }
 
+function validateSettableSignal<T>(): Type<Signal<T>> {
+  // The owl version of package.json types `types.signal` without options.
+  return (owlTypes.signal as any)(undefined, { settable: true });
+}
+
 function validateRect(): Type<Rect> {
   return owlTypes.object({
     x: owlTypes.number(),
@@ -207,6 +212,7 @@ export const types = {
   ArrayOf: validateArrayOf,
   RecordOf: validateRecordOf,
   SetOf: validateSetOf,
+  SettableSignal: validateSettableSignal,
   GenericCriterionType: validateString<GenericCriterionType>,
   UID: validateString<UID>,
   CriterionFilter: validateObject<CriterionFilter>,
