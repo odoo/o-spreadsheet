@@ -7,11 +7,11 @@ import { GridRenderingContext, Model, RenderingGetters, UID, Viewport, Zone } fr
 import { getDefaultSheetViewSize } from "../../src/constants";
 import { recomputeZones } from "../../src/helpers/recompute_zones";
 import { toZone } from "../../src/helpers/zones";
+import { GridRenderer } from "../../src/owl_plugins/grid_renderer_plugin";
 import {
   ViewportsPlugin,
   ViewportsPluginInstance,
 } from "../../src/owl_plugins/viewports_owl_plugin";
-import { GridRenderer } from "../../src/stores/grid_renderer_store";
 import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { OwlPluginSpy } from "./owl_plugins_helpers";
 

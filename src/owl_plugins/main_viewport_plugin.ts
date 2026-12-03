@@ -1,10 +1,10 @@
 import { onWillDestroy, usePlugin } from "@odoo/owl";
 import { findCellInNewZone, isEqual } from "../helpers/zones";
-import { OwlPluginWithModel } from "../owl_plugins/owl_plugin_with_model";
-import { ViewportsPlugin } from "../owl_plugins/viewports_owl_plugin";
 import { Command } from "../types/commands";
 import { SelectionEvent } from "../types/event_stream/selection_events";
 import { UID } from "../types/misc";
+import { OwlPluginWithModel } from "./owl_plugin_with_model";
+import { ViewportsPlugin } from "./viewports_owl_plugin";
 
 /**
  * The goal of this plugin is to make its attached viewport plugin follow the active sheet

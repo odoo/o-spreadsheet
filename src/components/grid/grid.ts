@@ -33,6 +33,7 @@ import {
 } from "../../helpers/ui/paste_interactive";
 import { isInside, positionToZone } from "../../helpers/zones";
 import { useLayoutEffect } from "../../owl3_compatibility_layer";
+import { ArrayFormulaHighlightPlugin } from "../../owl_plugins/array_formula_highlight";
 import { AutomaticSumPlugin } from "../../owl_plugins/automatic_sum_plugin";
 import { CheckboxTogglePlugin } from "../../owl_plugins/checkbox_toggle_plugin";
 import { ClientFocusPlugin } from "../../owl_plugins/client_focus_plugin";
@@ -52,7 +53,6 @@ import {
   unGroupHeadersMenuRegistry,
 } from "../../registries/menus/header_group_registry";
 import { rowMenuRegistry } from "../../registries/menus/row_menu_registry";
-import { ArrayFormulaHighlightPlugin } from "../../stores/array_formula_highlight";
 import { _t } from "../../translation";
 import { CellValueType } from "../../types/cells";
 import { ClipboardMIMEType } from "../../types/clipboard";
