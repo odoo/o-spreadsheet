@@ -423,7 +423,11 @@ export class AbstractComposerPlugin extends OwlPluginWithModel {
   private _startEdition(str?: string, selection?: ComposerSelection) {
     const evaluatedCell = this.model().getters.getActiveCell();
     const locale = this.model().getters.getLocale();
-    if (str && evaluatedCell.format?.includes("%") && isNumber(str, locale)) {
+    if (
+      str &&
+      evaluatedCell.format?.includes("%") &&
+      (isNumber(str, locale) || str === "-" || str === locale.decimalSeparator)
+    ) {
       selection = selection || { start: str.length, end: str.length };
       str = `${str}%`;
     }

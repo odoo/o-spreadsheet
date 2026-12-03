@@ -674,6 +674,35 @@ describe("edition", () => {
     expect(composerPlugin.composerSelection).toEqual({ start: 2, end: 2 });
   });
 
+  test.each(["-", "."])("type %s in a cell with a percentage", (key) => {
+    setFormat(model, "A1", "0.00%");
+    composerPlugin.startEdition(key);
+    expect(composerPlugin.currentContent).toBe(`${key}%`);
+    expect(composerPlugin.composerSelection).toEqual({ start: 1, end: 1 });
+  });
+
+  test("type the locale decimal separator in a cell with a percentage", () => {
+    updateLocale(model, FR_LOCALE);
+    setFormat(model, "A1", "0.00%");
+    composerPlugin.startEdition(",");
+    expect(composerPlugin.currentContent).toBe(",%");
+  });
+
+  test.each([
+    ["-", "5", -0.05, "-5.00%"],
+    [".", "5", 0.005, "0.50%"],
+  ])(
+    "type %s%s in a cell with a percentage",
+    (firstKey, nextKeys, expectedValue, expectedDisplay) => {
+      setFormat(model, "A1", "0.00%");
+      composerPlugin.startEdition(firstKey);
+      composerPlugin.replaceComposerCursorSelection(nextKeys);
+      composerPlugin.stopEdition();
+      expect(getEvaluatedCell(model, "A1").value).toBe(expectedValue);
+      expect(getCellContent(model, "A1")).toBe(expectedDisplay);
+    }
+  );
+
   test.each(["2%", "20.1%", "20.000001%"])(
     "display percentages as percentages in composer",
     (content) => {
