@@ -5,7 +5,7 @@ import { ComponentConstructor } from "../../../src/owl3_compatibility_layer";
 import { ChartDefinition } from "../../../src/types/chart/chart";
 import { registerCleanup } from "../../setup/jest.setup";
 import { toChartDataSource } from "../../test_helpers/chart_helpers";
-import { createModelFromGrid, mountComponent } from "../../test_helpers/helpers";
+import { createModelFromGrid, mountComponent, nextTick } from "../../test_helpers/helpers";
 import { extendMockGetBoundingClientRect } from "../../test_helpers/mock_helpers";
 
 const ONE_SERIES = toChartDataSource({
@@ -149,4 +149,37 @@ describe("Chart suggestion preview snapshots", () => {
     );
     expect(buffer).toMatchImageSnapshot();
   });
+});
+
+test("Gauge preview is redrawn when uncollapsing the side panel", async () => {
+  let size = { width: 0, height: 0 };
+  const unregisterRect = extendMockGetBoundingClientRect({
+    CANVAS: () => ({ ...size, top: 0, left: 0 }),
+  });
+  registerCleanup(unregisterRect);
+  const model = createModelFromGrid({ A1: "10" });
+  const definition = {
+    type: "gauge",
+    metric: "=A1",
+    title: { text: "" },
+    sectionRule: {
+      rangeMin: "0",
+      rangeMax: "100",
+      colors: { lowerColor: "#6aa84f", middleColor: "#f1c232", upperColor: "#cc0000" },
+      lowerInflectionPoint: { type: "number", value: "33", operator: "<=" },
+      upperInflectionPoint: { type: "number", value: "66", operator: "<=" },
+    },
+  } as ChartDefinition<string>;
+  const { fixture } = await mountComponent(ChartSuggestionPreview, {
+    props: { definition, description: "", onPointerDown: () => {} },
+    model,
+  });
+  const canvas = fixture.querySelector("canvas")!;
+  expect(canvas.width).toBe(0);
+
+  size = { width: 192, height: 120 };
+  window.resizers.resize();
+  await nextTick();
+  expect(canvas.width).toBe(192 * window.devicePixelRatio);
+  expect(canvas.height).toBe(120 * window.devicePixelRatio);
 });
