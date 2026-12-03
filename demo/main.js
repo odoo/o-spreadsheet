@@ -17,11 +17,14 @@ const {
   onError,
   markRaw,
   useListener,
+  providePlugins,
+  usePlugin,
 } = owl;
 const { Spreadsheet, Model } = o_spreadsheet;
 const { topbarMenuRegistry } = o_spreadsheet.registries;
 const { UuidGenerator } = o_spreadsheet.helpers;
 const { Component, App } = o_spreadsheet.compatibility;
+const { NotificationPlugin } = o_spreadsheet.owlPlugins;
 
 topbarMenuRegistry.addChild("reload", ["file"], {
   name: "Clear & reload demo",
@@ -58,8 +61,39 @@ topbarMenuRegistry.addChild("xlsx", ["file"], {
 
 let start;
 
+class DemoNotificationPlugin extends NotificationPlugin {
+  notifyUser = (notification) => {
+    const div = document.createElement("div");
+    const text = document.createTextNode(notification.text);
+    div.appendChild(text);
+    div.classList.add(
+      "o-test-notification",
+      "bg-white",
+      "p-3",
+      "shadow",
+      "rounded",
+      notification.type
+    );
+    const element = document.querySelector(".o-spreadsheet") || document.body; // if we crash on launch, the spreadsheet is not mounted yet
+    div.onclick = () => {
+      element.removeChild(div);
+    };
+    element.appendChild(div);
+
+    if (!notification.sticky) {
+      setTimeout(() => {
+        if (document.body.contains(div)) {
+          element.removeChild(div);
+        }
+      }, 5000);
+    }
+  };
+}
+
 class Demo extends Component {
   setup() {
+    providePlugins([DemoNotificationPlugin]);
+    this.notificationPlugin = usePlugin(DemoNotificationPlugin);
     this.state = proxy({ key: 0, displayHeader: false });
     this.stateUpdateMessages = [];
     this.client = {
@@ -144,7 +178,7 @@ class Demo extends Component {
       sequence: 13,
       isReadonlyAllowed: true,
       execute: () =>
-        this.notifyUser({
+        this.notificationPlugin.notifyUser({
           text: "I'm a sticky notification ! You want me to leave ? COME FIGHT WITH ME !!!",
           sticky: true,
           type: "warning",
@@ -157,7 +191,7 @@ class Demo extends Component {
       sequence: 14,
       isReadonlyAllowed: true,
       execute: () =>
-        this.notifyUser({
+        this.notificationPlugin.notifyUser({
           text: "I'm not a sticky notification, Just a simple notification. So... CiaoByeBye, see you in another universe...",
           sticky: false,
           type: "warning",
@@ -294,7 +328,7 @@ class Demo extends Component {
   }
 
   notifyError() {
-    this.notifyUser({
+    this.notificationPlugin.notifyUser({
       text: "An unexpected error occurred. Open the developer console for details.",
       sticky: true,
       type: "warning",
@@ -363,33 +397,6 @@ class Demo extends Component {
     this.model.leaveSession();
   }
 
-  notifyUser(notification) {
-    const div = document.createElement("div");
-    const text = document.createTextNode(notification.text);
-    div.appendChild(text);
-    div.classList.add(
-      "o-test-notification",
-      "bg-white",
-      "p-3",
-      "shadow",
-      "rounded",
-      notification.type
-    );
-    const element = document.querySelector(".o-spreadsheet") || document.body; // if we crash on launch, the spreadsheet is not mounted yet
-    div.onclick = () => {
-      element.removeChild(div);
-    };
-    element.appendChild(div);
-
-    if (!notification.sticky) {
-      setTimeout(() => {
-        if (document.body.contains(div)) {
-          element.removeChild(div);
-        }
-      }, 5000);
-    }
-  }
-
   /**
    * Fetch the list of revisions of the server since the
    * start of the session.
@@ -406,11 +413,11 @@ Demo.template = xml/* xml */ `
   <div t-if="this.state.displayHeader" class="d-flex flex flex-column justify-content w-100 h-100">
     <div class="p-3 border-bottom">A header</div>
     <div class="flex-fill">
-      <Spreadsheet model="this.model" notifyUser="this.notifyUser" t-key="this.state.key"/>
+      <Spreadsheet model="this.model" t-key="this.state.key"/>
     </div>
   </div>
   <div t-else="" class="w-100 h-100">
-    <Spreadsheet model="this.model" t-key="this.state.key" notifyUser="this.notifyUser"/>
+    <Spreadsheet model="this.model" t-key="this.state.key"/>
   </div>
 `;
 Demo.components = { Spreadsheet };

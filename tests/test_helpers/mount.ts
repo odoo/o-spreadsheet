@@ -77,7 +77,7 @@ export function makeSpreadsheetActionTestEnv(
 type ComponentProps = { [key: string]: any };
 
 function mockNotificationCallbacks() {
-  usePlugin(NotificationPlugin).updateNotificationCallbacks({
+  Object.assign(usePlugin(NotificationPlugin), {
     notifyUser: jest.fn(),
     raiseError: jest.fn(),
     askConfirmation: jest.fn(),
@@ -129,6 +129,8 @@ class SpreadsheetRoot extends Component {
     if (!this.props.useRealRender) {
       providePlugins([FakeRendererPlugin], { model: this.props.spreadsheetProps.model });
     }
+    providePlugins([NotificationPlugin]);
+    mockNotificationCallbacks();
   }
 }
 
@@ -226,12 +228,7 @@ export async function mountSpreadsheet(
   args: { useRealRender?: boolean; providedPlugins?: PluginConstructor[] } = {}
 ): Promise<Omit<MountComponentReturn, "parent"> & { parent: Spreadsheet }> {
   const model = props.model;
-  const spreadsheetProps = {
-    notifyUser: jest.fn(),
-    raiseError: jest.fn(),
-    askConfirmation: jest.fn(),
-    ...props,
-  };
+  const spreadsheetProps = { ...props };
   const ret = await _mount(
     model,
     SpreadsheetRoot,

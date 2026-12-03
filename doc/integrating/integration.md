@@ -18,13 +18,6 @@ if (response.status === 404) {
   const root = app.createRoot(Spreadsheet, {
     props: {
       model: new Model(),
-      // optionals
-      notifyUser: () => window.alert(content),
-      askConfirmation: (message, confirm, cancel) => window.confirm(message),
-      raiseError: (content, callback) => {
-        window.alert(content);
-        callback?.();
-      },
     },
   });
   root.mount(document.body);
@@ -42,17 +35,30 @@ Spreadsheet component takes the following props:
 - `model`
   The spreadsheet model to be used with the component.
 
-**optional**:
+## Notifications
 
-- `notifyUser`
-  A function used to notify the user. It supports several levels of severity as well as a sticky behaviour.
-  See its [`interface`](../../src/types/notification_callbacks.ts)
-- `askConfirmation`
-  A function used to ask the user confirmation before applying a callback
-- `raiseError`
-  A function to warn the user when a manipulation error occurs.
+By default, the user is notified with `window.alert` / `window.confirm`. To override this behavior, provide your own `NotificationPlugin` in a parent component of `Spreadsheet`. It must share the id of the default plugin, which is inherited by subclassing it:
 
-The optional props should implement [`NotificationCallbacks`](../../src/types/notification_callbacks.ts#L3).
+```js
+const { NotificationPlugin } = o_spreadsheet.owlPlugins;
+
+class MyNotificationPlugin extends NotificationPlugin {
+  notifyUser = (notification) => {
+    /* ... */
+  };
+  askConfirmation = (content, confirm, cancel) => {
+    /* ... */
+  };
+  raiseError = (text, callback) => {
+    /* ... */
+  };
+}
+
+// in the setup of a parent component of Spreadsheet
+providePlugins([MyNotificationPlugin]);
+```
+
+The methods implement [`NotificationCallbacks`](../../src/types/notification_callbacks.ts#L3).
 
 ## Model creation
 
