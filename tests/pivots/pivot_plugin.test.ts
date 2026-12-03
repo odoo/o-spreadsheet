@@ -239,6 +239,40 @@ describe("Pivot plugin", () => {
     );
   });
 
+  test("getPivotCellFromPosition can handle multiple vectorized arguments", () => {
+    // prettier-ignore
+    const grid = {
+      A1: "Stage", B1: "Region", C1: "Price", E1: '=PIVOT.VALUE(1,"Price","Stage",SEQUENCE(2),"Region",SEQUENCE(1,3))',
+      A2: "1",     B2: "1",      C2: "10",
+      A3: "2",     B3: "3",      C3: "30",
+    };
+    const model = createModelFromGrid(grid);
+    addPivot(model, "A1:C3", {
+      columns: [{ fieldName: "Region" }],
+      rows: [{ fieldName: "Stage" }],
+      measures: [{ id: "price:sum", fieldName: "Price", aggregator: "sum" }],
+    });
+    const sheetId = model.getters.getActiveSheetId();
+    const getDomain = (xc: string) =>
+      model.getters.getPivotCellFromPosition(toCellPosition(sheetId, xc))["domain"];
+    expect(getDomain("E1")).toEqual([
+      { field: "Stage", type: "integer", value: 1 },
+      { field: "Region", type: "integer", value: 1 },
+    ]);
+    expect(getDomain("G1")).toEqual([
+      { field: "Stage", type: "integer", value: 1 },
+      { field: "Region", type: "integer", value: 3 },
+    ]);
+    expect(getDomain("E2")).toEqual([
+      { field: "Stage", type: "integer", value: 2 },
+      { field: "Region", type: "integer", value: 1 },
+    ]);
+    expect(getDomain("F2")).toEqual([
+      { field: "Stage", type: "integer", value: 2 },
+      { field: "Region", type: "integer", value: 2 },
+    ]);
+  });
+
   test("cannot update a pivot with a wrong id", () => {
     const model = new Model();
     const updateResult = model.dispatch("UPDATE_PIVOT", {

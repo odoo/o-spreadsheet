@@ -279,7 +279,18 @@ export class PivotUIPlugin extends EvaluationPlugin {
       }
       const offsetRow = position.row - mainPosition.row;
       const offsetCol = position.col - mainPosition.col;
-      args = args.map((arg) => (isMatrix(arg) ? arg[offsetCol][offsetRow] : arg));
+      function mapArg(arg: Matrix<CellValue> | CellValue | undefined) {
+        if (!arg || !isMatrix(arg)) {
+          return arg;
+        } else if (arg.length === 1) {
+          return arg[0][offsetRow];
+        } else if (arg[0].length === 1) {
+          return arg[offsetCol][0];
+        } else {
+          return arg[offsetCol][offsetRow];
+        }
+      }
+      args = args.map(mapArg);
       if (functionName === "PIVOT.HEADER" && args.at(-2) === "measure") {
         const domain = pivot.parseArgsToPivotDomain(
           args.slice(1, -2).map((value) => ({ value } as FunctionResultObject))
