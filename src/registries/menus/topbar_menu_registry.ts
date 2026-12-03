@@ -7,10 +7,10 @@ import * as ACTION_VIEW from "../../actions/view_actions";
 import { SidePanelPlugin } from "../../components/side_panel/side_panel/side_panel_plugin";
 import { ZOOM_VALUES } from "../../constants";
 import { getPivotHighlights } from "../../helpers/pivot/pivot_highlight";
+import { formatNumberMenuItemSpec } from "../../owl_plugins/custom_number_format_plugin";
 import { HighlightPlugin } from "../../owl_plugins/highlight_plugin";
 import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
 import { PrintModePlugin } from "../../owl_plugins/print_mode_owl_plugin";
-import { formatNumberMenuItemSpec } from "../../stores/custom_number_format_store";
 import { _t } from "../../translation";
 import { MenuItemRegistry } from "../menu_items_registry";
 

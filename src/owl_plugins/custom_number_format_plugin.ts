@@ -7,7 +7,7 @@ import { numberFormatMenuRegistry } from "../registries/menus/number_format_menu
 import { _t } from "../translation";
 import { Command } from "../types/commands";
 import { Format } from "../types/format";
-import { SpreadsheetStore } from "./spreadsheet_store";
+import { OwlPluginWithModel } from "./owl_plugin_with_model";
 
 const getNumberFormatType = memoize((format: Format) => {
   if (isDateTimeFormat(format)) {
@@ -18,7 +18,7 @@ const getNumberFormatType = memoize((format: Format) => {
   return "number";
 });
 
-export class CustomNumberFormatStore extends SpreadsheetStore {
+export class CustomNumberFormatPlugin extends OwlPluginWithModel {
   private _customFormats: ACTION_FORMAT.NumberFormatActionSpec[] | undefined = undefined;
 
   protected handle(cmd: Command) {
@@ -45,12 +45,12 @@ export class CustomNumberFormatStore extends SpreadsheetStore {
     const defaultFormats = new Set(
       numberFormatMenuRegistry
         .getAll()
-        .map((f) => (typeof f.format === "function" ? f.format(this.model) : f.format))
+        .map((f) => (typeof f.format === "function" ? f.format(this.model()) : f.format))
     );
 
     const customFormats = new Map<Format, ACTION_FORMAT.NumberFormatActionSpec>();
-    for (const sheetId of this.model.getters.getSheetIds()) {
-      const cells = this.model.getters.getEvaluatedCells(sheetId);
+    for (const sheetId of this.model().getters.getSheetIds()) {
+      const cells = this.model().getters.getEvaluatedCells(sheetId);
       for (const cell of cells) {
         if (cell.format && !customFormats.has(cell.format) && !defaultFormats.has(cell.format)) {
           const formatType = getNumberFormatType(cell.format);
@@ -76,7 +76,7 @@ export const formatNumberMenuItemSpec: ActionSpec = {
   icon: "o-spreadsheet-Icon.NUMBER_FORMATS",
   children: [
     (env) => {
-      const customFormats = env.getStore(CustomNumberFormatStore).customFormats.map((action) => ({
+      const customFormats = env.getPlugin(CustomNumberFormatPlugin).customFormats.map((action) => ({
         ...action,
         sequence: 110,
       }));
