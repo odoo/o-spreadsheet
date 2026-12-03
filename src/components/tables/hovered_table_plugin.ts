@@ -1,26 +1,22 @@
-import { usePlugin } from "@odoo/owl";
+import { onWillDestroy, usePlugin } from "@odoo/owl";
 import { range } from "../../helpers/misc";
 import { CellHoverOverlayPlugin } from "../../owl_plugins/cell_hover_overlay_owl_plugin";
-import { SpreadsheetStore } from "../../stores/spreadsheet_store";
+import { OwlPluginWithModel } from "../../owl_plugins/owl_plugin_with_model";
 import { CellPosition } from "../../types/misc";
-import { Get } from "../../types/store_engine";
 
-export class HoveredTableStore extends SpreadsheetStore {
-  mutators = ["hover"] as const;
-  storeGetters = ["getCellHoverOverlayColor"] as const;
-
+export class HoveredTablePlugin extends OwlPluginWithModel {
   private hoveredCellOverlayPlugin = usePlugin(CellHoverOverlayPlugin);
 
-  constructor(get: Get) {
-    super(get);
+  setup() {
+    super.setup();
     this.hoveredCellOverlayPlugin.register(this);
-    this.onDispose(() => this.hoveredCellOverlayPlugin.unRegister(this));
+    onWillDestroy(() => this.hoveredCellOverlayPlugin.unRegister(this));
   }
 
   getHighlightedPositions(hoveredPosition: CellPosition): CellPosition[] {
     const highlightedPositions: CellPosition[] = [];
     const { sheetId, row } = hoveredPosition;
-    const table = this.getters.getTable(hoveredPosition);
+    const table = this.model().getters.getTable(hoveredPosition);
     if (!table) {
       return highlightedPositions;
     }
@@ -28,8 +24,8 @@ export class HoveredTableStore extends SpreadsheetStore {
     const isTableHeader = row < top + table.config.numberOfHeaders;
     const doesTableRowHaveContent = range(left, right + 1).some((col) => {
       return (
-        !this.getters.isColHidden(sheetId, col) &&
-        this.getters.getEvaluatedCell({ sheetId, col, row }).formattedValue
+        !this.model().getters.isColHidden(sheetId, col) &&
+        this.model().getters.getEvaluatedCell({ sheetId, col, row }).formattedValue
       );
     });
 

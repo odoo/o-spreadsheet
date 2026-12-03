@@ -1,13 +1,13 @@
 import { PluginInstance } from "@odoo/owl";
 import { Model, UID } from "../../src";
-import { HoveredTableStore } from "../../src/components/tables/hovered_table_store";
+import { HoveredTablePlugin } from "../../src/components/tables/hovered_table_plugin";
 import { TABLE_HOVER_BACKGROUND_COLOR } from "../../src/constants";
 import { CellHoverOverlayPlugin } from "../../src/owl_plugins/cell_hover_overlay_owl_plugin";
 import { HoveredCellPlugin } from "../../src/owl_plugins/hovered_cell_owl_plugin";
 import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { createTable, hideColumns, setCellContent } from "../test_helpers/commands_helpers";
 import { mountSpreadsheet, nextTick } from "../test_helpers/helpers";
-import { makeStore, spyStoreCreation } from "../test_helpers/stores";
+import { makeOwlPluginManager, spyPluginCreation } from "../test_helpers/owl_plugins_helpers";
 
 describe("Hovered Table Store", () => {
   let hoveredCellOverlayPlugin: PluginInstance<typeof CellHoverOverlayPlugin>;
@@ -17,7 +17,7 @@ describe("Hovered Table Store", () => {
   let getPlugin: OwlPluginGetter;
 
   beforeEach(() => {
-    ({ model, getPlugin } = makeStore(HoveredTableStore));
+    ({ model, getPlugin } = makeOwlPluginManager([HoveredTablePlugin]));
     hoveredCellOverlayPlugin = getPlugin(CellHoverOverlayPlugin);
     hoveredCellPlugin = getPlugin(HoveredCellPlugin);
     sheetId = model.getters.getActiveSheetId();
@@ -75,23 +75,23 @@ describe("Spreadsheet integration tests", () => {
     const model = new Model();
     createTable(model, "A1:A2");
     setCellContent(model, "A2", "Data");
-    const spy = spyStoreCreation();
+    const spy = spyPluginCreation(HoveredTablePlugin);
 
     const { getPlugin } = await mountSpreadsheet({ model });
     const hoveredCellOverlayPlugin = getPlugin(CellHoverOverlayPlugin);
 
     expect(hoveredCellOverlayPlugin["providers"]()).toHaveLength(0);
-    expect(spy.getStores(HoveredTableStore).length).toBe(0);
+    expect(spy.getPlugins().length).toBe(0);
 
     model.updateMode("readonly");
     await nextTick();
     expect(hoveredCellOverlayPlugin["providers"]()).toHaveLength(0);
-    expect(spy.getStores(HoveredTableStore).length).toBe(0);
+    expect(spy.getPlugins().length).toBe(0);
 
     model.updateMode("dashboard");
     await nextTick();
     expect(hoveredCellOverlayPlugin["providers"]()).toHaveLength(1);
-    expect(spy.getStores(HoveredTableStore).length).toBe(1);
+    expect(spy.getPlugins().length).toBe(1);
 
     model.updateMode("readonly");
     await nextTick();
