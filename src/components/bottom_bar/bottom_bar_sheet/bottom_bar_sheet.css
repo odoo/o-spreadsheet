@@ -46,6 +46,15 @@
 
     .lock-icon {
       --os-icon-edge-length: 14px;
+      border-radius: 50%;
+      transition: color 150ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out;
+
+      /* flashed while the lock icon wiggles, when an edit is refused */
+      &.o-sheet-locked-denied {
+        color: var(--os-alert-danger-text-color);
+        background-color: var(--os-alert-danger-bg);
+        box-shadow: 0 0 0 3px var(--os-alert-danger-bg);
+      }
     }
   }
 

@@ -30,19 +30,20 @@ interface State {
   currentPickerColor?: string;
 }
 
-const getSheetLockAnimation = (
-  duration: number,
-  iterations: number
-): [Keyframe[], KeyframeAnimationOptions] => {
-  return [
-    [{ backgroundColor: "light-dark(darkgrey, lightgrey)" }],
-    {
-      duration,
-      iterations,
-      easing: "cubic-bezier(1, 0, 0, 1)",
-    },
-  ];
-};
+/** Damped head-shake of the lock icon, played when an edit is refused on a locked sheet. */
+const LOCK_WIGGLE_ANIMATION: [Keyframe[], KeyframeAnimationOptions] = [
+  [
+    { transform: "rotate(0) scale(1)" },
+    { transform: "rotate(-18deg) scale(1.8)", offset: 0.12 },
+    { transform: "rotate(16deg) scale(1.7)", offset: 0.28 },
+    { transform: "rotate(-14deg) scale(1.55)", offset: 0.44 },
+    { transform: "rotate(11deg) scale(1.4)", offset: 0.6 },
+    { transform: "rotate(-7deg) scale(1.25)", offset: 0.76 },
+    { transform: "rotate(4deg) scale(1.1)", offset: 0.88 },
+    { transform: "rotate(0) scale(1)" },
+  ],
+  { duration: 600, easing: "ease-in-out" },
+];
 
 export class BottomBarSheet extends OSComponent {
   static template = "o-spreadsheet-BottomBarSheet";
@@ -57,7 +58,7 @@ export class BottomBarSheet extends OSComponent {
   private state = proxy<State>({ isEditing: false, openedPicker: undefined });
 
   private sheetDivRef = signal.ref();
-  private iconRef = signal.ref();
+  private lockIconRef = signal.ref();
   private sheetNameRef = signal.ref();
 
   private editionState: "initializing" | "editing" = "initializing";
@@ -91,13 +92,15 @@ export class BottomBarSheet extends OSComponent {
     );
 
     onMounted(() => {
-      const animateLockedSheet = throttle(
-        () =>
-          this.sheetDivRef()
-            ?.animate(...getSheetLockAnimation(200, 1))
-            .finished.then(() => this.iconRef()?.animate(...getSheetLockAnimation(200, 2))),
-        800
-      );
+      const animateLockedSheet = throttle(() => {
+        const lockIcon = this.lockIconRef();
+        if (!lockIcon) {
+          return;
+        }
+        lockIcon.classList.add("o-sheet-locked-denied");
+        const animation = lockIcon.animate(...LOCK_WIGGLE_ANIMATION);
+        return animation.finished.finally(() => lockIcon.classList.remove("o-sheet-locked-denied"));
+      }, 1000);
 
       this.model().on(
         "command-rejected",
