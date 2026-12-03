@@ -24,6 +24,7 @@ import { NotificationPlugin } from "../../owl_plugins/notification_owl_plugin";
 import { PrintModePlugin } from "../../owl_plugins/print_mode_owl_plugin";
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
 import { SpreadsheetRectPlugin } from "../../owl_plugins/spreadsheet_rect_plugin";
+import { TabNavigationPlugin } from "../../owl_plugins/tab_navigation_plugin";
 import { TableResizePlugin } from "../../owl_plugins/table_resize_plugin";
 import { TrimWhitespacePlugin } from "../../owl_plugins/trim_whitespace_owl_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
@@ -110,6 +111,7 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
     ClientFocusPlugin,
     CellComposerPlugin,
     ComposerFocusPlugin,
+    TabNavigationPlugin,
     ...additionalSpreadsheetProviders.getAll(),
   ]);
 }
