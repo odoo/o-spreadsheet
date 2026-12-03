@@ -1,7 +1,7 @@
 <templates>
   <div t-name="o-spreadsheet-DataAnalysisPanel" class="o-data-analysis-panel p-2">
     <t t-set="isReadonly" t-value="this.model().getters.isReadonly()"/>
-    <Section>
+    <Section t-if="this.dataAnalysisPlugin.hasData()">
       <Checkbox
         label="this.checkboxLabel"
         value="this.dataAnalysisPlugin.firstRowIsHeader()"

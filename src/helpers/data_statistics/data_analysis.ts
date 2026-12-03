@@ -65,22 +65,14 @@ function analyzeColumn(zone: Zone, firstRowIsHeader: boolean, getters: Getters):
   const rest = cells.slice(1);
 
   let title: string | undefined;
-  let dataCells: EvaluatedCell[] = [];
   const tableHeaderPosition = getColumnTableHeaderPosition(sheetId, zone, getters);
 
-  if (tableHeaderPosition) {
+  if (firstRowIsHeader) {
+    title = firstCell.value?.toString();
+  } else if (tableHeaderPosition) {
     title = getters.getCellText(tableHeaderPosition) || undefined;
-    dataCells = cells.filter((c) => c.position && c.position.row > tableHeaderPosition.row);
-  } else if (
-    firstCell.type === CellValueType.text &&
-    rest.some((c) => c.type !== CellValueType.text)
-  ) {
-    //first cell is text AND rest has at least one non-text, non-empty cell
-    title = firstCell.value;
-    dataCells = rest;
-  } else {
-    dataCells = cells;
   }
+  const dataCells = firstRowIsHeader ? rest : cells;
 
   const numericValues = dataCells
     .filter((c) => c.type === CellValueType.number)
@@ -169,31 +161,4 @@ export function getColumnTableHeaderPosition(
     return undefined;
   }
   return { sheetId, col: zone.left, row: table.range.zone.top + numberOfHeaders - 1 };
-}
-
-//Same row span and empty first rows check already done
-export function headerNumberRow(sheetId: UID, zones: Zone[], getters: Getters): number | undefined {
-  const tables = getters.getTablesOverlappingZones(sheetId, zones);
-  if (tables.length !== 1) {
-    return undefined;
-  }
-  const table = tables[0];
-  if (zones[zones.length - 1].bottom > table.range.zone.bottom) {
-    for (const zone of zones) {
-      const cells = getters
-        .getEvaluatedCellsInZone(sheetId, zone)
-        .filter((c) => c.type !== CellValueType.empty);
-      for (const cell of cells) {
-        if (cell.position && !isInside(cell.position.col, cell.position.row, table.range.zone)) {
-          return undefined;
-        }
-      }
-    }
-  }
-  const numberOfHeaders = table.config.numberOfHeaders;
-  if (numberOfHeaders === 0) {
-    return undefined;
-  }
-  const headerRow = table.range.zone.top + numberOfHeaders - 1;
-  return headerRow >= zones[0].top ? headerRow : undefined;
 }

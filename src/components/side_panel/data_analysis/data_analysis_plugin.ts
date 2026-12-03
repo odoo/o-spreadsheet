@@ -1,9 +1,5 @@
-import { computed, signal, useOnChange } from "@odoo/owl";
-import {
-  analyzeColumns,
-  hasSameRowSpan,
-  headerNumberRow,
-} from "../../../helpers/data_statistics/data_analysis";
+import { computed, signal } from "@odoo/owl";
+import { analyzeColumns, hasSameRowSpan } from "../../../helpers/data_statistics/data_analysis";
 import { DateGranularity, StatValue } from "../../../helpers/data_statistics/statistics_items";
 import {
   buildBooleanItems,
@@ -25,16 +21,6 @@ export interface OccurrencesSortType {
 }
 
 export class DataAnalysisPlugin extends OwlPluginWithModel {
-  setup() {
-    super.setup();
-    useOnChange(
-      () => [this.model().getters.getSelectedZones()],
-      () => {
-        this.firstRowIsHeader.set(this.defaultIsFirstRowHeader);
-      }
-    );
-  }
-
   hasSameRowSpan = computed(() => {
     const zones = this.model().getters.getSelectedZones();
     return hasSameRowSpan(zones);
@@ -82,31 +68,10 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
   });
 
   private analyzedColumns = computed(() => {
-    const zones = this.nonEmptyZones().map((zone) => ({
-      ...zone,
-      top: this.myHeaderNumberRow(), //au cas où j'ai une table avec plusieurs header
-    }));
-    return analyzeColumns(zones, this.firstRowIsHeader(), this.model().getters);
+    return analyzeColumns(this.nonEmptyZones(), this.firstRowIsHeader(), this.model().getters);
   });
 
-  myHeaderNumberRow = computed(() => {
-    if (!this.hasData()) {
-      return 0; //plutôt undefined ? adapter
-    }
-    const sheetId = this.model().getters.getActiveSheetId();
-    return (
-      headerNumberRow(sheetId, this.nonEmptyZones(), this.model().getters) ||
-      this.nonEmptyZones()[0].top
-    );
-  });
-
-  get defaultIsFirstRowHeader() {
-    const sheetId = this.model().getters.getActiveSheetId();
-    const zones = this.model().getters.getSelectedZones();
-    return headerNumberRow(sheetId, zones, this.model().getters) !== undefined;
-  }
-
-  firstRowIsHeader = signal<boolean>(this.defaultIsFirstRowHeader);
+  firstRowIsHeader = signal<boolean>(true);
 
   toggleHeader() {
     this.firstRowIsHeader.set(!this.firstRowIsHeader());
