@@ -43,6 +43,7 @@ import { HighlightPlugin } from "../../owl_plugins/highlight_plugin";
 import { DelayedHoveredCellPlugin } from "../../owl_plugins/hovered_cell_owl_plugin";
 import { NavigatorClipboardPlugin } from "../../owl_plugins/navigator_clipboard_plugin";
 import { SelectionRendererPlugin } from "../../owl_plugins/selection_renderer_owl_plugin";
+import { TabNavigationPlugin } from "../../owl_plugins/tab_navigation_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { cellMenuRegistry } from "../../registries/menus/cell_menu_registry";
@@ -195,6 +196,7 @@ export class Grid extends OSComponent {
   sidePanel!: Store<SidePanelStore>;
   private automaticSumPlugin!: PluginInstance<typeof AutomaticSumPlugin>;
   private devicePixelRatioPlugin = usePlugin(DevicePixelRatioPlugin);
+  private tabNavigationPlugin = usePlugin(TabNavigationPlugin);
 
   setup() {
     this.menuState = proxy({
@@ -595,9 +597,10 @@ export class Grid extends OSComponent {
 
   private moveInSelection(direction: "left" | "right") {
     if (this.isSingleCellOrMergeSelection()) {
-      this.model().selection.moveAnchorCell(direction, 1);
+      this.tabNavigationPlugin.moveAnchorCell(this.model().getters.getActivePosition(), direction);
       return;
     }
+    this.tabNavigationPlugin.resetTabSequence();
     moveAnchorWithinSelection(this.model().getters, this.model().selection, direction);
   }
 
@@ -701,6 +704,7 @@ export class Grid extends OSComponent {
     modifiers: GridClickModifiers,
     zoomedMouseEvent: ZoomedMouseEvent<PointerEvent>
   ) {
+    this.tabNavigationPlugin.resetTabSequence();
     zoomedMouseEvent.ev.preventDefault();
     if (this.composerFocusPlugin.activeComposer().editionMode() === "editing") {
       this.composerFocusPlugin.activeComposer().stopEdition();
@@ -762,6 +766,7 @@ export class Grid extends OSComponent {
       this.cellPopovers.close();
     }
 
+    this.tabNavigationPlugin.resetTabSequence();
     updateSelectionWithArrowKeys(ev, this.model().selection);
 
     if (this.paintFormatPlugin.isActive() && !this.model().getters.isReadonly()) {

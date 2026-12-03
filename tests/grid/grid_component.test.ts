@@ -532,6 +532,46 @@ describe("Grid component", () => {
       expect(getSelectionAnchorCellXc(model)).toBe("B1");
     });
 
+    test("Enter after Tab without editing goes below the cell where Tab started", async () => {
+      selectCell(model, "B2");
+      await keyDown({ key: "Tab" });
+      await keyDown({ key: "Tab" });
+      await typeInComposerGrid("a");
+      await keyDown({ key: "Enter" });
+      expect(getSelectionAnchorCellXc(model)).toBe("B3");
+    });
+
+    test("Shift+Enter after Tab without editing goes above the cell where Tab started", async () => {
+      selectCell(model, "B2");
+      await keyDown({ key: "Tab" });
+      await keyDown({ key: "Tab" });
+      await typeInComposerGrid("a");
+      await keyDown({ key: "Enter", shiftKey: true });
+      expect(getSelectionAnchorCellXc(model)).toBe("B1");
+    });
+
+    test("Tab with and without editing can be mixed before Enter", async () => {
+      selectCell(model, "B2");
+      await typeInComposerGrid("a");
+      await keyDown({ key: "Tab" });
+      await keyDown({ key: "Tab" });
+      await typeInComposerGrid("b");
+      await keyDown({ key: "Tab" });
+      await keyDown({ key: "Tab" });
+      await keyDown({ key: "Enter" }); // starts the edition
+      await keyDown({ key: "Enter" });
+      expect(getSelectionAnchorCellXc(model)).toBe("B3");
+    });
+
+    test("Tab sequence is reset when clicking another cell", async () => {
+      selectCell(model, "B2");
+      await keyDown({ key: "Tab" });
+      await clickCell(env, "E5");
+      await typeInComposerGrid("a");
+      await keyDown({ key: "Enter" });
+      expect(getSelectionAnchorCellXc(model)).toBe("E6");
+    });
+
     test("pressing shift+TAB move to previous cell", async () => {
       selectCell(model, "B1");
       expect(getSelectionAnchorCellXc(model)).toBe("B1");
