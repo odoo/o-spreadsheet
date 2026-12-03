@@ -1070,7 +1070,7 @@ export function mockNotificationMethods(
   notificationMethods: Partial<NotificationCallbacks> = {}
 ) {
   const notificationPlugin = getPlugin(NotificationPlugin);
-  notificationPlugin.updateNotificationCallbacks(notificationMethods);
+  Object.assign(notificationPlugin, notificationMethods);
 }
 
 /** Return the values of the first filter found in the sheet */
