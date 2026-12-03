@@ -1099,12 +1099,14 @@ describe("BottomBar component", () => {
     });
   });
 
-  test("Attempt to modify a locked sheet will trigger an animation", async () => {
+  test("Attempt to modify a locked sheet makes the lock icon wiggle", async () => {
     const { model } = await mountBottomBar();
     const sheetId = model.getters.getActiveSheetId();
     lockSheet(model, sheetId);
+    await nextTick();
+    const animate = jest.spyOn(fixture.querySelector(".lock-icon")!, "animate");
 
     model.trigger("command-rejected", { result: new DispatchResult(CommandResult.SheetLocked) });
-    expect(HTMLDivElement.prototype.animate).toHaveBeenCalled();
+    expect(animate).toHaveBeenCalled();
   });
 });
