@@ -1,8 +1,9 @@
 import {
-  onWillUpdateProps,
+  computed,
   PluginInstance,
   providePlugins,
   proxy,
+  useOnChange,
   usePlugin,
   useProps,
 } from "@odoo/owl";
@@ -31,28 +32,28 @@ export class BottomBarStatistic extends OSComponent {
   private state = proxy({ selectedStatisticFn: "" });
   private aggregateStatisticsPlugin!: PluginInstance<typeof AggregateStatisticsPlugin>;
   private sidePanelPlugin = usePlugin(SidePanelPlugin);
+  private hasResults = computed(() =>
+    Object.values(this.aggregateStatisticsPlugin.statisticFnResults()).some(
+      (result) => result?.value !== undefined
+    )
+  );
 
   setup() {
     providePlugins([AggregateStatisticsPlugin]);
     this.aggregateStatisticsPlugin = usePlugin(AggregateStatisticsPlugin);
-    onWillUpdateProps(() => {
-      if (
-        Object.values(this.aggregateStatisticsPlugin.statisticFnResults()).every(
-          (result) => result?.value === undefined
-        )
-      ) {
-        this.props.closeContextMenu();
+    useOnChange(
+      () => [this.hasResults()],
+      (hasResults) => {
+        if (!hasResults) {
+          this.props.closeContextMenu();
+        }
       }
-    });
+    );
   }
 
   getSelectedStatistic() {
     // don't display button if no function has a result
-    if (
-      Object.values(this.aggregateStatisticsPlugin.statisticFnResults()).every(
-        (result) => result?.value === undefined
-      )
-    ) {
+    if (!this.hasResults()) {
       return undefined;
     }
     if (!this.aggregateStatisticsPlugin.statisticFnResults()[this.state.selectedStatisticFn]) {
