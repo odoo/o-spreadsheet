@@ -20,10 +20,10 @@
           <t t-foreach="this.tableTemplates" t-as="templateName" t-key="templateName">
             <TableStylePreview
               selected="templateName === this.state.selectedTemplateName"
-              tableConfig="this.previewTableConfig"
-              tableStyle="this.computeTableStyle(templateName)"
+              tableConfig.signal="this.previewTableConfig"
+              tableStyle.signal="this.computeTableStyle(templateName)"
               onClick="() => this.onTemplatePicked(templateName)"
-              type="'table'"
+              type.signal="'table'"
             />
           </t>
         </div>
