@@ -104,7 +104,7 @@ export function getPyramidChartLegend(
         const percentage = (datasetSums[item.datasetIndex] / total) * 100;
         return {
           ...item,
-          text: formatValueWithPercentage(item.text, percentage)!,
+          text: formatValueWithPercentage(item.text, percentage, args.locale)!,
         };
       });
     };

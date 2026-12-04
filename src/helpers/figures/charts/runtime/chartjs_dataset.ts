@@ -774,7 +774,8 @@ export function getTreeMapChartDatasets(
             showLabels ? ctx.raw.g : undefined, // group name
             formatValueWithPercentage(
               showValues ? formatValue(ctx.raw.v, localeFormat) : undefined,
-              showPercentages ? (total === 0 ? 0 : (ctx.raw.v / total) * 100) : undefined
+              showPercentages ? (total === 0 ? 0 : (ctx.raw.v / total) * 100) : undefined,
+              locale
             ),
           ].filter(isDefined);
         },
