@@ -8,7 +8,7 @@ import {
   useProps,
 } from "@odoo/owl";
 import { clip } from "../../helpers/misc";
-import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
+import { ElementFocusingPlugin } from "../../owl_plugins/element_focusing_plugin";
 import { PropsOf } from "../../types/props_of";
 import { getElBoundingRect, isChildEvent } from "../helpers/dom_helpers";
 import { OSComponent } from "../os_component";
@@ -47,7 +47,7 @@ export class NumberEditor extends OSComponent {
    * The value has already been committed by `onInputKeydown`.
    */
   private skipNextInputChange = false;
-  private domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
+  private elementFocusingPlugin = usePlugin(ElementFocusingPlugin);
 
   setup() {
     useListener(window, "click", this.onExternalClick.bind(this), { capture: true });
@@ -154,7 +154,7 @@ export class NumberEditor extends OSComponent {
         return;
     }
     this.skipNextInputChange = true;
-    this.domFocusableElementPlugin.focus();
+    this.elementFocusingPlugin.focus("composer");
     this.skipNextInputChange = false;
   }
 }

@@ -3,7 +3,7 @@ import { BottomBar } from "../../src/components/bottom_bar/bottom_bar";
 import { toHex } from "../../src/helpers/color";
 import { interactiveRenameSheet } from "../../src/helpers/ui/sheet_interactive";
 import { Model } from "../../src/model";
-import { DOMFocusableElementPlugin } from "../../src/owl_plugins/dom_focusable_element_plugin";
+import { ElementFocusingPlugin } from "../../src/owl_plugins/element_focusing_plugin";
 import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import {
   activateSheet,
@@ -263,7 +263,7 @@ describe("BottomBar component", () => {
       mockNotificationMethods(getPlugin, { raiseError });
 
       //@ts-ignore
-      env.getPlugin(DOMFocusableElementPlugin).focus = jest.fn();
+      env.getPlugin(ElementFocusingPlugin).focus = jest.fn();
     });
 
     test("Double click on the sheet name make it editable and give it the focus", async () => {
@@ -380,8 +380,8 @@ describe("BottomBar component", () => {
         await nextTick();
         sheetName.textContent = "New name";
         await keyDown({ key });
-        const focusableElementPlugin = env.getPlugin(DOMFocusableElementPlugin);
-        expect(focusableElementPlugin.focus).toHaveBeenCalled();
+        const elementFocusingPlugin = env.getPlugin(ElementFocusingPlugin);
+        expect(elementFocusingPlugin.focus).toHaveBeenCalled();
       }
     );
 

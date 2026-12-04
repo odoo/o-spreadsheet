@@ -15,6 +15,7 @@
         onFocused.bind="this.onInputFocused"
         onBlur.bind="this.onInputBlur"
         resetOnBlur="true"
+        ref="this.inputRef"
       />
       <div class="o-hoverable-button" t-on-click.stop="this.openDropdown">
         <t t-call="o-spreadsheet-Icon.CARET_DOWN"/>
