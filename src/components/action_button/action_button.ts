@@ -1,6 +1,5 @@
-import { onWillUpdateProps, useProps } from "@odoo/owl";
+import { computed, useProps } from "@odoo/owl";
 import { adaptShortcutStringToMacOs, createAction } from "../../actions/action";
-import { PropsOf } from "../../types/props_of";
 import { cssPropertiesToCss } from "../helpers/css";
 import { OSComponent } from "../os_component";
 import { types } from "../props_validation";
@@ -16,46 +15,38 @@ export class ActionButton extends OSComponent {
     onClick: types.function<(ev: MouseEvent) => void>().optional(),
   });
 
-  private actionButton = createAction(this.props.action);
-
-  setup() {
-    onWillUpdateProps((nextProps: PropsOf<ActionButton>) => {
-      if (nextProps.action !== this.props.action) {
-        this.actionButton = createAction(nextProps.action);
-      }
-    });
-  }
+  private actionButton = computed(() => createAction(this.props.action));
 
   get isVisible() {
-    return this.actionButton.isVisible(this.spEnv);
+    return this.actionButton().isVisible(this.spEnv);
   }
 
   get isEnabled() {
     const isLockedAvailable =
-      this.actionButton.isEnabledOnLockedSheet || !this.model().getters.isCurrentSheetLocked();
-    return this.actionButton.isEnabled(this.spEnv) && isLockedAvailable;
+      this.actionButton().isEnabledOnLockedSheet || !this.model().getters.isCurrentSheetLocked();
+    return this.actionButton().isEnabled(this.spEnv) && isLockedAvailable;
   }
 
   get isActive() {
-    return this.actionButton.isActive?.(this.spEnv);
+    return this.actionButton().isActive?.(this.spEnv);
   }
 
   get title() {
-    const name = this.actionButton.name(this.spEnv);
+    const name = this.actionButton().name(this.spEnv);
     const description =
-      this.actionButton.description(this.spEnv) ||
-      adaptShortcutStringToMacOs(this.actionButton.shortcut);
+      this.actionButton().description(this.spEnv) ||
+      adaptShortcutStringToMacOs(this.actionButton().shortcut);
     return name + (description ? ` (${description})` : "");
   }
 
   get iconTitle() {
-    return this.actionButton.icon(this.spEnv);
+    return this.actionButton().icon(this.spEnv);
   }
 
   onClick(ev: MouseEvent) {
     if (this.isEnabled) {
       this.props.onClick?.(ev);
-      this.actionButton.execute?.(this.spEnv);
+      this.actionButton().execute?.(this.spEnv);
     }
   }
 
