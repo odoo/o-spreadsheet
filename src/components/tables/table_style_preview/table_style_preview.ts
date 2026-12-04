@@ -1,9 +1,10 @@
-import { onWillUpdateProps, proxy, signal, useEffect, usePlugin, useProps } from "@odoo/owl";
+import { computed, proxy, signal, usePlugin, useProps } from "@odoo/owl";
 import { deepEquals } from "../../../helpers/misc";
+import { useEffectAfterPatch } from "../../../helpers/owl3_helpers";
 import { getComputedTableStyle } from "../../../helpers/table_helpers";
 import { createTableStyleContextMenuActions } from "../../../registries/menus/table_style_menu_registry";
-import { PropsOf } from "../../../types/props_of";
-import { TableMetaData } from "../../../types/table";
+import { TableConfig, TableMetaData, TableStyle } from "../../../types/table";
+import { useResizeObserver } from "../../helpers/listener_hook";
 import { MenuPopover, MenuState } from "../../menu_popover/menu_popover";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
@@ -15,9 +16,9 @@ export class TableStylePreview extends OSComponent {
   static components = { MenuPopover };
 
   protected props = useProps({
-    tableConfig: types.TableConfig(),
-    tableStyle: types.TableStyle(),
-    type: types.or([types.literal("table"), types.literal("pivot")]),
+    tableConfig: types.signal<TableConfig>(),
+    tableStyle: types.signal<TableStyle>(),
+    type: types.signal<"table" | "pivot">(),
     styleId: types.string().optional(),
     selected: types.boolean().optional(),
     onClick: types.function().optional(),
@@ -28,35 +29,22 @@ export class TableStylePreview extends OSComponent {
   private canvasRef = signal.ref(HTMLCanvasElement);
   menu: MenuState = proxy({ isOpen: false, anchorRect: null, menuItems: [] });
 
+  private tableConfig = computed(() => this.props.tableConfig(), { equals: deepEquals });
+  private tableStyle = computed(() => this.props.tableStyle(), { equals: deepEquals });
+
   setup() {
-    onWillUpdateProps((nextProps: PropsOf<TableStylePreview>) => {
-      if (
-        !deepEquals(this.props.tableConfig, nextProps.tableConfig) ||
-        !deepEquals(this.props.tableStyle, nextProps.tableStyle)
-      ) {
-        this.drawTable(nextProps);
-      }
-    });
-    const resizeObserver = new ResizeObserver(() => {
-      this.drawTable(this.props);
-    });
-    useEffect(() => {
-      const canvas = this.canvasRef();
-      if (!canvas) {
-        return;
-      }
-      resizeObserver.observe(canvas);
-      return () => {
-        resizeObserver.disconnect();
-      };
-    });
+    useEffectAfterPatch(() => this.drawTable());
+    useResizeObserver(this.canvasRef, () => this.drawTable());
   }
 
-  private drawTable(props: PropsOf<TableStylePreview>) {
+  private drawTable() {
     const canvas = this.canvasRef();
     if (!canvas) {
       return;
     }
+    const tableConfig = this.tableConfig();
+    const tableStyle = this.tableStyle();
+    const type = this.props.type();
     const ctx = canvas.getContext("2d")!;
     const { width, height } = canvas.getBoundingClientRect();
     if (!width || !height) {
@@ -65,20 +53,17 @@ export class TableStylePreview extends OSComponent {
     canvas.width = width;
     canvas.height = height;
     let tableMetaData: TableMetaData;
-    if (props.type === "table") {
+    if (type === "table") {
       tableMetaData = { mode: "table", numberOfCols: 5, numberOfRows: 5 };
     } else {
       tableMetaData = {
         mode: "pivot",
         numberOfCols: 5,
         numberOfRows: 8,
-        mainSubHeaderRows: new Set([
-          props.tableConfig.numberOfHeaders,
-          props.tableConfig.numberOfHeaders + 3,
-        ]),
+        mainSubHeaderRows: new Set([tableConfig.numberOfHeaders, tableConfig.numberOfHeaders + 3]),
       };
     }
-    const computedStyle = getComputedTableStyle(props.tableConfig, props.tableStyle, tableMetaData);
+    const computedStyle = getComputedTableStyle(tableConfig, tableStyle, tableMetaData);
     drawPreviewTable(ctx, computedStyle, {
       ...tableMetaData,
       colWidth: (width - 1) / tableMetaData.numberOfCols,
@@ -105,7 +90,7 @@ export class TableStylePreview extends OSComponent {
     if (!this.props.styleId) {
       return "";
     }
-    return this.props.tableStyle.displayName;
+    return this.props.tableStyle().displayName;
   }
 
   get isStyleEditable(): boolean {

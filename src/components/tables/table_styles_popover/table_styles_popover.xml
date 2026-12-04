@@ -24,10 +24,10 @@
             <TableStylePreview
               styleId="styleId"
               selected="styleId === this.props.selectedStyleId"
-              tableConfig="this.props.tableConfig"
-              tableStyle="this.props.tableStyles[styleId]"
+              tableConfig.signal="this.props.tableConfig"
+              tableStyle.signal="this.props.tableStyles[styleId]"
               onClick="() => this.props.onStylePicked(styleId)"
-              type="this.props.type"
+              type.signal="this.props.type"
             />
           </t>
           <div
