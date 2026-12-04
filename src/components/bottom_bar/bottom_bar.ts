@@ -1,4 +1,4 @@
-import { onWillUpdateProps, proxy, signal, usePlugin, useProps } from "@odoo/owl";
+import { computed, onPatched, proxy, signal, useOnChange, usePlugin, useProps } from "@odoo/owl";
 import { deepEquals } from "../../helpers/misc";
 import { UuidGenerator } from "../../helpers/uuid";
 import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
@@ -57,18 +57,24 @@ export class BottomBar extends OSComponent {
     menuItems: [],
   });
 
-  sheetList = this.getVisibleSheets();
+  private visibleSheets = computed<BottomBarSheetItem[]>(
+    () =>
+      this.model()
+        .getters.getVisibleSheetIds()
+        .map((sheetId) => {
+          const sheet = this.model().getters.getSheet(sheetId);
+          return { id: sheet.id, name: sheet.name };
+        }),
+    { equals: deepEquals }
+  );
 
   setup() {
-    onWillUpdateProps(() => {
-      this.updateScrollState();
-      const visibleSheets = this.getVisibleSheets();
-      // Cancel sheet dragging when there is a change in the sheets
-      if (!deepEquals(this.sheetList, visibleSheets)) {
-        this.dragAndDrop.cancel();
-      }
-      this.sheetList = visibleSheets;
-    });
+    // Cancel sheet dragging when there is a change in the sheets
+    useOnChange(
+      () => [this.visibleSheets()],
+      () => this.dragAndDrop.cancel()
+    );
+    onPatched(() => this.updateScrollState());
   }
 
   clickAddSheet(ev: MouseEvent) {
@@ -81,15 +87,6 @@ export class BottomBar extends OSComponent {
     const name = this.model().getters.getNextSheetName(_t("Sheet"));
     this.model().dispatch("CREATE_SHEET", { sheetId, position, name });
     this.model().dispatch("ACTIVATE_SHEET", { sheetIdFrom: activeSheetId, sheetIdTo: sheetId });
-  }
-
-  getVisibleSheets(): BottomBarSheetItem[] {
-    return this.model()
-      .getters.getVisibleSheetIds()
-      .map((sheetId) => {
-        const sheet = this.model().getters.getSheet(sheetId);
-        return { id: sheet.id, name: sheet.name };
-      });
   }
 
   clickListSheets(ev: MouseEvent) {
@@ -212,7 +209,7 @@ export class BottomBar extends OSComponent {
       return;
     }
 
-    const visibleSheets = this.getVisibleSheets();
+    const visibleSheets = this.visibleSheets();
     const sheetRects = this.getSheetItemRects();
 
     const sheets = visibleSheets.map((sheet, index) => ({
@@ -230,7 +227,7 @@ export class BottomBar extends OSComponent {
   }
 
   private onDragEnd(sheetId: UID, finalIndex: number) {
-    const originalIndex = this.getVisibleSheets().findIndex((sheet) => sheet.id === sheetId);
+    const originalIndex = this.visibleSheets().findIndex((sheet) => sheet.id === sheetId);
     const delta = finalIndex - originalIndex;
     if (sheetId && delta !== 0) {
       this.model().dispatch("MOVE_SHEET", {
