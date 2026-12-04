@@ -5,6 +5,7 @@ import { ChartAnimationPlugin } from "../../../src/components/figures/chart/char
 import { downloadFile } from "../../../src/components/helpers/dom_helpers";
 import { SidePanelPlugin } from "../../../src/components/side_panel/side_panel/side_panel_plugin";
 import { CAROUSEL_LAYOUT } from "../../../src/constants";
+import { range } from "../../../src/helpers/misc";
 import { toZone } from "../../../src/helpers/zones";
 import { GridRenderer } from "../../../src/owl_plugins/grid_renderer_plugin";
 import { NavigatorClipboardPlugin } from "../../../src/owl_plugins/navigator_clipboard_plugin";
@@ -21,6 +22,7 @@ import {
   selectCarouselItem,
   selectFigure,
   setCellContent,
+  setViewportOffset,
   undo,
   updateCarousel,
 } from "../../test_helpers/commands_helpers";
@@ -30,6 +32,7 @@ import {
   doubleClick,
   getElStyle,
   triggerMouseEvent,
+  triggerWheelEvent,
 } from "../../test_helpers/dom_helper";
 import {
   makeSpreadsheetActionTestEnv,
@@ -704,5 +707,73 @@ describe("Carousel figure component", () => {
     deleteSheet(model, "sheet2");
     await nextTick();
     expect(".o-figure .o-standalone-viewport").toHaveCount(0);
+  });
+
+  describe("Data view scroll state", () => {
+    async function mountScrollableDataView() {
+      setGrid(model, Object.fromEntries(range(1, 51).map((r) => [`A${r}`, `${r}`])));
+      const rangeData = toRangeData(sheetId, "A1:A50");
+      const size = { width: 200, height: 200 };
+      createCarouselWithDataView(model, rangeData, "carouselId", sheetId, { size });
+      return mountSpreadsheet({ model });
+    }
+
+    async function scrollDataView(deltaY: number, container = ".o-carousel") {
+      triggerWheelEvent(`${container} .o-standalone-viewport`, { deltaY });
+      await nextTick();
+    }
+
+    // Scroll the carousel out of the grid viewport and back to unmount/remount it
+    async function remountCarousel(env: SpreadsheetActionEnv) {
+      setViewportOffset(env, 0, 5000);
+      await nextTick();
+      expect(".o-carousel").toHaveCount(0);
+      setViewportOffset(env, 0, 0);
+      await nextTick();
+    }
+
+    function getDataViewScrollTop() {
+      return document.querySelector<HTMLElement>(".o-carousel .o-scrollbar.vertical")!.scrollTop;
+    }
+
+    test("Scroll is kept when the data view is unmounted and mounted again", async () => {
+      const { env } = await mountScrollableDataView();
+      await scrollDataView(100);
+      selectCarouselItem(model, "carouselId", 0); // re-selecting the active item keeps the scroll
+      await remountCarousel(env);
+      expect(getDataViewScrollTop()).toBe(100);
+    });
+
+    test("Scroll is kept while dragging the carousel", async () => {
+      await mountScrollableDataView();
+      await scrollDataView(100);
+      await clickAndDrag(".o-figure", { x: 50, y: 50 });
+      expect(".o-figure-dnd-container .o-carousel").toHaveCount(1);
+      expect(getDataViewScrollTop()).toBe(100);
+    });
+
+    test("Scroll is reset when the active item changes", async () => {
+      const { env } = await mountScrollableDataView();
+      const rangeData = toRangeData(sheetId, "A1:A50");
+      const dataView = { type: "carouselDataView" as const, rangeData };
+      updateCarousel(model, "carouselId", { items: [dataView, dataView] });
+      await scrollDataView(100);
+      selectCarouselItem(model, "carouselId", 1);
+      selectCarouselItem(model, "carouselId", 0);
+      await remountCarousel(env);
+      expect(getDataViewScrollTop()).toBe(0);
+    });
+
+    test("Scrolling in full screen does not change the inline scroll", async () => {
+      const { env, fixture } = await mountScrollableDataView();
+      model.updateMode("dashboard");
+      await nextTick();
+      await scrollDataView(100);
+      await click(fixture, ".o-figure .o-carousel-full-screen-button");
+      await scrollDataView(200, ".o-fullscreen-figure");
+      await click(fixture, ".o-fullscreen-figure .o-carousel-full-screen-button");
+      await remountCarousel(env);
+      expect(getDataViewScrollTop()).toBe(100);
+    });
   });
 });
