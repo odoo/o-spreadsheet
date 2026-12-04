@@ -1,6 +1,13 @@
 <templates>
   <div t-name="o-spreadsheet-DataAnalysisPanel" class="o-data-analysis-panel p-2">
     <t t-set="isReadonly" t-value="this.model().getters.isReadonly()"/>
+    <Section t-if="this.dataAnalysisPlugin.hasData()">
+      <Checkbox
+        label="this.checkboxLabel"
+        value="this.dataAnalysisPlugin.firstRowIsHeader()"
+        onChange="() => this.dataAnalysisPlugin.toggleHeader()"
+      />
+    </Section>
     <SidePanelCollapsible title.translate="Suggested charts" isInitiallyCollapsed="false">
       <t t-set-slot="content">
         <div t-if="isReadonly" class="o-chart-suggestion-readonly text-muted p-3 text-center">

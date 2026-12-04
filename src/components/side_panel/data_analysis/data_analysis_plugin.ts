@@ -39,14 +39,43 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
     );
   });
 
-  private analyzedColumns = computed(() => {
+  numberOfEmptyRows = computed(() => {
+    if (!this.hasData()) {
+      return 0;
+    }
+    const sheetId = this.model().getters.getActiveSheetId();
     const zones = this.model().getters.getSelectedZones();
-    return analyzeColumns(zones, this.model().getters);
+    const { top, bottom } = zones[0];
+    for (let row = top; row <= bottom; row++) {
+      for (const zone of zones) {
+        for (let col = zone.left; col <= zone.right; col++) {
+          const cell = this.model().getters.getEvaluatedCell({ sheetId, row, col });
+          if (cell.type !== CellValueType.empty && cell.formattedValue !== "") {
+            return row - top;
+          }
+        }
+      }
+    }
+    return bottom - top + 1;
   });
 
-  hasHeader = computed(() => {
-    return this.analyzedColumns().some((c) => c.headerInZone);
+  nonEmptyZones = computed(() => {
+    if (!this.hasData()) {
+      return [];
+    }
+    const zones = this.model().getters.getSelectedZones();
+    return zones.map((zone) => ({ ...zone, top: zone.top + this.numberOfEmptyRows() }));
   });
+
+  private analyzedColumns = computed(() => {
+    return analyzeColumns(this.nonEmptyZones(), this.firstRowIsHeader(), this.model().getters);
+  });
+
+  firstRowIsHeader = signal<boolean>(true);
+
+  toggleHeader() {
+    this.firstRowIsHeader.set(!this.firstRowIsHeader());
+  }
 
   chartSuggestions = computed(() => {
     return this.hasData() ? getChartSuggestions(this.analyzedColumns(), this.model().getters) : [];
