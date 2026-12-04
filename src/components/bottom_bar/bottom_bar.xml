@@ -31,7 +31,7 @@
           t-ref="this.sheetListRef"
           t-on-wheel="this.onWheel"
           t-on-scroll="this.onScroll">
-          <t t-foreach="this.getVisibleSheets()" t-as="sheet" t-key="sheet.id">
+          <t t-foreach="this.visibleSheets()" t-as="sheet" t-key="sheet.id">
             <BottomBarSheet
               style="this.getSheetStyle(sheet.id)"
               sheetId="sheet.id"
