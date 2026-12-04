@@ -39,6 +39,7 @@ export function getChartShowValues(
       valuesDesign: { ...defaultOptions.valuesDesign, ...showData?.valuesDesign },
     },
     background: () => definition.background,
+    locale: args.locale,
     callback: (value: number | string, dataset: ChartMeta) => {
       const axisId = getDatasetAxisId(definition, dataset);
       return formatChartDatasetValue(axisFormats, locale, definition.humanize)(value, axisId);
@@ -81,6 +82,7 @@ export function getColorGridChartShowValues(
     horizontal: false,
     display: { ...ColorGridChartDefaults.showData, ...definition.showData },
     background: () => definition.background,
+    locale: args.locale,
     callback: (_value: number | string, dataset: ChartMeta, index) => {
       const cell = dataSetsValues[dataset.index]?.data[index];
       return isNumberResult(cell) ? humanizeNumber(cell, locale) : "";
@@ -99,6 +101,7 @@ export function getSunburstShowValues(
   };
   return {
     callback: formatChartDatasetValue(axisFormats, locale, definition.humanize),
+    locale,
     display: {
       ...SunburstChartDefaults.showData,
       ...definition.showData,
@@ -123,6 +126,7 @@ export function getPyramidChartShowValues(
     horizontal: true,
     display: definition.showData ?? {},
     background: () => definition.background,
+    locale: args.locale,
     callback: (value: number | string, dataset: ChartMeta) => {
       value = Math.abs(Number(value));
       return value === 0
@@ -147,6 +151,7 @@ export function getWaterfallChartShowValues(
     type: "waterfall",
     display: definition.showData ?? {},
     background: () => definition.background,
+    locale: args.locale,
     callback: (value: number | string, dataset: any, index: number) => {
       const raw = dataset._dataset.data[index];
       const delta = raw[1] - raw[0];

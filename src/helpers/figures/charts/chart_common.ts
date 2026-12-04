@@ -452,10 +452,13 @@ export function getSingleValueFormulaData(
 export function formatValueWithPercentage(
   formattedValue: string | undefined,
   percentage: number | undefined,
+  locale: Locale,
   parentheses?: boolean
 ): string | undefined {
   let formattedPercentage =
-    percentage !== undefined && !isNaN(percentage) ? `${percentage.toFixed(2)}%` : undefined;
+    percentage !== undefined && !isNaN(percentage)
+      ? formatValue(percentage / 100, { format: "0.00%", locale })
+      : undefined;
   if ((parentheses || formattedValue) && formattedPercentage) {
     formattedPercentage = `(${formattedPercentage})`;
   }

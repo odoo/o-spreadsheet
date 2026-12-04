@@ -6,11 +6,13 @@ import { isDefined } from "../../../../helpers/misc";
 import { getDefaultContextFont, sliceTextToFitWidth } from "../../../../helpers/text_helper";
 import { ChartShowValues } from "../../../../types/chart/chart";
 import { SunburstChartRawData } from "../../../../types/chart/sunburst_chart";
+import { Locale } from "../../../../types/locale";
 import { Style } from "../../../../types/misc";
 
 export interface ChartSunburstLabelsPluginOptions {
   display: ChartShowValues;
   style: Style;
+  locale: Locale;
   callback: (value: number, axisId?: string) => string;
 }
 
@@ -58,7 +60,8 @@ function drawSunburstChartValues(
         options.display?.labels ? rawData.label : undefined,
         formatValueWithPercentage(
           options.display?.values ? options.callback(rawData.value, "y") : undefined,
-          options.display?.percentages ? percentage : undefined
+          options.display?.percentages ? percentage : undefined,
+          options.locale
         ),
       ].filter(isDefined);
 

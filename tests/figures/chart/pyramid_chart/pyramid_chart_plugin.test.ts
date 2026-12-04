@@ -11,7 +11,9 @@ import {
   setCellContent,
   setFormat,
   updateChart,
+  updateLocale,
 } from "../../../test_helpers/commands_helpers";
+import { FR_LOCALE } from "../../../test_helpers/constants";
 
 let model: Model;
 describe("population pyramid chart", () => {
@@ -174,6 +176,26 @@ describe("population pyramid chart", () => {
 
       updateChart(model, "id", { showData: { percentages: true } });
       expect(getLegendTexts()).toEqual(["Men (30.00%)", "Women (70.00%)"]);
+    });
+
+    test("Legend percentages are formatted with the spreadsheet locale", () => {
+      model = new Model();
+      setCellContent(model, "A1", "Men");
+      setCellContent(model, "A2", "5");
+      setCellContent(model, "B1", "Women");
+      setCellContent(model, "B2", "15");
+      updateLocale(model, FR_LOCALE);
+      const dataSource = toChartDataSource({
+        dataSets: [{ dataRange: "A1:A2" }, { dataRange: "B1:B2" }],
+        dataSetsHaveTitle: true,
+      });
+      createChart(model, { type: "pyramid", ...dataSource, showData: { percentages: true } }, "id");
+      const config = getChartConfiguration(model, "id");
+      const chart = { data: config.data, isDatasetVisible: () => true };
+      const legendTexts = config.options.plugins.legend.labels
+        .generateLabels(chart)
+        .map((item) => item.text);
+      expect(legendTexts).toEqual(["Men (25,00%)", "Women (75,00%)"]);
     });
   });
 });

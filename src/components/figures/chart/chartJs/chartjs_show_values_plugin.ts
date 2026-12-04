@@ -11,6 +11,7 @@ import {
   computeTextFont,
 } from "../../../../helpers/text_helper";
 import type { ChartType as AllChartType, ChartShowValues } from "../../../../types/chart/chart";
+import { Locale } from "../../../../types/locale";
 import { Color } from "../../../../types/misc";
 
 interface Dimensions {
@@ -39,6 +40,7 @@ export interface ChartShowValuesPluginOptions {
   display?: ChartShowValues;
   background: (value: number | string, dataset: ChartMeta, index: number) => Color | undefined;
   horizontal?: boolean;
+  locale: Locale;
   callback: (value: number | string, dataset: ChartMeta, index: number) => string;
 }
 
@@ -177,9 +179,14 @@ function drawValues(args: {
       const displayedValues = args.splitValueAndPercentage
         ? [
             formattedValue,
-            formatValueWithPercentage(undefined, percentage, formattedValue !== undefined),
+            formatValueWithPercentage(
+              undefined,
+              percentage,
+              options.locale,
+              formattedValue !== undefined
+            ),
           ]
-        : [formatValueWithPercentage(formattedValue, percentage)];
+        : [formatValueWithPercentage(formattedValue, percentage, options.locale)];
       const valuesToDisplay = [label, ...displayedValues].filter((text): text is string => !!text);
       const textSize = getTextDimensions(valuesToDisplay, ctx, font);
 

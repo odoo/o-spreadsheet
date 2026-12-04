@@ -66,6 +66,16 @@ exports[`datasource tests create a chart with stacked bar 1`] = `
             "valuesDesign": {},
           },
           "horizontal": false,
+          "locale": {
+            "code": "en_US",
+            "dateFormat": "m/d/yyyy",
+            "decimalSeparator": ".",
+            "formulaArgSeparator": ",",
+            "name": "English (US)",
+            "thousandsSeparator": ",",
+            "timeFormat": "hh:mm:ss a",
+            "weekStart": 7,
+          },
           "type": "bar",
         },
         "legend": {
@@ -349,6 +359,16 @@ exports[`datasource tests create chart with column datasets 1`] = `
             "valuesDesign": {},
           },
           "horizontal": false,
+          "locale": {
+            "code": "en_US",
+            "dateFormat": "m/d/yyyy",
+            "decimalSeparator": ".",
+            "formulaArgSeparator": ",",
+            "name": "English (US)",
+            "thousandsSeparator": ",",
+            "timeFormat": "hh:mm:ss a",
+            "weekStart": 7,
+          },
           "type": "line",
         },
         "legend": {
