@@ -59,7 +59,7 @@ figureRegistry.add("image", {
 figureRegistry.add("carousel", {
   Component: CarouselFigure,
   menuBuilder: getCarouselMenuActions,
-  minFigSize: 80,
+  minFigSize: 150,
   borderWidth: (getters) => (getters.isDashboard() ? 0 : 1),
   hasShadow: (getters) => getters.isDashboard(),
   isRounded: (getters) => getters.isDashboard(),
