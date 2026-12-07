@@ -1,12 +1,4 @@
-import {
-  onWillStart,
-  onWillUpdateProps,
-  proxy,
-  signal,
-  useEffect,
-  usePlugin,
-  useProps,
-} from "@odoo/owl";
+import { onWillUpdateProps, proxy, signal, useEffect, usePlugin, useProps } from "@odoo/owl";
 import { deepEquals, range } from "../../helpers/misc";
 import { provideAndUsePlugin } from "../../helpers/owl3_helpers";
 import { ElementFocusingPlugin } from "../../owl_plugins/element_focusing_plugin";
@@ -90,12 +82,6 @@ export class SelectionInput extends OSComponent {
   }
 
   setup() {
-    /**
-     * TODO Remove this empty onWillStart
-     * This onWillStart empty is here following the update to OWL3
-     * (due to this commit: https://github.com/odoo/owl/commit/16a65d545e1f8aa1b5f0a404f685a98ca6d6814a)
-     */
-    onWillStart(() => {});
     /**
      * TODO Remove this empty onWillUpdateProps
      * This onWillUpdateProps empty is here following the update to OWL3
