@@ -1,3 +1,4 @@
+import { computed, signal, useOnChange } from "@odoo/owl";
 import { prettify } from "../../../formulas/formula_formatter";
 import { isMultipleElementMatrix, toScalar } from "../../../functions/helper_matrices";
 import { parseLiteral } from "../../../helpers/cells/cell_evaluation";
@@ -14,7 +15,12 @@ import {
   getDateTimeFormat,
   localizeFormula,
 } from "../../../helpers/locale";
-import { getMissingHeadersForSpreadResult, isFormula, markdownLink } from "../../../helpers/misc";
+import {
+  deepEquals,
+  getMissingHeadersForSpreadResult,
+  isFormula,
+  markdownLink,
+} from "../../../helpers/misc";
 import { isNumber } from "../../../helpers/numbers";
 import {
   positionToZone,
@@ -34,12 +40,64 @@ import {
 import { Format } from "../../../types/format";
 import { Locale } from "../../../types/locale";
 import { CellPosition, Direction } from "../../../types/misc";
+import { Rect } from "../../../types/rendering";
 import { moveAnchorWithinSelection } from "../../helpers/selection_helpers";
 import { AbstractComposerPlugin, ComposerSelection } from "./abstract_composer_owl_plugin";
 
 const CELL_DELETED_MESSAGE = _t("The cell you are trying to edit has been deleted.");
 
+const DEFAULT_EDITED_CELL_RECT: Rect = { x: 0, y: 0, width: 0, height: 0 };
+
 export class CellComposerPlugin extends AbstractComposerPlugin {
+  editedCellRect = signal<Rect>(DEFAULT_EDITED_CELL_RECT);
+  isEditedCellReferenceVisible = signal(false);
+
+  setup() {
+    super.setup();
+    this.trackEditedCellPlacement();
+  }
+
+  private trackEditedCellPlacement() {
+    const isEditing = computed(() => this.editionMode() !== "inactive");
+    const editedCellKey = computed(() => `${this.sheetId()}:${this.col()}:${this.row()}`);
+    const activeSheetId = computed(() => this.model().getters.getActiveSheetId());
+    const anchorRect = computed(
+      () => {
+        const sheetId = activeSheetId();
+        const zone = positionToZone(this.model().getters.getSelection().anchor.cell);
+        return this.viewPlugin.viewports().getVisibleRect(sheetId, zone);
+      },
+      { equals: deepEquals }
+    );
+    let lastEditedCellKey: string | undefined;
+
+    useOnChange(
+      () => [isEditing(), editedCellKey(), activeSheetId(), anchorRect()],
+      () => {
+        if (!isEditing()) {
+          lastEditedCellKey = undefined;
+          this.editedCellRect.set(DEFAULT_EDITED_CELL_RECT);
+          this.isEditedCellReferenceVisible.set(false);
+          return;
+        }
+        if (lastEditedCellKey !== editedCellKey()) {
+          lastEditedCellKey = editedCellKey();
+          const position = this.model().getters.getActivePosition();
+          const zone = this.model().getters.expandZone(position.sheetId, positionToZone(position));
+          this.editedCellRect.set(
+            this.viewPlugin.viewports().getVisibleRect(position.sheetId, zone)
+          );
+        }
+        if (
+          !this.isEditedCellReferenceVisible() &&
+          (!deepEquals(anchorRect(), this.editedCellRect()) || activeSheetId() !== this.sheetId())
+        ) {
+          this.isEditedCellReferenceVisible.set(true);
+        }
+      }
+    );
+  }
+
   private canStopEdition(): boolean {
     if (this.editionMode() === "inactive") {
       return true;

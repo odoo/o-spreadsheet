@@ -80,7 +80,7 @@ export class AbstractComposerPlugin extends OwlPluginWithModel {
   private autoCompleteKeepLast = new KeepLast<AutoCompleteProvider | undefined>();
   protected notificationPlugin = usePlugin(NotificationPlugin);
   private highlightPlugin = usePlugin(HighlightPlugin);
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  protected viewPlugin = usePlugin(ViewportsPlugin);
 
   setup() {
     super.setup();

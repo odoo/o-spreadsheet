@@ -1,14 +1,12 @@
-import { onWillUpdateProps, usePlugin, useProps } from "@odoo/owl";
+import { useOnChange, usePlugin, useProps } from "@odoo/owl";
 import { SELECTION_BORDER_COLOR } from "../../../constants";
 import { toXC } from "../../../helpers/coordinates";
-import { deepEquals, isFormula } from "../../../helpers/misc";
+import { isFormula } from "../../../helpers/misc";
 import { getFullReference } from "../../../helpers/references";
 import { fontSizeInPixels } from "../../../helpers/text_helper";
-import { positionToZone } from "../../../helpers/zones";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
-import { CellPosition, ComposerFocusType } from "../../../types/misc";
+import { ComposerFocusType } from "../../../types/misc";
 import { PropsOf } from "../../../types/props_of";
-import { Rect } from "../../../types/rendering";
 import { cssPropertiesToCss, getTextDecoration } from "../../helpers/css";
 import { isMobileOS } from "../../helpers/dom_helpers";
 import { OSComponent } from "../../os_component";
@@ -33,23 +31,14 @@ export class GridComposer extends OSComponent {
     onInputContextMenu: types.function<(event: MouseEvent) => void>(),
   });
 
-  private rect: Rect = this.defaultRect;
-  private isEditing: boolean = false;
-  private isCellReferenceVisible: boolean = false;
-  private currentEditedCell: CellPosition = {
-    col: 0,
-    row: 0,
-    sheetId: this.model().getters.getActiveSheetId(),
-  };
-
   private composerPlugin = usePlugin(CellComposerPlugin);
   composerFocusPlugin = usePlugin(ComposerFocusPlugin);
   private viewPlugin = usePlugin(ViewportsPlugin);
 
   private composerInterface!: ComposerInterface;
 
-  get defaultRect() {
-    return { x: 0, y: 0, width: 0, height: 0 };
+  private get rect() {
+    return this.composerPlugin.editedCellRect();
   }
 
   setup() {
@@ -61,14 +50,22 @@ export class GridComposer extends OSComponent {
       stopEdition: this.composerPlugin.stopEdition.bind(this.composerPlugin),
     };
     this.composerFocusPlugin.focusComposer(this.composerInterface, { focusMode: "inactive" });
-    onWillUpdateProps(() => {
-      this.updateComponentPosition();
-      this.updateCellReferenceVisibility();
-    });
+    useOnChange(
+      () => [
+        this.composerFocusPlugin.activeComposer(),
+        this.composerFocusPlugin.activeComposer().editionMode(),
+      ],
+      (_composer, editionMode) => {
+        if (editionMode === "inactive") {
+          this.composerFocusPlugin.focusComposer(this.composerInterface, { focusMode: "inactive" });
+        }
+      },
+      { initialRun: false }
+    );
   }
 
   get shouldDisplayCellReference(): boolean {
-    return !isMobileOS() && this.isCellReferenceVisible;
+    return !isMobileOS() && this.composerPlugin.isEditedCellReferenceVisible();
   }
 
   get cellReference(): string {
@@ -184,50 +181,6 @@ export class GridComposer extends OSComponent {
       "text-decoration": textDecoration,
       "text-align": textAlign,
     });
-  }
-
-  private updateComponentPosition() {
-    const isEditing = this.composerFocusPlugin.activeComposer().editionMode() !== "inactive";
-    if (!isEditing && this.composerFocusPlugin.activeComposer() !== this.composerInterface) {
-      this.composerFocusPlugin.focusComposer(this.composerInterface, { focusMode: "inactive" });
-    }
-
-    let shouldRecomputeRect = !deepEquals(
-      this.currentEditedCell,
-      this.composerPlugin.currentEditedCell
-    );
-
-    if (this.isEditing !== isEditing) {
-      this.isEditing = isEditing;
-      if (!isEditing) {
-        this.rect = this.defaultRect;
-        return;
-      }
-      this.currentEditedCell = this.composerPlugin.currentEditedCell;
-      shouldRecomputeRect = true;
-    }
-
-    if (shouldRecomputeRect) {
-      const position = this.model().getters.getActivePosition();
-      const zone = this.model().getters.expandZone(position.sheetId, positionToZone(position));
-      this.rect = this.viewPlugin.viewports().getVisibleRect(position.sheetId, zone);
-    }
-  }
-
-  private updateCellReferenceVisibility() {
-    if (this.composerPlugin.editionMode() === "inactive") {
-      this.isCellReferenceVisible = false;
-      return;
-    }
-    if (this.isCellReferenceVisible) {
-      return;
-    }
-    const sheetId = this.model().getters.getActiveSheetId();
-    const zone = positionToZone(this.model().getters.getSelection().anchor.cell);
-    const rect = this.viewPlugin.viewports().getVisibleRect(sheetId, zone);
-    if (!deepEquals(rect, this.rect) || sheetId !== this.composerPlugin.currentEditedCell.sheetId) {
-      this.isCellReferenceVisible = true;
-    }
   }
 
   onFocus() {
