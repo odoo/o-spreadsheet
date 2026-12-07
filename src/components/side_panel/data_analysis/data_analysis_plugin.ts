@@ -94,6 +94,12 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
     this.hasHeader.set(!this.hasHeader());
   }
 
+  zonesToHighlight = computed(() => {
+    return this.hasHeader()
+      ? this.nonEmptyZones().map((zone) => ({ ...zone, top: zone.top + 1 }))
+      : this.nonEmptyZones();
+  });
+
   chartSuggestions = computed(() => {
     return this.hasData() ? getChartSuggestions(this.analyzedColumns(), this.model().getters) : [];
   });

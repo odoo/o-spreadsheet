@@ -430,5 +430,20 @@ describe("data statistics", () => {
         { zone: toZone("A3") },
       ]);
     });
+
+    test("hovering a stat row does not highlight the header", async () => {
+      const grid = { A2: "apple", A3: "apple", A4: "banana", A5: "banana" };
+      const model = createModelFromGrid(grid);
+      const { env } = await mountSpreadsheet({ model });
+      createTable(model, "A2:A5");
+      setSelection(model, ["A1:A5"]);
+      await simulateClick(".o-data-analysis-button");
+      triggerMouseEvent('[data-test-id="apple"]', "mouseenter");
+      await nextTick();
+      expect(getHighlightsFromPlugin(env.getPlugin)).toHaveLength(1);
+      triggerMouseEvent('[data-test-id="apple"]', "mouseleave");
+      await nextTick();
+      expect(getHighlightsFromPlugin(env.getPlugin)).toHaveLength(0);
+    });
   });
 });

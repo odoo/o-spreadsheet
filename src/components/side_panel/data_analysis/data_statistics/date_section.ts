@@ -28,7 +28,8 @@ export class DateSection extends OSComponent {
       (cell, stat) =>
         typeof cell.value === "number" &&
         stat.id ===
-          getStatIdFromDate(numberToJsDate(cell.value), this.dataAnalysisPlugin.dateGranularity())
+          getStatIdFromDate(numberToJsDate(cell.value), this.dataAnalysisPlugin.dateGranularity()),
+      this.dataAnalysisPlugin.zonesToHighlight
     );
   }
 

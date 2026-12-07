@@ -5,12 +5,12 @@ import { GENERIC_STAT_ITEMS } from "../../../../helpers/data_statistics/statisti
 import { positions, positionToZone } from "../../../../helpers/zones";
 import { ModelPlugin } from "../../../../owl_plugins/model_owl_plugin";
 import { EvaluatedCell } from "../../../../types/cells";
-import { Highlight } from "../../../../types/misc";
+import { Highlight, Zone } from "../../../../types/misc";
 import { useHighlights } from "../../../helpers/highlight_hook";
 
 export function useStatHighlights(
   doesCellMatchStatistic: (cell: EvaluatedCell, hoveredStat: StatValue) => boolean,
-  headerInZone: boolean = false
+  zones: () => Zone[]
 ): (stat: StatValue, isHovered: boolean) => void {
   const modelPlugin = usePlugin(ModelPlugin);
   const state = proxy<{ hoveredStat?: StatValue }>({ hoveredStat: undefined });
@@ -32,10 +32,8 @@ export function useStatHighlights(
       const getters = modelPlugin.model().getters;
       const sheetId = getters.getActiveSheetId();
       const highlights: Highlight[] = [];
-      for (const zone of getters.getSelectedZones()) {
-        const cellPositions = !headerInZone
-          ? positions(zone)
-          : positions({ ...zone, top: zone.top + 1 });
+      for (const zone of zones()) {
+        const cellPositions = positions(zone);
         for (const position of cellPositions) {
           const cell = getters.getEvaluatedCell({ sheetId, ...position });
           if (doesCellMatchStatistic(cell, hoveredStat)) {
