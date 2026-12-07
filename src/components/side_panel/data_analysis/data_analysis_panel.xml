@@ -6,6 +6,13 @@
     <div t-if="isReadonly" class="o-chart-suggestion-readonly text-muted p-3 text-center">
       Chart suggestions are not available in read-only mode.
     </div>
+      <Section t-if="!isReadonly and this.dataAnalysisPlugin.hasData()">
+      <Checkbox
+        label="this.checkboxLabel"
+        value="this.dataAnalysisPlugin.hasHeader()"
+        onChange="() => this.dataAnalysisPlugin.toggleHeader()"
+      />
+    </Section>
     <SidePanelCollapsible
       title.translate="Suggested charts"
       isInitiallyCollapsed="false"

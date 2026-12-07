@@ -1,10 +1,8 @@
 import { Model } from "../../src";
 import { DataAnalysisPlugin } from "../../src/components/side_panel/data_analysis/data_analysis_plugin";
-import { analyzeColumns } from "../../src/helpers/data_statistics/data_analysis";
 import { StatValue } from "../../src/helpers/data_statistics/statistics_items";
-import { buildOccurrencesItems } from "../../src/helpers/data_statistics/statistics_suggestion";
-import { toZone } from "../../src/helpers/zones";
 import {
+  createTable,
   setCellContent,
   setFormat,
   setSelection,
@@ -15,13 +13,8 @@ import { getEvaluatedCell } from "../test_helpers/getters_helpers";
 import { createModelFromGrid } from "../test_helpers/helpers";
 import { makeOwlPluginManager } from "../test_helpers/owl_plugins_helpers";
 
-function occurrences(model: Model, xc: string) {
-  const sheetId = model.getters.getActiveSheetId();
-  const cols = analyzeColumns([toZone(xc)], model.getters);
-  return buildOccurrencesItems(model.getters, cols[0], sheetId);
-}
-
-export function createDataAnalysisPlugin(model: Model) {
+export function createDataAnalysisPlugin(model: Model, xcs: string[]) {
+  setSelection(model, xcs);
   return makeOwlPluginManager([DataAnalysisPlugin], { model }).getPlugin(DataAnalysisPlugin);
 }
 
@@ -38,8 +31,7 @@ describe("data analysis plugin", () => {
       A4: "apple",
       A5: "apple",
     });
-    const plugin = createDataAnalysisPlugin(model);
-    setSelection(model, ["A1:A5"]);
+    const plugin = createDataAnalysisPlugin(model, ["A1:A5"]);
     expect(plugin.generalStatItems().find((item) => item.id === "unique")).toMatchObject({
       value: "2",
     });
@@ -51,8 +43,7 @@ describe("data analysis plugin", () => {
 
   test("generalStatItems is recomputed when the selection changes", () => {
     const model = createModelFromGrid({ A1: "apple", A2: "apple", A3: "banana" });
-    const plugin = createDataAnalysisPlugin(model);
-    setSelection(model, ["A1:A3"]);
+    const plugin = createDataAnalysisPlugin(model, ["A1:A3"]);
     expect(plugin.generalStatItems().find((item) => item.id === "unique")).toMatchObject({
       value: "2",
     });
@@ -64,8 +55,7 @@ describe("data analysis plugin", () => {
 
   test("generalStatItems and occurrencesItems are empty when the selection has no data", () => {
     const model = createModelFromGrid({});
-    const plugin = createDataAnalysisPlugin(model);
-    setSelection(model, ["A1:A3"]);
+    const plugin = createDataAnalysisPlugin(model, ["A1:A3"]);
     expect(plugin.hasData()).toBe(false);
     expect(plugin.generalStatItems()).toEqual([]);
     expect(plugin.occurrencesItems()).toEqual([]);
@@ -73,8 +63,7 @@ describe("data analysis plugin", () => {
 
   test("generalStatItems and occurrencesItems are empty when several columns are selected", () => {
     const model = createModelFromGrid({ A1: "apple", A2: "banana", B1: "1", B2: "2" });
-    const plugin = createDataAnalysisPlugin(model);
-    setSelection(model, ["A1:B2"]);
+    const plugin = createDataAnalysisPlugin(model, ["A1:B2"]);
     expect(plugin.generalStatItems()).toEqual([]);
     expect(plugin.occurrencesItems()).toEqual([]);
   });
@@ -82,8 +71,7 @@ describe("data analysis plugin", () => {
 
 function setupDataAnalysis(grid: Record<string, string>, selection: string) {
   const model = createModelFromGrid(grid);
-  const plugin = createDataAnalysisPlugin(model);
-  setSelection(model, [selection]);
+  const plugin = createDataAnalysisPlugin(model, [selection]);
   return { model, plugin };
 }
 
@@ -393,8 +381,7 @@ describe("data analysis for date", () => {
   test("date occurrences by date are named with the formatted value of the cells", () => {
     const model = createModelFromGrid({ A1: "2023-03-10", A2: "2023-01-15" });
     setFormat(model, "A1:A2", "dddd d mmmm yyyy");
-    const plugin = createDataAnalysisPlugin(model);
-    setSelection(model, ["A1:A2"]);
+    const plugin = createDataAnalysisPlugin(model, ["A1:A2"]);
     plugin.setDateGranularity("date");
     expect(getNames(plugin.displayedDateItems())).toEqual([
       "Sunday 15 January 2023",
@@ -437,8 +424,8 @@ describe("data analysis for date", () => {
 describe("buildOccurrencesItems", () => {
   test("counts occurrences for a single categorical column", () => {
     const model = createModelFromGrid({ A1: "apple", A2: "banana", A3: "apple" });
-    const items = occurrences(model, "A1:A3");
-    expect(items).toMatchObject([
+    const plugin = createDataAnalysisPlugin(model, ["A1:A3"]);
+    expect(plugin.occurrencesItems()).toMatchObject([
       { name: "apple", value: "2", formula: '=COUNTIF(Sheet1!A1:A3,"apple")' },
       { name: "banana", value: "1", formula: '=COUNTIF(Sheet1!A1:A3,"banana")' },
     ]);
@@ -452,8 +439,12 @@ describe("buildOccurrencesItems", () => {
       A4: "apple",
       A5: "cherry",
     });
-    const items = occurrences(model, "A1:A5");
-    expect(items.map((item) => item.name)).toEqual(["banana", "cherry", "apple"]);
+    const plugin = createDataAnalysisPlugin(model, ["A1:A5"]);
+    expect(plugin.occurrencesItems().map((item) => item.name)).toEqual([
+      "banana",
+      "cherry",
+      "apple",
+    ]);
   });
 
   test("occurrences are case-insensitive", () => {
@@ -464,8 +455,8 @@ describe("buildOccurrencesItems", () => {
       A4: "banana",
       A5: "Banana",
     });
-    const items = occurrences(model, "A1:A5");
-    expect(items).toMatchObject([
+    const plugin = createDataAnalysisPlugin(model, ["A1:A5"]);
+    expect(plugin.occurrencesItems()).toMatchObject([
       { name: "Apple", value: "3", formula: '=COUNTIF(Sheet1!A1:A5,"Apple")' },
       { name: "banana", value: "2", formula: '=COUNTIF(Sheet1!A1:A5,"banana")' },
     ]);
@@ -474,8 +465,8 @@ describe("buildOccurrencesItems", () => {
   test("occurrences use the formatted value", () => {
     const model = createModelFromGrid({ A1: "1", A2: "2" });
     setFormat(model, "A1:A2", "%0.00");
-    const items = occurrences(model, "A1:A2");
-    expect(items).toMatchObject([
+    const plugin = createDataAnalysisPlugin(model, ["A1:A2"]);
+    expect(plugin.occurrencesItems()).toMatchObject([
       { name: "%100.00", value: "1", formula: "=COUNTIF(Sheet1!A1:A2,1)" },
       { name: "%200.00", value: "1", formula: "=COUNTIF(Sheet1!A1:A2,2)" },
     ]);
@@ -483,7 +474,8 @@ describe("buildOccurrencesItems", () => {
 
   test("occurrence formula of a boolean counts the boolean values", () => {
     const model = createModelFromGrid({ A1: "TRUE", A2: "apple", A3: "TRUE", A4: "FALSE" });
-    const items = occurrences(model, "A1:A4");
+    const plugin = createDataAnalysisPlugin(model, ["A1:A4"]);
+    const items = plugin.occurrencesItems();
     expect(items).toMatchObject([
       {
         name: "TRUE",
@@ -507,6 +499,7 @@ describe("buildOccurrencesItems", () => {
 
   test("boolean occurrences count both boolean and string values", () => {
     const model = createModelFromGrid({ A1: "TRUE", A2: '="TRUE"', A3: "TRUE", A4: "FALSE" });
+    const plugin = createDataAnalysisPlugin(model, ["A1:A4"]);
     const expectedResult = [
       {
         name: "TRUE",
@@ -521,15 +514,41 @@ describe("buildOccurrencesItems", () => {
           '=COUNTIF(Sheet1!A1:A4,FALSE)+SUMPRODUCT(ISTEXT(Sheet1!A1:A4)*(Sheet1!A1:A4="FALSE"))',
       },
     ];
-    expect(occurrences(model, "A1:A4")).toMatchObject(expectedResult);
+    expect(plugin.occurrencesItems()).toMatchObject(expectedResult);
   });
 
   test('empty cells are not counted as the text "null"', () => {
     const model = createModelFromGrid({ A1: "null", A4: "x", A5: "null" });
-    const items = occurrences(model, "A1:A5");
-    expect(items).toMatchObject([
+    const plugin = createDataAnalysisPlugin(model, ["A1:A5"]);
+    expect(plugin.occurrencesItems()).toMatchObject([
       { name: "null", value: "2", percentage: "(67%)" },
       { name: "x", value: "1", percentage: "(33%)" },
     ]);
+  });
+
+  test("empty table header", () => {
+    const model = createModelFromGrid({ A2: "100", A3: "200" });
+    createTable(model, "A1:A3");
+    const plugin = createDataAnalysisPlugin(model, ["A1:A3"]);
+    expect(plugin.hasHeader()).toBe(true);
+    const col = plugin.analyzedColumns()[0];
+    expect(col.title).toBeUndefined();
+    expect(col.rowCount).toBe(2);
+  });
+
+  test("the analyzed zone extends past the table but cells outside the table are empty", () => {
+    const model = createModelFromGrid({
+      A1: "",
+      A2: "Revenue",
+      A3: "200",
+      A4: "300",
+      A5: "",
+    });
+    createTable(model, "A2:A4");
+    const plugin = createDataAnalysisPlugin(model, ["A1:A5"]);
+    expect(plugin.hasHeader()).toBe(true);
+    const col = plugin.analyzedColumns()[0];
+    expect(col.title).toBe("Revenue");
+    expect(col.rowCount).toBe(2);
   });
 });
