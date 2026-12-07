@@ -100,6 +100,12 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
     return false;
   }
 
+  analyzedZones = computed(() => {
+    return this.hasHeader()
+      ? this.nonEmptyZones().map((zone) => ({ ...zone, top: zone.top + 1 }))
+      : this.nonEmptyZones();
+  });
+
   chartSuggestions = computed(() => {
     return this.hasData() ? getChartSuggestions(this.analyzedColumns(), this.model().getters) : [];
   });
