@@ -9,6 +9,7 @@ import {
 import { Pixel } from "../../types/misc";
 import { Rect } from "../../types/rendering";
 import { cssPropertiesToCss } from "../helpers/css";
+import { isMobileOS } from "../helpers/dom_helpers";
 import { OSComponent } from "../os_component";
 import { types } from "../props_validation";
 
@@ -80,6 +81,9 @@ export class Menu extends OSComponent {
   }
 
   getShortcut(menu: Action) {
+    if (isMobileOS()) {
+      return "";
+    }
     return adaptShortcutStringToMacOs(menu.shortcut);
   }
 
