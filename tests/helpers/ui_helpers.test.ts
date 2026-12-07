@@ -72,8 +72,7 @@ describe("Interactive rename sheet", () => {
     });
     model = new Model({});
     env = makeSpreadsheetActionTestEnv(model);
-    const notificationPlugin = env.getPlugin(NotificationPlugin);
-    Object.assign(notificationPlugin, { raiseError: raiseErrorSpy });
+    jest.mocked(env.getPlugin(NotificationPlugin).raiseError).mockImplementation(raiseErrorSpy);
   });
 
   test.each([
@@ -116,8 +115,7 @@ describe("Interactive Freeze columns/rows", () => {
     merge(model, "A1:D4");
     const raiseError = jest.fn();
     const env = makeSpreadsheetActionTestEnv(model);
-    const notificationPlugin = env.getPlugin(NotificationPlugin);
-    Object.assign(notificationPlugin, { raiseError });
+    jest.mocked(env.getPlugin(NotificationPlugin).raiseError).mockImplementation(raiseError);
     interactiveFreezeColumnsRows(env, dimension as Dimension, 2);
     expect(raiseError).toHaveBeenCalled();
   });
@@ -143,11 +141,9 @@ describe("UI Helpers", () => {
     };
     env = makeSpreadsheetActionTestEnv(model);
     const notificationPlugin = env.getPlugin(NotificationPlugin);
-    Object.assign(notificationPlugin, {
-      raiseError,
-      askConfirmation,
-      notifyUser: notifyUserTextSpy,
-    });
+    jest.mocked(notificationPlugin.raiseError).mockImplementation(raiseError);
+    jest.mocked(notificationPlugin.askConfirmation).mockImplementation(askConfirmation);
+    jest.mocked(notificationPlugin.notifyUser).mockImplementation(notifyUserTextSpy);
   });
 
   describe("Interactive Create table", () => {
@@ -406,8 +402,9 @@ describe("UI Helpers", () => {
       const zone = toZone("A2:A3");
       anchor = toCartesian("A2");
       const env = makeSpreadsheetActionTestEnv(model);
-      const notificationPlugin = env.getPlugin(NotificationPlugin);
-      Object.assign(notificationPlugin, { askConfirmation });
+      jest
+        .mocked(env.getPlugin(NotificationPlugin).askConfirmation)
+        .mockImplementation(askConfirmation);
 
       interactiveSortSelection(env, sheetId, anchor, zone, "desc");
       expect(askConfirmation).toHaveBeenCalled();
@@ -419,8 +416,9 @@ describe("UI Helpers", () => {
       anchor = toCartesian("A2");
       const contiguousZone = model.getters.getContiguousZone(sheetId, zone);
       const env = makeSpreadsheetActionTestEnv(model);
-      const notificationPlugin = env.getPlugin(NotificationPlugin);
-      Object.assign(notificationPlugin, { askConfirmation });
+      jest
+        .mocked(env.getPlugin(NotificationPlugin).askConfirmation)
+        .mockImplementation(askConfirmation);
 
       interactiveSortSelection(env, sheetId, anchor, contiguousZone, "desc");
       expect(askConfirmation).not.toHaveBeenCalled();
@@ -432,8 +430,9 @@ describe("UI Helpers", () => {
       const zone = toZone("A3:A4");
       anchor = toCartesian("A3");
       const env = makeSpreadsheetActionTestEnv(model);
-      const notificationPlugin = env.getPlugin(NotificationPlugin);
-      Object.assign(notificationPlugin, { askConfirmation });
+      jest
+        .mocked(env.getPlugin(NotificationPlugin).askConfirmation)
+        .mockImplementation(askConfirmation);
 
       interactiveSortSelection(env, sheetId, anchor, zone, "desc");
       expect(getCellsObject(model, sheetId)).toMatchObject({
@@ -455,8 +454,9 @@ describe("UI Helpers", () => {
       const zone = toZone("A3:A4");
       anchor = toCartesian("A3");
       const env = makeSpreadsheetActionTestEnv(model);
-      const notificationPlugin = env.getPlugin(NotificationPlugin);
-      Object.assign(notificationPlugin, { askConfirmation });
+      jest
+        .mocked(env.getPlugin(NotificationPlugin).askConfirmation)
+        .mockImplementation(askConfirmation);
 
       interactiveSortSelection(env, sheetId, anchor, zone, "desc");
       expect(getCellsObject(model, sheetId)).toMatchObject({
@@ -478,8 +478,7 @@ describe("UI Helpers", () => {
     const raiseError = jest.fn();
     model = createModelFromGrid({ A1: "9", A2: "8", A3: "=CHOOSECOLS(A1:A2, 1)" });
     const env = makeSpreadsheetActionTestEnv(model);
-    const notificationPlugin = env.getPlugin(NotificationPlugin);
-    Object.assign(notificationPlugin, { raiseError });
+    jest.mocked(env.getPlugin(NotificationPlugin).raiseError).mockImplementation(raiseError);
 
     interactiveSortSelection(env, sheetId, toCartesian("A1"), toZone("A1:A4"), "asc");
     expect(raiseError).toHaveBeenCalledWith("Cannot sort a zone with array formulas.");
@@ -489,8 +488,7 @@ describe("UI Helpers", () => {
     const raiseError = jest.fn();
     model = createModelFromGrid({ A1: "9", A2: "8", B1: "1", C1: "=MMULT(A1:A2, A1:B1)" });
     const env = makeSpreadsheetActionTestEnv(model);
-    const notificationPlugin = env.getPlugin(NotificationPlugin);
-    Object.assign(notificationPlugin, { raiseError });
+    jest.mocked(env.getPlugin(NotificationPlugin).raiseError).mockImplementation(raiseError);
 
     interactiveSortSelection(env, sheetId, toCartesian("C1"), toZone("C1:D2"), "asc");
     expect(raiseError).toHaveBeenCalledTimes(1);
@@ -548,8 +546,7 @@ describe("UI Helpers", () => {
       const contiguousZone = model.getters.getContiguousZone(sheetId, zone);
       anchor = toCartesian("B2");
       const env = makeSpreadsheetActionTestEnv(model);
-      const notificationPlugin = env.getPlugin(NotificationPlugin);
-      Object.assign(notificationPlugin, { raiseError });
+      jest.mocked(env.getPlugin(NotificationPlugin).raiseError).mockImplementation(raiseError);
 
       interactiveSortSelection(env, sheetId, anchor, contiguousZone, "asc");
       expect(raiseError).toHaveBeenCalled();
@@ -578,8 +575,7 @@ describe("UI Helpers", () => {
 
       const anchor = toCartesian("B2");
       const env = makeSpreadsheetActionTestEnv(model);
-      const notificationPlugin = env.getPlugin(NotificationPlugin);
-      Object.assign(notificationPlugin, { raiseError });
+      jest.mocked(env.getPlugin(NotificationPlugin).raiseError).mockImplementation(raiseError);
 
       interactiveSortSelection(env, sheetId, anchor, contiguousZone, "asc");
       expect(raiseError).toHaveBeenCalled();

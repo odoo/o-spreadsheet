@@ -11,13 +11,30 @@ import {
 import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import { createGetPluginFunctionFromScope } from "../../src/components/os_component";
 import { types } from "../../src/components/props_validation";
-import { useSpreadsheetProviders } from "../../src/components/spreadsheet/spreadsheet_providers";
+import {
+  spreadsheetProvidersRegistry,
+  useSpreadsheetProviders,
+} from "../../src/components/spreadsheet/spreadsheet_providers";
 import { Model } from "../../src/model";
 import { App, Component } from "../../src/owl3_compatibility_layer";
+import { NotificationPlugin } from "../../src/owl_plugins/notification_owl_plugin";
 import { ViewportsPlugin } from "../../src/owl_plugins/viewports_owl_plugin";
 import { _t } from "../../src/translation";
 import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { registerCleanup } from "../setup/jest.setup";
+
+class FakeNotificationPlugin extends NotificationPlugin {
+  notifyUser = jest.fn();
+  raiseError = jest.fn();
+  askConfirmation = jest.fn();
+}
+
+export function useFakeNotificationPlugin() {
+  spreadsheetProvidersRegistry.replace(NotificationPlugin.id, FakeNotificationPlugin);
+  registerCleanup(() =>
+    spreadsheetProvidersRegistry.replace(NotificationPlugin.id, NotificationPlugin)
+  );
+}
 
 class PluginParent extends Component {
   static template = xml/*xml*/ `<div/>`;
@@ -49,6 +66,7 @@ export function makeOwlPluginManager(
   getPlugin: OwlPluginGetter;
   scope: Scope;
 } {
+  useFakeNotificationPlugin();
   const app = new App({ test: true, translateFn: _t });
   if (!configPlugins.model) {
     configPlugins.model = new Model();
