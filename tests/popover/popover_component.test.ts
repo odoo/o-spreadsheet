@@ -199,6 +199,16 @@ describe("Popover positioning", () => {
     });
   });
 
+  test("Popover fitting on neither side of the anchor is shifted to stay inside its container", async () => {
+    await mountTestPopover({
+      anchorRect: { x: 550, y: 0, width: 0, height: 0 },
+      positioning: "top-right",
+      childWidth: 600,
+      childHeight: 100,
+    });
+    expect(".o-popover").toHaveStyle({ left: "0px", "max-width": "1000px" });
+  });
+
   describe("Popover positioned bottom-left", () => {
     test("Popover bottom of point", async () => {
       await mountTestPopover({
