@@ -4,6 +4,7 @@ import { AutofillPlugin } from "../../src/components/autofill/autofill_owl_plugi
 import { TableAutofillPlugin } from "../../src/components/autofill/table_autofill_plugin";
 import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import { DEFAULT_TABLE_CONFIG } from "../../src/helpers/table_presets";
+import { SelectionRendererPlugin } from "../../src/owl_plugins/selection_renderer_owl_plugin";
 import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import {
   copy,
@@ -28,9 +29,12 @@ describe("Table formula autofill ", () => {
   beforeEach(() => {
     model = new Model();
     sheetId = model.getters.getActiveSheetId();
-    ({ getPlugin } = makeOwlPluginManager([AutofillPlugin, TableAutofillPlugin], {
-      model,
-    }));
+    ({ getPlugin } = makeOwlPluginManager(
+      [SelectionRendererPlugin, AutofillPlugin, TableAutofillPlugin],
+      {
+        model,
+      }
+    ));
   });
 
   test("Can autofill a formula on a table column", () => {
@@ -104,9 +108,12 @@ describe("Table autofill with composer", () => {
 
   beforeEach(() => {
     model = new Model();
-    ({ getPlugin } = makeOwlPluginManager([AutofillPlugin, TableAutofillPlugin], {
-      model,
-    }));
+    ({ getPlugin } = makeOwlPluginManager(
+      [SelectionRendererPlugin, AutofillPlugin, TableAutofillPlugin],
+      {
+        model,
+      }
+    ));
     composerPlugin = getPlugin(CellComposerPlugin);
   });
 
@@ -146,7 +153,7 @@ describe("Table autofill with composer", () => {
 describe("Table autofill with copy/paste", () => {
   beforeEach(() => {
     model = new Model();
-    makeOwlPluginManager([AutofillPlugin, TableAutofillPlugin], { model });
+    makeOwlPluginManager([SelectionRendererPlugin, AutofillPlugin, TableAutofillPlugin], { model });
   });
 
   test("Copy paste a formula autofill the table column", () => {

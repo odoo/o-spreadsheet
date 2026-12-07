@@ -49,6 +49,7 @@ import { AutofillPlugin } from "../../src/components/autofill/autofill_owl_plugi
 import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import { functionRegistry } from "../../src/functions/function_registry";
 import { RendererPlugin } from "../../src/owl_plugins/renderer_plugin";
+import { SelectionRendererPlugin } from "../../src/owl_plugins/selection_renderer_owl_plugin";
 import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { makeOwlPluginManager } from "../test_helpers/owl_plugins_helpers";
 import { watchDashedOutline } from "../test_helpers/renderer_helpers";
@@ -73,7 +74,9 @@ function getDirection(from: string, xc: string): DIRECTION {
 
 beforeEach(() => {
   model = new Model();
-  ({ getPlugin } = makeOwlPluginManager([RendererPlugin, AutofillPlugin], { model }));
+  ({ getPlugin } = makeOwlPluginManager([RendererPlugin, SelectionRendererPlugin, AutofillPlugin], {
+    model,
+  }));
   autoFill = getPlugin(AutofillPlugin);
 });
 
@@ -854,9 +857,9 @@ describe("Autofill", () => {
 
   test("autofill with merge greater than the grid size", () => {
     model = new Model({ sheets: [{ colNumber: 1, rowNumber: 5 }] });
-    autoFill = makeOwlPluginManager([RendererPlugin, AutofillPlugin], { model }).getPlugin(
-      AutofillPlugin
-    );
+    autoFill = makeOwlPluginManager([RendererPlugin, SelectionRendererPlugin, AutofillPlugin], {
+      model,
+    }).getPlugin(AutofillPlugin);
     merge(model, "A1:A2");
     autofill(model, "A1:A2", "A5");
     expect(getMergeCellMap(model)).toEqual(XCToMergeCellMap(model, ["A1", "A2", "A3", "A4"]));

@@ -11,6 +11,7 @@ import {
 import { click, setInputValueAndTrigger, simulateClick } from "../test_helpers/dom_helper";
 import { getCellRawContent } from "../test_helpers/getters_helpers";
 import {
+  addToRegistry,
   getHighlightsFromPlugin,
   mountComponent,
   nextTick,
@@ -24,9 +25,10 @@ import { AutofillPlugin } from "../../src/components/autofill/autofill_owl_plugi
 import { TableAutofillPlugin } from "../../src/components/autofill/table_autofill_plugin";
 import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side_panel_plugin";
 import { SidePanels } from "../../src/components/side_panel/side_panels/side_panels";
+import { spreadsheetProvidersRegistry } from "../../src/components/spreadsheet/spreadsheet_providers";
 import { TableTerms } from "../../src/components/translations_terms";
 import { TABLE_PRESETS } from "../../src/helpers/table_presets";
-import { ModelPlugin } from "../../src/owl_plugins/model_owl_plugin";
+import { SelectionRendererPlugin } from "../../src/owl_plugins/selection_renderer_owl_plugin";
 import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import { addPivot } from "../test_helpers/pivot_helpers";
 
@@ -49,10 +51,15 @@ describe("Table side panel", () => {
     model = new Model();
     sheetId = model.getters.getActiveSheetId();
     createTable(model, "A1:C3");
+    addToRegistry(
+      spreadsheetProvidersRegistry,
+      SelectionRendererPlugin.id,
+      SelectionRendererPlugin
+    );
+    addToRegistry(spreadsheetProvidersRegistry, AutofillPlugin.id, AutofillPlugin);
+    addToRegistry(spreadsheetProvidersRegistry, TableAutofillPlugin.id, TableAutofillPlugin);
     ({ fixture, env, getPlugin } = await mountComponent(SidePanels, {
       model,
-      providedPlugins: [AutofillPlugin, ModelPlugin, TableAutofillPlugin],
-      providedPluginsConfig: { model },
     }));
     const table = FIRST_TABLE_IN_SELECTION(env);
     getPlugin(SidePanelPlugin).open("TableSidePanel", { table });

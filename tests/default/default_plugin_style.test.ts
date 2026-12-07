@@ -4,6 +4,7 @@ import { getClipboardDataPositions } from "../../src/helpers/clipboard/clipboard
 import { toCartesian, toXC } from "../../src/helpers/coordinates";
 import { deepEquals } from "../../src/helpers/misc";
 import { toZone } from "../../src/helpers/zones";
+import { SelectionRendererPlugin } from "../../src/owl_plugins/selection_renderer_owl_plugin";
 import { clipboardHandlersRegistries } from "../../src/registries/clipboard_handlers_registries";
 import {
   addColumns,
@@ -72,7 +73,7 @@ describe("Default Plugin: Style", () => {
     model = new Model({
       sheets: [{ id: "sh1", colNumber: 25, rowNumber: 20 }],
     });
-    makeOwlPluginManager([AutofillPlugin], { model });
+    makeOwlPluginManager([SelectionRendererPlugin, AutofillPlugin], { model });
     sheetId = model.getters.getActiveSheetId();
   });
 
