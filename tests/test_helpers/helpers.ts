@@ -1070,7 +1070,9 @@ export function mockNotificationMethods(
   notificationMethods: Partial<NotificationCallbacks> = {}
 ) {
   const notificationPlugin = getPlugin(NotificationPlugin);
-  Object.assign(notificationPlugin, notificationMethods);
+  for (const [name, fn] of Object.entries(notificationMethods)) {
+    jest.mocked(notificationPlugin[name]).mockImplementation(fn);
+  }
 }
 
 /** Return the values of the first filter found in the sheet */

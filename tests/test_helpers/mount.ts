@@ -15,7 +15,6 @@ import { render } from "../../src/helpers/owl3_helpers";
 import { Model } from "../../src/model";
 import { App, Component, ComponentConstructor } from "../../src/owl3_compatibility_layer";
 import { ModelPlugin } from "../../src/owl_plugins/model_owl_plugin";
-import { NotificationPlugin } from "../../src/owl_plugins/notification_owl_plugin";
 import { RendererPlugin } from "../../src/owl_plugins/renderer_plugin";
 import {
   ViewportsPlugin,
@@ -27,7 +26,7 @@ import { PropsOf } from "../../src/types/props_of";
 import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import { registerCleanup } from "../setup/jest.setup";
 import { makeTestFixture, nextTick } from "./helpers";
-import { makeOwlPluginManager } from "./owl_plugins_helpers";
+import { makeOwlPluginManager, useFakeNotificationPlugin } from "./owl_plugins_helpers";
 
 class FakeRendererPlugin extends RendererPlugin {
   static id = RendererPlugin.id;
@@ -73,19 +72,6 @@ export function makeSpreadsheetActionTestEnv(
 }
 
 type ComponentProps = { [key: string]: any };
-
-class FakeNotificationPlugin extends NotificationPlugin {
-  notifyUser = jest.fn();
-  raiseError = jest.fn();
-  askConfirmation = jest.fn();
-}
-
-function useFakeNotificationPlugin() {
-  spreadsheetProvidersRegistry.replace(NotificationPlugin.id, FakeNotificationPlugin);
-  registerCleanup(() =>
-    spreadsheetProvidersRegistry.replace(NotificationPlugin.id, NotificationPlugin)
-  );
-}
 
 /**
  * Minimal component to render an isolated component
