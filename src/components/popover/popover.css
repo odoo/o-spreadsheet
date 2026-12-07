@@ -4,7 +4,9 @@
     z-index: var(--os-components-importance-popover);
     overflow: auto;
     box-shadow: 1px 2px 5px 2px rgba(51, 51, 51, 0.15);
-    width: fit-content;
+    /* sized from its content only, not from the space left at its current position,
+    so it knows its full width when it has to be shifted inside its container */
+    width: max-content;
     height: fit-content;
     background-color: var(--os-popover-bg);
   }
