@@ -101,7 +101,9 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
   });
 
   chartSuggestions = computed(() => {
-    return this.hasData() ? getChartSuggestions(this.analyzedColumns(), this.model().getters) : [];
+    return this.hasData()
+      ? getChartSuggestions(this.analyzedColumns(), this.hasHeader(), this.model().getters)
+      : [];
   });
 
   // ---------------------------------------------------------------------------
@@ -114,6 +116,7 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
       return buildGeneralStatItems(
         this.model().getters,
         col,
+        this.hasHeader(),
         this.model().getters.getActiveSheetId()
       );
     }
@@ -138,9 +141,9 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
       const sheetId = this.model().getters.getActiveSheetId();
       switch (col.type) {
         case "boolean":
-          return buildBooleanItems(this.model().getters, col, sheetId);
+          return buildBooleanItems(this.model().getters, col, this.hasHeader(), sheetId);
         default:
-          return buildOccurrencesItems(this.model().getters, col, sheetId);
+          return buildOccurrencesItems(this.model().getters, col, this.hasHeader(), sheetId);
       }
     }
     return [];
@@ -201,7 +204,7 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
       const sheetId = this.model().getters.getActiveSheetId();
       switch (col.type) {
         case "date":
-          return buildDateStatSections(this.model().getters, col, sheetId);
+          return buildDateStatSections(this.model().getters, col, this.hasHeader(), sheetId);
         default:
           return this.defaultDateSections;
       }

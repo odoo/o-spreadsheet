@@ -19,8 +19,13 @@ import {
   StatValue,
 } from "./statistics_items";
 
-function getColumnDataRange(getters: Getters, col: ColumnAnalysis, sheetId: string) {
-  const zone = col.headerInZone ? { ...col.zone, top: col.zone.top + 1 } : col.zone;
+function getColumnDataRange(
+  getters: Getters,
+  col: ColumnAnalysis,
+  hasHeader: boolean,
+  sheetId: string
+) {
+  const zone = hasHeader ? { ...col.zone, top: col.zone.top + 1 } : col.zone;
   return { zone, range: getFullReference(getters.getSheetName(sheetId), zoneToXc(zone)) };
 }
 
@@ -86,9 +91,10 @@ export const GENERIC_STAT_ITEMS: StatItemConfig[] = [
 export function buildGeneralStatItems(
   getters: Getters,
   col: ColumnAnalysis,
+  hasHeader: boolean,
   sheetId: string
 ): StatValue[] {
-  const { range } = getColumnDataRange(getters, col, sheetId);
+  const { range } = getColumnDataRange(getters, col, hasHeader, sheetId);
   return GENERIC_STAT_ITEMS.map((item) => {
     const name = item.getName(col.type);
     return item.types.includes(col.type)
@@ -101,9 +107,10 @@ export function buildGeneralStatItems(
 export function buildOccurrencesItems(
   getters: Getters,
   col: ColumnAnalysis,
+  hasHeader: boolean,
   sheetId: string
 ): StatValue[] {
-  const { range } = getColumnDataRange(getters, col, sheetId);
+  const { range } = getColumnDataRange(getters, col, hasHeader, sheetId);
   const count: Map<string, number> = new Map();
   for (const cell of col.nonEmpty) {
     const key = generateItemIdFromValue(cell.value);
@@ -157,9 +164,10 @@ function uniqueValues(
 export function buildBooleanItems(
   getters: Getters,
   col: ColumnAnalysis,
+  hasHeader: boolean,
   sheetId: string
 ): StatValue[] {
-  const { range } = getColumnDataRange(getters, col, sheetId);
+  const { range } = getColumnDataRange(getters, col, hasHeader, sheetId);
   let trueCount = 0;
   let falseCount = 0;
   for (const cell of col.nonEmpty) {
@@ -192,9 +200,10 @@ export function buildBooleanItems(
 export function buildDateStatSections(
   getters: Getters,
   col: ColumnAnalysis,
+  hasHeader: boolean,
   sheetId: string
 ): DateSections {
-  const { range } = getColumnDataRange(getters, col, sheetId);
+  const { range } = getColumnDataRange(getters, col, hasHeader, sheetId);
   const yearCount: Map<number, number> = new Map();
   const monthCount: number[] = Array.from<number>({ length: 12 }).fill(0);
   const weekdayCount: number[] = Array.from<number>({ length: 7 }).fill(0);
