@@ -4,6 +4,7 @@ import { NavigatorClipboardPlugin } from "../../src/owl_plugins/navigator_clipbo
 import {
   clickAndDrag,
   createSheet,
+  createTable,
   extendMockGetBoundingClientRect,
   getEvaluatedCell,
   setCellContent,
@@ -82,6 +83,40 @@ describe("data statistics", () => {
     setCellContent(model, "A3", "cherry");
     await nextTick();
     expect('[data-test-id="unique"]').toHaveText("3");
+  });
+
+  describe("first row as header checkbox", () => {
+    test("checkbox is unchecked by default outside a table and toggles the header", async () => {
+      const model = createModelFromGrid({ A2: "Fruit", A3: "apple", A4: "banana" });
+      await mountSpreadsheet({ model });
+      setSelection(model, ["A1:A4"]);
+      await simulateClick(".o-data-analysis-button");
+      expect(".o-data-analysis-panel .o-checkbox").toHaveText("Use row 2 as header");
+      expect(".o-data-analysis-panel .o-checkbox input").toHaveValue(false);
+      expect('[data-test-id="non_empty"]').toHaveText("3");
+      expect('[data-test-id="fruit"]').toHaveCount(1);
+
+      await simulateClick(".o-data-analysis-panel .o-checkbox input");
+      expect(".o-data-analysis-panel .o-checkbox input").toHaveValue(true);
+      expect('[data-test-id="non_empty"]').toHaveText("2");
+      expect('[data-test-id="fruit"]').toHaveCount(0);
+    });
+
+    test("checkbox is checked by default when the first row is a table header", async () => {
+      const model = createModelFromGrid({ A1: "Fruit", A2: "apple", A3: "banana" });
+      createTable(model, "A1:A3");
+      await mountSpreadsheet({ model });
+      setSelection(model, ["A1:A3"]);
+      await simulateClick(".o-data-analysis-button");
+      expect(".o-data-analysis-panel .o-checkbox input").toHaveValue(true);
+      expect('[data-test-id="non_empty"]').toHaveText("2");
+      expect('[data-test-id="fruit"]').toHaveCount(0);
+
+      await simulateClick(".o-data-analysis-panel .o-checkbox input");
+      expect(".o-data-analysis-panel .o-checkbox input").toHaveValue(false);
+      expect('[data-test-id="non_empty"]').toHaveText("3");
+      expect('[data-test-id="fruit"]').toHaveCount(1);
+    });
   });
 
   describe("sorting occurrences", () => {

@@ -11,6 +11,7 @@ import { getChartSuggestions } from "../../../helpers/figures/charts/chart_sugge
 import { cellsSortingCriterion } from "../../../helpers/sort";
 import { OwlPluginWithModel } from "../../../owl_plugins/owl_plugin_with_model";
 import { CellValueType } from "../../../types/cells";
+import { Zone } from "../../../types/misc";
 
 const OCCURRENCES_PAGE_SIZE = 50;
 
@@ -39,14 +40,65 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
     );
   });
 
-  private analyzedColumns = computed(() => {
+  get numberOfEmptyRows() {
+    if (!this.hasData()) {
+      return 0;
+    }
+    const sheetId = this.model().getters.getActiveSheetId();
     const zones = this.model().getters.getSelectedZones();
-    return analyzeColumns(zones, this.model().getters);
+    const { top, bottom } = zones[0];
+    for (let row = top; row <= bottom; row++) {
+      if (this.isRowTableHeader(row, zones)) {
+        return row - top;
+      }
+      for (const zone of zones) {
+        for (let col = zone.left; col <= zone.right; col++) {
+          const cell = this.model().getters.getEvaluatedCell({ sheetId, row, col });
+          if (cell.type !== CellValueType.empty && cell.formattedValue !== "") {
+            return row - top;
+          }
+        }
+      }
+    }
+    return bottom - top + 1;
+  }
+
+  nonEmptyZones = computed(() => {
+    if (!this.hasData()) {
+      return [];
+    }
+    const zones = this.model().getters.getSelectedZones();
+    const numberOfEmptyRows = this.numberOfEmptyRows;
+    return zones.map((zone) => ({ ...zone, top: zone.top + numberOfEmptyRows }));
   });
 
-  hasHeader = computed(() => {
-    return this.analyzedColumns().some((c) => c.headerInZone);
+  analyzedColumns = computed(() => {
+    return analyzeColumns(this.nonEmptyZones(), this.hasHeader(), this.model().getters);
   });
+
+  get defaultHasHeader() {
+    if (!this.hasData()) {
+      return false;
+    }
+    const top = this.nonEmptyZones()[0].top;
+    return this.isRowTableHeader(top, this.nonEmptyZones());
+  }
+
+  hasHeader = signal<boolean>(this.defaultHasHeader);
+
+  toggleHeader() {
+    this.hasHeader.set(!this.hasHeader());
+  }
+
+  isRowTableHeader(row: number, zones: Zone[]): boolean {
+    const sheetId = this.model().getters.getActiveSheetId();
+    const tables = this.model().getters.getTablesOverlappingZones(sheetId, zones);
+    if (tables.length === 1 && tables[0].config.numberOfHeaders > 0) {
+      const tableHeaderRow = tables[0].range.zone.top + tables[0].config.numberOfHeaders - 1;
+      return row === tableHeaderRow;
+    }
+    return false;
+  }
 
   chartSuggestions = computed(() => {
     return this.hasData() ? getChartSuggestions(this.analyzedColumns(), this.model().getters) : [];
