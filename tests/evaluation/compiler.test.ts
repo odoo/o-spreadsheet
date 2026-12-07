@@ -1,8 +1,16 @@
-import { functionCache, Model } from "../../src";
+import { Arg, functionCache, LazyArg, Model } from "../../src";
+import { arg } from "../../src/functions/arguments";
 import { functionRegistry } from "../../src/functions/function_registry";
+import { FunctionResultObject } from "../../src/types/misc";
 
 import { CompiledFormula } from "../../src/formulas/compiler";
-import { addToRegistry, evaluateCell, evaluateCellFormat } from "../test_helpers/helpers";
+import {
+  addToRegistry,
+  createModelFromGrid,
+  evaluateCell,
+  evaluateCellFormat,
+  getRangeValuesAsMatrix,
+} from "../test_helpers/helpers";
 
 function compiledBaseFunction(formula: string): CompiledFormula {
   for (const f in functionCache) {
@@ -253,7 +261,7 @@ describe("compile functions", () => {
           { name: "arg1", description: "", type: ["ANY"] },
           { name: "arg2", description: "", type: ["ANY"], default: true, defaultValue: 42 },
         ],
-        compute: (arg1, arg2 = { value: 42, format: "42" }) => {
+        compute: (arg1: Arg, arg2: Arg = { value: 42, format: "42" }) => {
           return !Array.isArray(arg2) && arg2.value === 42 && arg2.format === "42"
             ? { value: true, format: '"TRUE"' }
             : { value: false, format: '"FALSE"' };
@@ -318,5 +326,65 @@ describe("compile functions", () => {
 
   test("symbol with space and without single quotes", () => {
     expect(compiledBaseFunction("=Hello world").isBadExpression).toBe(true);
+  });
+});
+
+describe("lazy arguments", () => {
+  function addLazyIf() {
+    addToRegistry(functionRegistry, "LAZYIF", {
+      description: "",
+      args: [arg("condition (boolean)"), arg("if_true (any, lazy)"), arg("if_false (any, lazy)")],
+      computeArray: function (condition, ifTrue, ifFalse) {
+        const branch = (condition as FunctionResultObject).value ? ifTrue : ifFalse;
+        return (branch as unknown as LazyArg)() as FunctionResultObject;
+      },
+    });
+  }
+
+  test("lazy argument is only evaluated when the function asks for it", () => {
+    let calls = 0;
+    addToRegistry(functionRegistry, "COUNTCALLS", {
+      description: "",
+      args: [],
+      compute: () => ({ value: ++calls }),
+    });
+    addLazyIf();
+    expect(evaluateCell("A1", { A1: "=LAZYIF(TRUE, 42, COUNTCALLS())" })).toBe(42);
+    expect(calls).toBe(0);
+    expect(evaluateCell("A1", { A1: "=LAZYIF(FALSE, 42, COUNTCALLS())" })).toBe(1);
+    expect(calls).toBe(1);
+  });
+
+  test("lazy argument is neither vectorized nor short-circuited on errors", () => {
+    addLazyIf();
+    const grid = { A1: "=LAZYIF(TRUE, B1:B2, 0)", A3: "=LAZYIF(TRUE, 1/0, 0)", B1: "1", B2: "2" };
+    expect(getRangeValuesAsMatrix(createModelFromGrid(grid), "A1:A3")).toEqual([
+      [1],
+      [2],
+      ["#DIV/0!"],
+    ]);
+  });
+
+  test("symbols given to a lazy argument are nested", () => {
+    addToRegistry(functionRegistry, "WITHX", {
+      description: "",
+      args: [arg("value (any)"), arg("calculation (any, lazy)")],
+      computeArray: function (value: Arg, calculation: LazyArg) {
+        return calculation({ X: value }) as FunctionResultObject;
+      },
+    });
+    expect(evaluateCell("A1", { A1: "=WITHX(2, WITHX(x+1, x*10))" })).toBe(30);
+    expect(evaluateCell("A1", { A1: "=WITHX(2, y)" })).toBe("#BAD_EXPR");
+  });
+
+  test("symbol argument receives the symbol text", () => {
+    addToRegistry(functionRegistry, "SYMBOLTEXT", {
+      description: "",
+      args: [arg("name (symbol)")],
+      compute: (name) => name as FunctionResultObject,
+    });
+    expect(evaluateCell("A1", { A1: "=SYMBOLTEXT(foo)" })).toBe("foo");
+    expect(evaluateCell("A1", { A1: '=SYMBOLTEXT("foo")' })).toBe("#NAME?");
+    expect(evaluateCell("A1", { A1: "=SYMBOLTEXT(B1)" })).toBe("#NAME?");
   });
 });

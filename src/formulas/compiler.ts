@@ -6,13 +6,16 @@ import { concat, unquote } from "../helpers/misc";
 import { parseNumber } from "../helpers/numbers";
 import { _t } from "../translation";
 import { BadExpressionError, EvaluationError, UnknownFunctionError } from "../types/errors";
-import { ComputeFunction } from "../types/functions";
+import { ArgDefinition, ComputeFunction } from "../types/functions";
 import { CoreGetters, RangeAdapterGetters } from "../types/getters";
 import { DEFAULT_LOCALE } from "../types/locale";
 import {
   ApplyRangeChange,
   ApplyRenameNamedRange,
+  Arg,
   FormulaToExecute,
+  GetSymbolValue,
+  isMatrix,
   LiteralValues,
   NamedRange,
   UID,
@@ -172,6 +175,25 @@ export class CompiledFormula implements Omit<ICompiledFormula, "tokens" | "depen
       }
     }
     return namedRanges;
+  }
+
+  // Wrapper around `getSymbolValue` to also return the symbols from `symbols`
+  // `symbols`'s name should be in UPPER CASE
+  withSymbols(
+    getSymbolValue: GetSymbolValue,
+    symbols: Record<string, Arg> | undefined
+  ): GetSymbolValue {
+    if (!symbols) {
+      return getSymbolValue;
+    }
+    return (name, isRange) => {
+      const upperCaseName = name.toUpperCase();
+      if (!(upperCaseName in symbols)) {
+        return getSymbolValue(name, isRange);
+      }
+      const value = symbols[upperCaseName];
+      return isRange && value !== undefined && !isMatrix(value) ? [[value]] : value;
+    };
   }
 
   usesSymbol(symbol: string) {
@@ -485,21 +507,58 @@ function compileTokensOrThrow(tokens: Token[]): ICompiledFormula {
       for (let i = 0; i < args.length; i++) {
         const argDefinition = functionDefinition.args[argToFocus[i].index];
         const currentArg = args[i];
-        const argAST = compileAST(currentArg, argDefinition.acceptMatrix);
-        if (argDefinition.acceptMatrixOnly && !argAST.returnsMatrix) {
-          throw new BadExpressionError(
-            _t(
-              "Function %s expects the parameter '%s' to be reference to a cell or range.",
-              functionName,
-              (i + 1).toString()
-            )
-          );
-        }
+        const argAST = compileArg(currentArg, argDefinition, functionName, i);
         const toVectorize = !argDefinition.acceptMatrix && argAST.returnsMatrix;
         compiledArgs.push({ argAST, toVectorize });
       }
 
       return compiledArgs;
+    }
+
+    function compileArg(
+      ast: AST,
+      argDefinition: ArgDefinition,
+      functionName: string,
+      argIndex: number
+    ): FunctionCode {
+      if (argDefinition.type.includes("SYMBOL")) {
+        if (ast.type !== "SYMBOL") {
+          throw new UnknownFunctionError(
+            _t(
+              "Argument %s of function %s is not a valid name.",
+              (argIndex + 1).toString(),
+              functionName
+            )
+          );
+        }
+        const symbolIndex = symbols.indexOf(ast.value);
+        return new FunctionCodeBuilder(scope).return(
+          jsStr`{ value: this.symbols[${symbolIndex}] }`
+        );
+      }
+      const compiledArg = compileAST(ast, argDefinition.acceptMatrix);
+      if (argDefinition.acceptMatrixOnly && !compiledArg.returnsMatrix) {
+        throw new BadExpressionError(
+          _t(
+            "Function %s expects the parameter '%s' to be reference to a cell or range.",
+            functionName,
+            (argIndex + 1).toString()
+          )
+        );
+      }
+      if (!argDefinition.lazy) {
+        return compiledArg;
+      }
+      // Shadow `getSymbolValue` with the argument
+      const variableName = scope.nextVariableName();
+      const code = new FunctionCodeBuilder(scope);
+      code.append(
+        jsStr`const ${variableName} = (symbols) => ((getSymbolValue) => {`,
+        compiledArg,
+        jsStr`return ${compiledArg.returnExpression};`,
+        jsStr`})(this.withSymbols(getSymbolValue, symbols));`
+      );
+      return code.return(variableName);
     }
 
     /**
