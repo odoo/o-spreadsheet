@@ -771,6 +771,25 @@ describe("Context MenuPopover internal tests", () => {
     expect(getStylePropertyInPx(childMenu, "width")).toBe(100);
   });
 
+  test("Menu width fits its content on small screens", async () => {
+    extendMockGetBoundingClientRect({
+      "o-spreadsheet": () => ({ x: 0, y: 0, width: 500, height: 1000 }),
+    });
+    await renderContextMenu(100, 300);
+    await nextTick(); // the spreadsheet size is measured once mounted
+    expect(".o-menu").toHaveStyle({ width: "" });
+  });
+
+  test("Submenu opens next to its parent menu fitting its content on small screens", async () => {
+    extendMockGetBoundingClientRect({
+      "o-spreadsheet": () => ({ x: 0, y: 0, width: 500, height: 1000 }),
+      "o-menu-wrapper": (el) => ({ ...getElPosition(el), width: 150 }),
+    });
+    await renderContextMenu(10, 300, { menuItems: subMenu });
+    await simulateClick(".o-menu div[data-name='root']");
+    expect(getSubMenuPosition().left).toBe(10 + 150);
+  });
+
   test("Triggers menu item action with correct params on left-click and middle-click", async () => {
     const mockCallback = jest.fn();
     const menuItems: Action[] = createActions([
