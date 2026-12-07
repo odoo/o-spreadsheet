@@ -72,8 +72,9 @@ describe("header detection", () => {
   test("header is taken from the table header row", () => {
     const model = createModelFromGrid({ A1: "Revenue", A2: "100", A3: "200", A4: "300" });
     createTable(model, "A1:A4");
-    const col = analyzeColumn(model, "A1:A4");
-    expect(col.headerInZone).toBe(true);
+    const plugin = createDataAnalysisPlugin(model, ["A1:A4"]);
+    const col = plugin.analyzedColumns()[0];
+    expect(plugin.hasHeader()).toBe(true);
     expect(col.title).toBe("Revenue");
     expect(col.rowCount).toBe(3);
   });
@@ -81,8 +82,9 @@ describe("header detection", () => {
   test("table header is detected even when the header row is not part of the analyzed zone", () => {
     const model = createModelFromGrid({ A1: "Revenue", A2: "100", A3: "200", A4: "300" });
     createTable(model, "A1:A4");
-    const col = analyzeColumn(model, "A2:A4");
-    expect(col.headerInZone).toBe(false);
+    const plugin = createDataAnalysisPlugin(model, ["A2:A4"]);
+    const col = plugin.analyzedColumns()[0];
+    expect(plugin.hasHeader()).toBe(false);
     expect(col.title).toBe("Revenue");
     expect(col.rowCount).toBe(3);
   });
@@ -101,10 +103,9 @@ describe("header detection", () => {
     createTable(model, "A1:B4");
     const plugin = createDataAnalysisPlugin(model, ["A2:A4", "B2:B4"]);
     const cols = plugin.analyzedColumns();
-    expect(cols[0].headerInZone).toBe(false);
+    expect(plugin.hasHeader()).toBe(false);
     expect(cols[0].title).toBe("Revenue");
     expect(cols[0].rowCount).toBe(3);
-    expect(cols[1].headerInZone).toBe(false);
     expect(cols[1].title).toBe("Cost");
     expect(cols[1].rowCount).toBe(3);
   });
@@ -112,8 +113,9 @@ describe("header detection", () => {
   test("table without a header -> no title", () => {
     const model = createModelFromGrid({ A1: "100", A2: "200", A3: "300" });
     createTable(model, "A1:A3", { numberOfHeaders: 0 });
-    const col = analyzeColumn(model, "A1:A3");
-    expect(col.headerInZone).toBe(false);
+    const plugin = createDataAnalysisPlugin(model, ["A1:A3"]);
+    const col = plugin.analyzedColumns()[0];
+    expect(plugin.hasHeader()).toBe(false);
     expect(col.title).toBeUndefined();
     expect(col.rowCount).toBe(3);
   });
@@ -127,8 +129,9 @@ describe("header detection", () => {
       A5: "400",
     });
     createTable(model, "A1:A3");
-    const col = analyzeColumn(model, "A2:A5");
-    expect(col.headerInZone).toBe(false);
+    const plugin = createDataAnalysisPlugin(model, ["A2:A5"]);
+    const col = plugin.analyzedColumns()[0];
+    expect(plugin.hasHeader()).toBe(false);
     expect(col.title).toBeUndefined();
     expect(col.rowCount).toBe(4);
   });
@@ -142,8 +145,9 @@ describe("header detection", () => {
       style: { tableStyleId: "PivotTableStyleMedium9" },
     });
     setCellContent(model, "A25", "=PIVOT(1)");
-    const col = analyzeColumn(model, "B27:B28");
-    expect(col.headerInZone).toBe(false);
+    const plugin = createDataAnalysisPlugin(model, ["B27:B28"]);
+    const col = plugin.analyzedColumns()[0];
+    expect(plugin.hasHeader()).toBe(false);
     expect(col.title).toBe("Expected Revenue");
     expect(col.rowCount).toBe(2);
   });

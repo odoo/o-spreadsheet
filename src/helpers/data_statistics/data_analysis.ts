@@ -20,7 +20,6 @@ export interface ColumnAnalysis {
   zone: Zone;
   type: ExtendedColumnType;
   title?: string;
-  headerInZone: boolean;
   rowCount: number;
   uniqueCount: number;
   maxValue?: number;
@@ -55,7 +54,6 @@ function analyzeColumn(zone: Zone, hasHeader: boolean, getters: Getters): Column
     return {
       zone,
       type: "empty",
-      headerInZone: hasHeader,
       rowCount: 0,
       uniqueCount: 0,
       nonEmpty: [],
@@ -81,7 +79,6 @@ function analyzeColumn(zone: Zone, hasHeader: boolean, getters: Getters): Column
     zone,
     type: computeColumnType(cells),
     title,
-    headerInZone: hasHeader,
     rowCount: cells.length,
     uniqueCount,
     maxValue: numericValues.length

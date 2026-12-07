@@ -324,7 +324,7 @@ describe("getChartSuggestions", () => {
         B2: "5",
         B3: "30",
       });
-      const defs = generateChartSuggestions(model, ["A1:A3", "B1:B3"]).map((s) => s.definition);
+      const defs = generateChartSuggestions(model, ["A1:B3"]).map((s) => s.definition);
       expect(defs[0].title.text).toBe("");
     });
   });
@@ -369,7 +369,7 @@ describe("getChartSuggestions", () => {
         B2: "5",
         B3: "6",
       });
-      const suggestions = generateChartSuggestions(model, ["A1:A3", "B1:B3"]);
+      const suggestions = generateChartSuggestions(model, ["A1:B3"]);
       const barSuggestions = suggestions.filter((s) => s.definition.type === "bar");
       expect(barSuggestions).toHaveLength(1);
     });
@@ -445,7 +445,7 @@ describe("getChartSuggestions", () => {
         B3: "0.2",
       });
       setFormat(model, "B1:B3", "0%");
-      const defs = generateChartSuggestions(model, ["A1:A3", "B1:B3"]).map((s) => s.definition);
+      const defs = generateChartSuggestions(model, ["A1:B3"]).map((s) => s.definition);
       expect(defs[0].title.text).toBe("");
     });
   });
@@ -549,9 +549,7 @@ describe("getChartSuggestions", () => {
         D2: "6",
         D3: "7",
       });
-      const defs = generateChartSuggestions(model, ["A1:A3", "B1:B3", "C1:C3", "D1:D3"]).map(
-        (s) => s.definition
-      );
+      const defs = generateChartSuggestions(model, ["A1:D3"]).map((s) => s.definition);
       expect(defs[0].title).toBeUndefined;
     });
   });
@@ -677,9 +675,7 @@ describe("getChartSuggestions", () => {
         C4: "20",
       });
       createTable(model, "A1:C4");
-      const defs = generateChartSuggestions(model, ["A1:A4", "B1:B4", "C1:C4"]).map(
-        (s) => s.definition
-      );
+      const defs = generateChartSuggestions(model, ["A1:C4"]).map((s) => s.definition);
       expect(defs.some((d) => d.type === "pyramid")).toBe(true);
       expect(defs.some((d) => d.type === "bar" && (d as any).stacked)).toBe(false);
       expect(defs[0].title.text).toBe("Male vs Female by Orientation");
@@ -700,9 +696,7 @@ describe("getChartSuggestions", () => {
         C3: "20",
         C4: "8",
       });
-      const defs = generateChartSuggestions(model, ["A1:A4", "B1:B4", "C1:C4"]).map(
-        (s) => s.definition
-      );
+      const defs = generateChartSuggestions(model, ["A1:C4"]).map((s) => s.definition);
       expect(defs[0].title.text).toBe("");
     });
 
@@ -722,9 +716,7 @@ describe("getChartSuggestions", () => {
         C4: "20",
       });
       createTable(model, "A1:C4");
-      const defs = generateChartSuggestions(model, ["A1:A4", "B1:B4", "C1:C4"]).map(
-        (s) => s.definition
-      );
+      const defs = generateChartSuggestions(model, ["A1:C4"]).map((s) => s.definition);
       expect(defs.some((d) => d.type === "pyramid")).toBe(false);
       expect(defs.some((d) => d.type === "bar" && (d as any).stacked)).toBe(true);
     });
