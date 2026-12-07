@@ -10,10 +10,10 @@
         <Menu t-props="this.menuProps"/>
       </div>
       <MenuPopover
-        t-if="this.subMenu.isOpen"
-        t-key="this.subMenu.parentMenu.id"
+        t-if="this.subMenuParent"
+        t-key="this.subMenuParent.id"
         anchorRect="this.subMenuAnchorRect"
-        menuItems="this.subMenu.menuItems"
+        menuItems="this.subMenuItems"
         depth="this.props.depth + 1"
         maxHeight="this.props.maxHeight"
         onMenuClicked="this.props.onMenuClicked"
