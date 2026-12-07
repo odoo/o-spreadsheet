@@ -14,6 +14,7 @@ import { numberToLetters } from "../helpers/coordinates";
 import { getSmartChartDefinition } from "../helpers/figures/charts/smart_chart_engine";
 import { centerFigurePosition, getMaxFigureSize } from "../helpers/figures/figure/figure";
 import { isConsecutive, largeMax, largeMin } from "../helpers/misc";
+import { DEFAULT_PIVOT_STYLE } from "../helpers/pivot/pivot_helpers";
 import { DEFAULT_TABLE_CONFIG } from "../helpers/table_presets";
 import { interactivePaste, interactivePasteFromOS } from "../helpers/ui/paste_interactive";
 import { interactiveCreateTable } from "../helpers/ui/table_interactive";
@@ -500,10 +501,11 @@ export const REINSERT_STATIC_PIVOT_CHILDREN = (env: SpreadsheetActionEnv) =>
       execute: (env: SpreadsheetActionEnv) => {
         const zone = env.model().getters.getSelectedZone();
         const table = env.model().getters.getPivot(pivotId).getExpandedTableStructure();
-        if (table.numberOfCells > PIVOT_MAX_NUMBER_OF_CELLS) {
+        const numberOfCells = table.getNumberOfCells(DEFAULT_PIVOT_STYLE);
+        if (numberOfCells > PIVOT_MAX_NUMBER_OF_CELLS) {
           env.getPlugin(NotificationPlugin).notifyUser({
             type: "warning",
-            text: getPivotTooBigErrorMessage(table.numberOfCells, env.model().getters.getLocale()),
+            text: getPivotTooBigErrorMessage(numberOfCells, env.model().getters.getLocale()),
             sticky: true,
           });
           return;

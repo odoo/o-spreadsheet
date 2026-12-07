@@ -1570,6 +1570,40 @@ describe("Measure display", () => {
         A27: "Total",      B27: "",
       });
     });
+
+    // ADRM TODO: master fail
+    test.skip("Collapsed columns do not impact running total", () => {
+      const display: PivotMeasureDisplay = {
+        type: "running_total",
+        fieldNameWithGranularity: "Salesperson",
+      };
+      const model = createModelWithTestPivotDataset({
+        columns: [
+          { fieldName: "Salesperson", order: "asc" },
+          { fieldName: "Stage", order: "asc" },
+        ],
+        measures: [{ fieldName: "Expected Revenue", aggregator: "sum", id: measureId, display }],
+        collapsedDomains: {
+          COL: [
+            [{ type: "char", field: "Salesperson", value: "Alice" }],
+            [{ type: "char", field: "Salesperson", value: "Bob" }],
+          ],
+          ROW: [],
+        },
+      });
+
+      // Collapsing the Stage level leaves the same values as a pivot grouped by
+      // Salesperson only, see "Can display measure as running_total of a column field"
+      // prettier-ignore
+      expect(getFormattedGrid(model)).toMatchObject({
+        A20: "Pivot",      B20: "Alice",   C20: "Bob",     D20: "",
+        A21: "",           B21: "",        C21: "",        D21: "Total",
+        A23: "February",   B23: "22500",   C23: "22500",   D23: "",
+        A24: "March",      B24: "125400",  C24: "189400",  D24: "",
+        A25: "April",      B25: "82300",   C25: "108300",  D25: "",
+        A26: "Total",      B26: "230200",  C26: "320200",  D26: "",
+      });
+    });
   });
 
   describe("%_running_total", () => {

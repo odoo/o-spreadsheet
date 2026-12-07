@@ -335,8 +335,9 @@ function getPivotCellCollapseState(
   }
   const pivotCell = getters.getPivotCellFromPosition(position);
   const pivotId = getters.getPivotIdFromPosition(position);
+  const pivotStyle = getters.getPivotStyleAtPosition(position);
 
-  if (pivotCell.type !== "HEADER" || !pivotId || !pivotCell.domain.length) {
+  if (pivotCell.type !== "HEADER" || !pivotId || !pivotCell.domain.length || !pivotStyle) {
     return { isPivotGroup: false };
   }
   const definition = getters.getPivotCoreDefinition(pivotId);
@@ -357,7 +358,7 @@ function getPivotCellCollapseState(
   const siblingDomains =
     pivotCell.dimension === "ROW"
       ? table.getRowDomainsAtDepth(depth)
-      : table.getColumnDomainsAtDepth(depth);
+      : table.getColumnDomainsAtDepth(depth, pivotStyle.pivotStyle);
 
   return { isPivotGroup: true, isCollapsed, pivotCell, pivotId, siblingDomains };
 }

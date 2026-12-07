@@ -1043,7 +1043,7 @@ describe("Spreadsheet pivot side panel", () => {
     getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId: "1" });
     await nextTick();
 
-    jest.spyOn(SpreadsheetPivotTable.prototype, "numberOfCells", "get").mockReturnValue(1000000);
+    jest.spyOn(SpreadsheetPivotTable.prototype, "getNumberOfCells").mockReturnValue(1000000);
 
     await click(fixture.querySelector(".o-pivot-measure .add-dimension")!);
     await click(fixture.querySelectorAll(".o-autocomplete-value")[0]);

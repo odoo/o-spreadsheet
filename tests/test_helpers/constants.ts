@@ -522,7 +522,7 @@ export const TEST_COMMANDS: CommandMapping = {
     sheetId: "Sheet1",
     col: 0,
     row: 0,
-    table: new SpreadsheetPivotTable([[]], [], [], {}).export(),
+    table: new SpreadsheetPivotTable([], [], [], {}).export(),
   },
   UPDATE_PIVOT: {
     type: "UPDATE_PIVOT",

@@ -547,7 +547,7 @@ describe("Pivot reinsertion menu item", () => {
       const notifyUser = jest.fn();
       const env = makeSpreadsheetActionTestEnv(model);
       mockNotificationMethods(env.getPlugin, { notifyUser });
-      jest.spyOn(SpreadsheetPivotTable.prototype, "numberOfCells", "get").mockReturnValue(1000000);
+      jest.spyOn(SpreadsheetPivotTable.prototype, "getNumberOfCells").mockReturnValue(1000000);
 
       await doAction(reinsertStaticPivotPath, env, topbarMenuRegistry);
       expect(notifyUser).toHaveBeenCalledWith({

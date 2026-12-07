@@ -1,6 +1,6 @@
 import { PIVOT_INSERT_TABLE_STYLE_ID, PIVOT_STATIC_TABLE_CONFIG } from "../../constants";
 import { getUniqueText, range, sanitizeSheetName } from "../../helpers/misc";
-import { createPivotFormula } from "../../helpers/pivot/pivot_helpers";
+import { createPivotFormula, DEFAULT_PIVOT_STYLE } from "../../helpers/pivot/pivot_helpers";
 import { SpreadsheetPivotTable } from "../../helpers/pivot/table_spreadsheet_pivot";
 import { pivotTableStyleIdToTableStyleId } from "../../helpers/pivot_table_presets";
 import { getZoneArea, positionToZone } from "../../helpers/zones";
@@ -151,7 +151,8 @@ export class InsertPivotPlugin extends UIPlugin {
   ) {
     const { cols, rows, measures, fieldsType } = table;
     const pivotTable = new SpreadsheetPivotTable(cols, rows, measures, fieldsType || {});
-    const numberOfHeaders = pivotTable.columns.length - 1;
+    const columns = pivotTable.getColumns(DEFAULT_PIVOT_STYLE);
+    const numberOfHeaders = columns.length - 1;
     this.resizeSheet(sheetId, col, row, pivotTable);
 
     if (mode === "dynamic") {
@@ -171,9 +172,9 @@ export class InsertPivotPlugin extends UIPlugin {
       });
       const zone = {
         left: col,
-        right: col + pivotTable.getNumberOfDataColumns(),
+        right: col + pivotTable.getNumberOfDataColumns(DEFAULT_PIVOT_STYLE),
         top: row,
-        bottom: row + numberOfHeaders + pivotTable.rows.length,
+        bottom: row + numberOfHeaders + pivotTable.getNumberOfDataRows(DEFAULT_PIVOT_STYLE),
       };
       this.dispatch("CREATE_TABLE", {
         tableType: "static",
@@ -190,7 +191,7 @@ export class InsertPivotPlugin extends UIPlugin {
     row: HeaderIndex,
     table: SpreadsheetPivotTable
   ) {
-    const colLimit = table.getNumberOfDataColumns() + 1; // +1 for the Top-Left
+    const colLimit = table.getNumberOfDataColumns(DEFAULT_PIVOT_STYLE) + 1; // +1 for the Top-Left
     const numberCols = this.getters.getNumberCols(sheetId);
     const deltaCol = numberCols - col;
     if (deltaCol < colLimit) {
@@ -203,7 +204,8 @@ export class InsertPivotPlugin extends UIPlugin {
         position: "after",
       });
     }
-    const rowLimit = table.columns.length + table.rows.length;
+    const columns = table.getColumns(DEFAULT_PIVOT_STYLE);
+    const rowLimit = columns.length + table.getNumberOfDataRows(DEFAULT_PIVOT_STYLE);
     const numberRows = this.getters.getNumberRows(sheetId);
     const deltaRow = numberRows - row;
     if (deltaRow < rowLimit) {

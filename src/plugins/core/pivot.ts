@@ -1,6 +1,10 @@
 import { CompiledFormula } from "../../formulas/compiler";
 import { deepCopy, deepEquals, getCanonicalSymbolName } from "../../helpers/misc";
-import { createPivotFormula, getMaxObjectId } from "../../helpers/pivot/pivot_helpers";
+import {
+  createPivotFormula,
+  DEFAULT_PIVOT_STYLE,
+  getMaxObjectId,
+} from "../../helpers/pivot/pivot_helpers";
 import { pivotRegistry } from "../../helpers/pivot/pivot_registry";
 import { SpreadsheetPivotTable } from "../../helpers/pivot/table_spreadsheet_pivot";
 import {
@@ -376,7 +380,7 @@ export class PivotCorePlugin
   }
 
   private resizeSheet(sheetId: UID, { col, row }: Position, table: SpreadsheetPivotTable) {
-    const colLimit = table.getNumberOfDataColumns() + 1; // +1 for the Top-Left
+    const colLimit = table.getNumberOfDataColumns(DEFAULT_PIVOT_STYLE) + 1; // +1 for the Top-Left
     const numberCols = this.getters.getNumberCols(sheetId);
     const deltaCol = numberCols - col;
     if (deltaCol < colLimit) {
@@ -389,7 +393,8 @@ export class PivotCorePlugin
         position: "after",
       });
     }
-    const rowLimit = table.columns.length + table.rows.length;
+    const columns = table.getColumns(DEFAULT_PIVOT_STYLE); // ADRM TODO: investigate all the uses of DEFAULT_PIVOT_STYLE
+    const rowLimit = columns.length + table.getNumberOfDataRows(DEFAULT_PIVOT_STYLE);
     const numberRows = this.getters.getNumberRows(sheetId);
     const deltaRow = numberRows - row;
     if (deltaRow < rowLimit) {

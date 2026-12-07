@@ -948,8 +948,9 @@ export const PIVOT = {
       return error;
     }
     const table = pivot.getCollapsedTableStructure();
-    if (table.numberOfCells > PIVOT_MAX_NUMBER_OF_CELLS) {
-      return new EvaluationError(getPivotTooBigErrorMessage(table.numberOfCells, this.locale));
+    const numberOfCells = table.getNumberOfCells(pivotStyle);
+    if (numberOfCells > PIVOT_MAX_NUMBER_OF_CELLS) {
+      return new EvaluationError(getPivotTooBigErrorMessage(numberOfCells, this.locale));
     }
     const cells = table.getPivotCells(pivotStyle);
 

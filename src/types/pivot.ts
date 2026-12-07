@@ -145,22 +145,19 @@ export interface PivotDimension extends PivotCoreDimension {
   isValid: boolean;
 }
 
-export interface PivotTableColumn {
+/**
+ * A group of a pivot dimension, i.e. a node of the row or column tree, flattened
+ * in a depth-first pre-order list. Its depth is implied by `fields.length`, and
+ * the grand total is the group with no field at all.
+ */
+export interface PivotTableGroup {
   fields: string[];
   values: CellValue[];
-  width: number;
-  offset: number;
-}
-
-export interface PivotTableRow {
-  fields: string[];
-  values: CellValue[];
-  indent: number;
 }
 
 export interface PivotTableData {
-  cols: PivotTableColumn[][];
-  rows: PivotTableRow[];
+  cols: PivotTableGroup[];
+  rows: PivotTableGroup[];
   measures: string[];
   fieldsType?: Record<string, string | undefined>; // TODO Make it mandatory when JSON migration is available
 }
@@ -258,7 +255,6 @@ export interface DimensionTreeNode {
   field: string;
   type: string;
   children: DimensionTree;
-  width: number;
 }
 
 export type DimensionTree = DimensionTreeNode[];

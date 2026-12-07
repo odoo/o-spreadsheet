@@ -1,6 +1,9 @@
 import { PIVOT_MAX_NUMBER_OF_CELLS } from "../../../../constants";
 import { deepCopy, deepEquals } from "../../../../helpers/misc";
-import { isDateOrDatetimeField } from "../../../../helpers/pivot/pivot_helpers";
+import {
+  DEFAULT_PIVOT_STYLE,
+  isDateOrDatetimeField,
+} from "../../../../helpers/pivot/pivot_helpers";
 import { pivotRegistry } from "../../../../helpers/pivot/pivot_registry";
 import { ViewportsPlugin } from "../../../../owl_plugins/viewports_owl_plugin";
 import { _t } from "../../../../translation";
@@ -183,7 +186,9 @@ export class PivotSidePanelPlugin extends OwlPluginWithModel {
       }
 
       const pivot = this.model().getters.getPivot(this.pivotId);
-      const numberOfCells = pivot.isValid() ? pivot.getExpandedTableStructure().numberOfCells : 0;
+      const numberOfCells = pivot.isValid()
+        ? pivot.getExpandedTableStructure().getNumberOfCells(DEFAULT_PIVOT_STYLE)
+        : 0;
       if (!this.alreadyNotifiedForPivotSize() && numberOfCells > PIVOT_MAX_NUMBER_OF_CELLS) {
         this.alreadyNotifiedForPivotSize.set(true);
         this.notification.notifyUser({

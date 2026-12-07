@@ -602,7 +602,7 @@ export interface UpdatePivotCommand {
 export interface InsertPivotCommand extends PositionDependentCommand {
   type: "INSERT_PIVOT";
   pivotId: UID;
-  table: PivotTableData;
+  table: PivotTableData; // ADRM TODO: migration
 }
 
 export interface RenamePivotCommand {

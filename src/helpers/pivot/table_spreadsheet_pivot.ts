@@ -7,16 +7,13 @@ import {
   PivotSortedColumn,
   PivotStyle,
   PivotTableCell,
-  PivotTableColumn,
-  PivotTableRow,
+  PivotTableData,
+  PivotTableGroup,
 } from "../../types/pivot";
-import { deepEquals, lazy } from "../misc";
+import { lazy } from "../misc";
+import { PivotAxis } from "./pivot_axis";
 import { isParentDomain, sortPivotTree } from "./pivot_domain_helpers";
 import { DEFAULT_PIVOT_STYLE, parseDimension, toNormalizedPivotValue } from "./pivot_helpers";
-
-interface CollapsiblePivotTableColumn extends PivotTableColumn {
-  collapsedHeader?: boolean;
-}
 
 /**
  * Class used to ease the construction of a pivot table.
@@ -45,38 +42,44 @@ interface CollapsiblePivotTableColumn extends PivotTableColumn {
  *         |
  *       `rows`
  *
- * `rows` is an array of cells, each cells contains the indent level, the fields used for the group by and the values for theses fields.
+ * `rows` is an array of cells, each cells contains the fields used for the group by and the values for theses fields.
+ * Its depth, and so its indentation, is the number of fields.
  * For example:
- *   `Europe`: { indent: 1, fields: ["continent"], values: ["id_of_Europe"]}
- *   `Brussels`: { indent: 2, fields: ["continent", "city"], values: ["id_of_Europe", "id_of_Brussels"]}
- *   `Total`: { indent: 0, fields: [], values: []}
+ *   `Europe`: { fields: ["continent"], values: ["id_of_Europe"]}
+ *   `Brussels`: { fields: ["continent", "city"], values: ["id_of_Europe", "id_of_Brussels"]}
+ *   `Total`: { fields: [], values: []}
  *
  * `columns` is an double array, first by row and then by cell. So, in this example, it looks like:
  *   [[row1], [row2], [measureRow]]
- *   Each cell of a column's row contains the width (span) of the cells, the fields used for the group by and the values for theses fields.
+ *   Each row is dense and indexed by data column: a header sits on the first column it covers,
+ *   and the columns it spans are left empty.
  * For example:
- *   `Sale Team 1`: { width: 2, fields: ["sales_team"], values: ["id_of_SaleTeam1"]}
- *   `May 2020` (the one under Sale Team 2): { width: 1, fields: ["sales_team", "create_date"], values: ["id_of_SaleTeam2", "May 2020"]}
- *   `Revenues` (the one under Total): { width: 1, fields: ["measure"], values: ["revenues"]}
+ *   `Sale Team 1`: { fields: ["sales_team"], values: ["id_of_SaleTeam1"]}, followed by one empty cell
+ *   `May 2020` (the one under Sale Team 2): { fields: ["sales_team", "create_date"], values: ["id_of_SaleTeam2", "May 2020"]}
+ *   `Revenues` (the one under Total): { fields: ["measure"], values: ["revenues"]}
  *
  */
 
 export class SpreadsheetPivotTable {
-  readonly columns: CollapsiblePivotTableColumn[][];
-  rows: PivotTableRow[];
+  private readonly columnList: PivotTableGroup[];
+  private readonly maxColumnDepth: number;
+
+  private rowList: PivotTableGroup[];
   readonly rowFields: string[];
   readonly measures: string[];
   readonly fieldsType: Record<string, string | undefined>;
-  readonly maxIndent: number;
-  readonly pivotCells: { [key: string]: PivotTableCell[][] } = {};
+  readonly maxRowDepth: number;
+  private pivotCells: { [key: string]: PivotTableCell[][] } = {};
+  private columnAxis: { [key: string]: PivotAxis } = {};
+  private rowAxis: { [key: string]: PivotAxis } = {};
   private rowTree: Lazy<DimensionTree>;
   private colTree: Lazy<DimensionTree>;
 
   isSorted = false;
 
   constructor(
-    columns: CollapsiblePivotTableColumn[][],
-    rows: PivotTableRow[],
+    cols: PivotTableGroup[],
+    rows: PivotTableGroup[],
     measures: string[],
     fieldsType: Record<string, string | undefined>,
     collapsedDomains: PivotCollapsedDomains = { COL: [], ROW: [] }
@@ -84,84 +87,88 @@ export class SpreadsheetPivotTable {
     this.measures = measures;
     this.fieldsType = fieldsType;
 
-    if (collapsedDomains.COL.length) {
-      columns = this.removeCollapsedColumns(columns, measures, collapsedDomains.COL);
-    }
-    this.columns = columns.map((cols) => {
-      let offset = 0;
-      return cols.map((col) => {
-        col = { ...col, offset };
-        offset += col.width;
-        return col;
-      });
-    });
+    this.rowList = rows.filter((row) => !this.isParentCollapsed(row, collapsedDomains.ROW));
+    this.columnList = cols.filter((col) => !this.isParentCollapsed(col, collapsedDomains.COL));
+    this.maxColumnDepth = Math.max(1, ...cols.map((col) => col.fields.length));
 
-    this.rows = rows.filter((row) => !this.isParentCollapsed(collapsedDomains.ROW, row));
     const numberOfRowGroupings = Math.max(...rows.map((row) => row.fields.length));
     const rowAtMaxDepth = rows.find((row) => row.fields.length === numberOfRowGroupings);
     this.rowFields = rowAtMaxDepth ? [...rowAtMaxDepth.fields] : [];
-    this.maxIndent = Math.max(...this.rows.map((row) => row.indent));
-    this.rowTree = lazy(() => this.buildRowsTree());
-    this.colTree = lazy(() => this.buildColumnsTree());
+    this.maxRowDepth = Math.max(...this.rowList.map((row) => row.fields.length));
+    this.rowTree = lazy(() => this.buildHeaderTree(this.rowList));
+    this.colTree = lazy(() => this.buildHeaderTree(this.columnList));
   }
 
-  private removeCollapsedColumns(
-    columns: CollapsiblePivotTableColumn[][],
-    measures: string[],
-    collapsedDomains: PivotDomain[]
-  ) {
-    const replaceCollapsedChildrenWithSubTotalColumns = (
-      parentCol: CollapsiblePivotTableColumn,
-      depth: number
-    ) => {
-      const parentDomain = this.getDomain(parentCol);
-      const cols = columns[depth];
-      const startIndex = cols.findIndex((col) => isParentDomain(this.getDomain(col), parentDomain));
-      const endIndex = cols.findLastIndex((col) =>
-        isParentDomain(this.getDomain(col), parentDomain)
-      );
-      const isLeaf = depth === columns.length - 1;
-      const newColumns = measures.map((measure) => {
-        const fields = isLeaf ? [...parentCol.fields, "measure"] : [];
-        const values = isLeaf ? [...parentCol.values, measure] : [];
-        return { fields, values, width: 1, offset: 0, collapsedHeader: !isLeaf };
-      });
-      cols.splice(startIndex, endIndex - startIndex + 1, ...newColumns);
-    };
-
-    return columns.map((cols, i) => {
-      for (const col of cols) {
-        if (i >= columns.length - 2) {
-          return cols;
-        }
-        const domain = this.getDomain(col);
-        if (!collapsedDomains.some((collapsedDomain) => deepEquals(domain, collapsedDomain))) {
-          continue;
-        }
-        col.width = measures.length;
-        for (let depth = i + 1; depth < columns.length; depth++) {
-          replaceCollapsedChildrenWithSubTotalColumns(col, depth);
-        }
-      }
-      return cols;
-    });
+  /**
+   * The column headers matrix: one line per column group-by, and a last line
+   * for the measures.
+   */
+  getColumns(style: Required<PivotStyle>): (PivotTableGroup | undefined)[][] {
+    return this.getColumnAxis(style).headers;
   }
 
-  private isParentCollapsed(collapsedDomains: PivotDomain[], dim: PivotTableRow) {
-    const domain = this.getDomain(dim);
+  private isParentCollapsed(group: PivotTableGroup, collapsedDomains: PivotDomain[]) {
+    const domain = this.getDomain(group);
     return collapsedDomains.some((collapsedDomain) => isParentDomain(domain, collapsedDomain));
   }
 
   /**
-   * Get the number of columns leafs (i.e. the number of the last row of columns)
+   * Get the number of data columns, i.e. one per measure of each column leaf.
    */
-  getNumberOfDataColumns() {
-    return this.columns.at(-1)?.length || 0;
+  getNumberOfDataColumns(style: Required<PivotStyle>) {
+    return this.getColumnAxis(style).size;
+  }
+
+  /**
+   * The row headers matrix. A compact axis holds them all on a single line,
+   * one header per data row.
+   */
+  getRows(style: Required<PivotStyle>): (PivotTableGroup | undefined)[][] {
+    return this.getRowAxis(style).headers;
+  }
+
+  /**
+   * Get the number of data rows, i.e. one per line of the row axis.
+   */
+  getNumberOfDataRows(style: Required<PivotStyle>) {
+    return this.getRowAxis(style).size;
+  }
+
+  private getPivotAxisKey(style: Required<PivotStyle>) {
+    return `displayTotals:${style.displayTotals},tabularForm:${style.tabularForm},`;
+  }
+
+  private getColumnAxis(style: Required<PivotStyle>) {
+    const key = this.getPivotAxisKey(style);
+    if (!this.columnAxis[key]) {
+      this.columnAxis[key] = new PivotAxis(this.columnList, this.measures, this.maxColumnDepth, {
+        shape: "matrix",
+        axisHasMeasures: true,
+        repeatedHeaders: false,
+        grandTotalPosition: "bottomLevel",
+        hasGrandTotal: style.displayTotals,
+      });
+    }
+    return this.columnAxis[key];
+  }
+
+  private getRowAxis(style: Required<PivotStyle>) {
+    const key = this.getPivotAxisKey(style);
+    if (!this.rowAxis[key]) {
+      this.rowAxis[key] = new PivotAxis(this.rowList, [], this.maxRowDepth, {
+        shape: style.tabularForm ? "matrix" : "compact",
+        axisHasMeasures: false,
+        repeatedHeaders: style.tabularForm,
+        grandTotalPosition: "topLevel",
+        hasGrandTotal: style.displayTotals,
+      });
+    }
+    return this.rowAxis[key];
   }
 
   private getSkippedRows(pivotStyle: Required<PivotStyle>) {
     const skippedRows: Set<number> = new Set();
-    const colHeadersHeight = this.getColHeadersHeight();
+    const colHeadersHeight = this.getColHeadersHeight(pivotStyle);
     if (!pivotStyle.displayColumnHeaders) {
       for (let i = 0; i < colHeadersHeight - 1; i++) {
         skippedRows.add(i);
@@ -170,32 +177,16 @@ export class SpreadsheetPivotTable {
     if (!pivotStyle.displayMeasuresRow) {
       skippedRows.add(colHeadersHeight - 1);
     }
-    // Skip sub-total rows in tabular form
-    if (pivotStyle.tabularForm) {
-      for (let i = 0; i < this.rows.length; i++) {
-        const indent = this.rows[i].indent;
-        if (indent !== 0 && indent !== this.maxIndent) {
-          skippedRows.add(i + colHeadersHeight);
-        }
-      }
-    }
     return skippedRows;
   }
 
   getPivotCells(pivotStyle: Required<PivotStyle> = DEFAULT_PIVOT_STYLE): PivotTableCell[][] {
     const key = JSON.stringify(pivotStyle);
     if (!this.pivotCells[key]) {
-      const { displayTotals } = pivotStyle;
-      const numberOfDataRows = this.rows.length;
-      const numberOfDataColumns = this.getNumberOfDataColumns();
-      let pivotHeight = numberOfDataRows + this.getColHeadersHeight();
-      let pivotWidth = numberOfDataColumns + this.getRowHeadersWidth(pivotStyle);
-      if (!displayTotals && numberOfDataRows !== 1) {
-        pivotHeight -= 1;
-      }
-      if (!displayTotals && numberOfDataColumns !== this.measures.length) {
-        pivotWidth -= this.measures.length;
-      }
+      const pivotHeight =
+        this.getNumberOfDataRows(pivotStyle) + this.getColHeadersHeight(pivotStyle);
+      const pivotWidth =
+        this.getNumberOfDataColumns(pivotStyle) + this.getRowHeadersWidth(pivotStyle);
       const domainArray: PivotTableCell[][] = [];
       const skippedRows = this.getSkippedRows(pivotStyle);
       for (let col = 0; col < pivotWidth; col++) {
@@ -224,12 +215,14 @@ export class SpreadsheetPivotTable {
     return this.colTree();
   }
 
-  private isTotalRow(index: number) {
-    return this.rows[index].indent !== this.maxIndent;
+  private isSubTotalRow(index: number, style: Required<PivotStyle>) {
+    const domain = this.getRowDomain(index, style);
+    const maxRowDepth = this.maxRowDepth;
+    return domain && domain.length !== maxRowDepth;
   }
 
   private getPivotCell(col: number, row: number, pivotStyle: Required<PivotStyle>): PivotTableCell {
-    const colHeadersHeight = this.getColHeadersHeight();
+    const colHeadersHeight = this.getColHeadersHeight(pivotStyle);
     const rowHeadersWidth = this.getRowHeadersWidth(pivotStyle);
 
     const isTabularForm = pivotStyle.tabularForm;
@@ -239,18 +232,11 @@ export class SpreadsheetPivotTable {
     const isPivotValue = row > colHeadersHeight - 1 && col >= rowHeadersWidth;
     const isRowGroupName = isTabularForm && row === colHeadersHeight - 2 && col < rowHeadersWidth;
 
-    if (isTabularForm && isRowHeader) {
-      const rowIndex = row - colHeadersHeight;
-      const domain = this.getDomain(this.rows[rowIndex]).slice(0, col + 1);
-      if (domain.length === 0 && col !== 0) {
-        return EMPTY_PIVOT_CELL;
-      }
-      return { type: "HEADER", domain, dimension: "ROW" };
-    } else if (isTabularForm && isRowGroupName) {
+    if (isTabularForm && isRowGroupName) {
       return { type: "ROW_GROUP_NAME", rowField: this.rowFields[col] };
     } else if (isMeasureHeader) {
       const colIndex = col - rowHeadersWidth;
-      const domain = this.getColHeaderDomain(colIndex, row);
+      const domain = this.getColHeaderDomain(colIndex, row, pivotStyle);
       if (!domain) {
         return EMPTY_PIVOT_CELL;
       }
@@ -258,152 +244,127 @@ export class SpreadsheetPivotTable {
       return { type: "MEASURE_HEADER", domain: domain.slice(0, -1), measure };
     } else if (isColHeader) {
       const colIndex = col - rowHeadersWidth;
-      const domain = this.getColHeaderDomain(colIndex, row);
+      const domain = this.getColHeaderDomain(colIndex, row, pivotStyle);
       return domain ? { type: "HEADER", domain, dimension: "COL" } : EMPTY_PIVOT_CELL;
     } else if (isRowHeader) {
       const rowIndex = row - colHeadersHeight;
-      const domain = this.getDomain(this.rows[rowIndex]);
-      return { type: "HEADER", domain, dimension: "ROW" };
+      const domain = this.getRowHeaderDomain(col, rowIndex, pivotStyle);
+      return domain ? { type: "HEADER", domain, dimension: "ROW" } : EMPTY_PIVOT_CELL;
     } else if (isPivotValue) {
       const rowIndex = row - colHeadersHeight;
       const colIndex = col - rowHeadersWidth;
-      if (!pivotStyle.displayTotals && this.isTotalRow(rowIndex)) {
+      if (!pivotStyle.displayTotals && this.isSubTotalRow(rowIndex, pivotStyle)) {
         return EMPTY_PIVOT_CELL;
       }
-      const domain = [...this.getDomain(this.rows[rowIndex]), ...this.getColDomain(colIndex)];
-      const measure = this.getColMeasure(colIndex);
+      const domain = [
+        ...this.getRowDomain(rowIndex, pivotStyle),
+        ...this.getColDomain(colIndex, pivotStyle),
+      ];
+      const measure = this.getColMeasure(colIndex, pivotStyle);
       return { type: "VALUE", domain, measure };
     }
 
     return EMPTY_PIVOT_CELL;
   }
 
-  private getColHeaderDomain(colIndex: number, row: number) {
-    const pivotCol = this.columns[row].find((pivotCol) => pivotCol.offset === colIndex);
-    if (!pivotCol || pivotCol.collapsedHeader) {
-      return undefined;
-    }
-    return this.getDomain(pivotCol);
+  private getColHeaderDomain(colIndex: number, row: number, pivotStyle: Required<PivotStyle>) {
+    const pivotCol = this.getColumns(pivotStyle)[row][colIndex];
+    return pivotCol && this.getDomain(pivotCol);
   }
 
-  private getDomain(dim: PivotTableRow | PivotTableColumn) {
-    return dim.fields.map((fieldWithGranularity, i) => {
+  private getDomain(group: PivotTableGroup) {
+    return group.fields.map((fieldWithGranularity, i) => {
       if (fieldWithGranularity === "measure") {
         return {
           type: "char",
           field: fieldWithGranularity,
-          value: toNormalizedPivotValue({ displayName: "measure", type: "char" }, dim.values[i]),
-        };
-      } else {
-        const { fieldName, granularity } = parseDimension(fieldWithGranularity);
-        const type = this.fieldsType[fieldName] || "char";
-        return {
-          type,
-          field: fieldWithGranularity,
-          value: toNormalizedPivotValue(
-            { displayName: fieldName, type, granularity },
-            dim.values[i]
-          ),
+          value: toNormalizedPivotValue({ displayName: "measure", type: "char" }, group.values[i]),
         };
       }
+      const { fieldName, granularity } = parseDimension(fieldWithGranularity);
+      const type = this.fieldsType[fieldName] || "char";
+      return {
+        type,
+        field: fieldWithGranularity,
+        value: toNormalizedPivotValue(
+          { displayName: fieldName, type, granularity },
+          group.values[i]
+        ),
+      };
     });
   }
 
-  private getColDomain(colIndex: number) {
-    const domain = this.getColHeaderDomain(colIndex, this.getColHeadersHeight() - 1);
-    return domain ? domain.slice(0, -1) : []; // slice: remove measure and value
+  private getRowHeaderDomain(colIndex: number, row: number, pivotStyle: Required<PivotStyle>) {
+    const pivotRow = this.getRows(pivotStyle)[colIndex][row];
+    return pivotRow && this.getDomain(pivotRow);
   }
 
-  private getColMeasure(colIndex: number) {
-    const domain = this.getColHeaderDomain(colIndex, this.getColHeadersHeight() - 1);
-    const measure = domain?.at(-1)?.value;
-    if (measure === undefined || measure === null) {
-      throw new Error("Measure is missing");
-    }
-    return measure.toString();
+  private getRowDomain(rowIndex: number, pivotStyle: Required<PivotStyle>) {
+    const { headers } = this.getRowAxis(pivotStyle);
+    const row = headers.at(-1)?.[rowIndex];
+    return row ? this.getDomain(row) : [];
+  }
+
+  private getColDomain(colIndex: number, pivotStyle: Required<PivotStyle>) {
+    const { headers } = this.getColumnAxis(pivotStyle);
+    const col = headers.at(-1)?.[colIndex];
+    return col ? this.getDomain(col).slice(0, -1) : []; // slice to drop the measure
+  }
+
+  private getColMeasure(colIndex: number, pivotStyle: Required<PivotStyle>) {
+    const { measures } = this.getColumnAxis(pivotStyle);
+    return measures[colIndex % measures.length];
   }
 
   private getRowHeadersWidth(pivotStyle: Required<PivotStyle>) {
-    return pivotStyle.tabularForm ? this.rowFields.length : 1;
+    return this.getRowAxis(pivotStyle).headers.length;
   }
 
-  private getColHeadersHeight() {
-    return this.columns.length;
+  private getColHeadersHeight(pivotStyle: Required<PivotStyle>) {
+    return this.getColumns(pivotStyle).length;
   }
 
-  buildRowsTree(): DimensionTree {
+  buildHeaderTree(headerList: PivotTableGroup[]): DimensionTree {
     const tree: DimensionTree = [];
     let depth = 0;
     const treesAtDepth: Record<number, DimensionTree> = {};
     treesAtDepth[0] = tree;
-    for (const row of this.rows) {
-      if (row.fields.length === 0 || row.values.length === 0) {
+    for (const header of headerList) {
+      if (header.fields.length === 0 || header.values.length === 0) {
         return tree;
       }
-      const rowDepth = row.fields.length - 1;
-      const fieldWithGranularity = row.fields[rowDepth];
+      const headerDepth = header.fields.length - 1;
+      const fieldWithGranularity = header.fields[headerDepth];
       const { fieldName, granularity } = parseDimension(fieldWithGranularity);
       const type = this.fieldsType[fieldName] ?? "char";
       const value = toNormalizedPivotValue(
         { displayName: fieldName, type, granularity },
-        row.values[rowDepth]
+        header.values[headerDepth]
       );
-      if (rowDepth > depth) {
-        depth = rowDepth;
+      if (headerDepth > depth) {
+        depth = headerDepth;
         treesAtDepth[depth] = [];
         const parentNode = treesAtDepth[depth - 1].at(-1);
         if (parentNode) {
           parentNode.children = treesAtDepth[depth];
         }
       }
-      depth = rowDepth;
+      depth = headerDepth;
       const node: DimensionTreeNode = {
         value,
-        field: row.fields[rowDepth],
+        field: header.fields[headerDepth],
         children: [],
         type: this.fieldsType[fieldName] || "char",
-        width: 0, // not used
       };
       treesAtDepth[depth].push(node);
     }
     return tree;
   }
 
-  buildColumnsTree(): DimensionTree {
-    const tree: DimensionTree = [];
-    const columns = this.columns.at(-2) || [];
-    const treesAtDepth: Record<number, DimensionTree> = {};
-    treesAtDepth[0] = tree;
-    for (const leaf of columns) {
-      for (let depth = 0; depth < leaf.fields.length; depth++) {
-        const fieldWithGranularity = leaf.fields[depth];
-        const { fieldName, granularity } = parseDimension(fieldWithGranularity);
-        const type = this.fieldsType[fieldName] ?? "char";
-        const value = toNormalizedPivotValue(
-          { displayName: fieldName, type, granularity },
-          leaf.values[depth]
-        );
-        const node: DimensionTreeNode = {
-          value,
-          field: leaf.fields[depth],
-          children: [],
-          width: leaf.width,
-          type: this.fieldsType[fieldName] || "char",
-        };
-        if (treesAtDepth[depth]?.at(-1)?.value !== value) {
-          treesAtDepth[depth + 1] = [];
-          node.children = treesAtDepth[depth + 1];
-          treesAtDepth[depth].push(node);
-        }
-      }
-    }
-    return tree;
-  }
-
-  export() {
+  export(): PivotTableData {
     return {
-      cols: this.columns,
-      rows: this.rows,
+      cols: this.columnList,
+      rows: this.rowList,
       measures: this.measures,
       fieldsType: this.fieldsType,
     };
@@ -430,14 +391,16 @@ export class SpreadsheetPivotTable {
     };
     const sortedRowTree = sortPivotTree(this.rowTree(), [], sortFn);
     this.rowTree = lazy(sortedRowTree);
-    this.rows = [...this.rowTreeToRows(sortedRowTree), this.rows[this.rows.length - 1]];
+    this.rowList = [...this.rowTreeToRows(sortedRowTree), this.rowList[this.rowList.length - 1]];
     this.isSorted = true;
+    // the row layout and the cells derive from the rows, which just changed
+    this.rowAxis = {};
+    this.pivotCells = {};
   }
 
-  private rowTreeToRows(tree: DimensionTree, parentRow?: PivotTableRow): PivotTableRow[] {
+  private rowTreeToRows(tree: DimensionTree, parentRow?: PivotTableGroup): PivotTableGroup[] {
     return tree.flatMap((node) => {
-      const row: PivotTableRow = {
-        indent: parentRow ? parentRow.indent + 1 : 1,
+      const row: PivotTableGroup = {
         fields: [...(parentRow?.fields || []), node.field],
         values: [...(parentRow?.values || []), node.value],
       };
@@ -445,29 +408,38 @@ export class SpreadsheetPivotTable {
     });
   }
 
-  get numberOfCells() {
-    return this.rows.length * this.getNumberOfDataColumns();
+  getNumberOfCells(pivotStyle: Required<PivotStyle>) {
+    return this.getNumberOfDataRows(pivotStyle) * this.getNumberOfDataColumns(pivotStyle);
   }
 
-  getColumnDomainsAtDepth(depth: number) {
-    if (depth < 0 || depth >= this.getColHeadersHeight() - 1) {
+  /**
+   * Note: a collapsed group leaves holes in the rows below it, so this only
+   * returns every domain of the depth on an expanded table structure.
+   */
+  getColumnDomainsAtDepth(depth: number, style: Required<PivotStyle>) {
+    if (depth < 0 || depth >= this.getColHeadersHeight(style) - 1) {
       return [];
     }
-    return this.columns[depth].map((col) => this.getDomain(col)).filter((d) => d.length);
+    return this.getColumns(style)
+      [depth].filter((col) => col !== undefined)
+      .map((col) => this.getDomain(col))
+      .filter((d) => d.length);
   }
 
   getRowDomainsAtDepth(depth: number) {
-    if (depth < 0 || depth > this.maxIndent) {
+    if (depth < 0 || depth > this.maxRowDepth) {
       return [];
     }
-    return this.rows.filter((row) => row.indent === depth + 1).map((row) => this.getDomain(row));
+    return this.rowList
+      .filter((row) => row.fields.length === depth + 1)
+      .map((row) => this.getDomain(row));
   }
 
   getPivotTableDimensions(pivotStyle: Required<PivotStyle>) {
     const cells = this.getPivotCells(pivotStyle);
     let numberOfHeaderRows = 0;
     if (pivotStyle.displayColumnHeaders) {
-      numberOfHeaderRows = this.getColHeadersHeight() - 1;
+      numberOfHeaderRows = this.getColHeadersHeight(pivotStyle) - 1;
     }
     if (pivotStyle.displayMeasuresRow) {
       numberOfHeaderRows++;
@@ -484,7 +456,7 @@ export class SpreadsheetPivotTable {
   }
 
   getNumberOfRowGroupBys() {
-    return Math.max(...this.rows.map((row) => row.fields.length));
+    return this.maxRowDepth;
   }
 }
 
