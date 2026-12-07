@@ -1,12 +1,4 @@
-import {
-  PluginConstructor,
-  providePlugins,
-  signal,
-  usePlugin,
-  useProps,
-  useScope,
-  xml,
-} from "@odoo/owl";
+import { PluginConstructor, signal, useProps, useScope, xml } from "@odoo/owl";
 import { ComposerFocusPlugin } from "../../src/components/composer/composer_focus_owl_plugin";
 import {
   createGetPluginFunctionFromScope,
@@ -14,7 +6,10 @@ import {
 } from "../../src/components/os_component";
 import { types } from "../../src/components/props_validation";
 import { Spreadsheet } from "../../src/components/spreadsheet/spreadsheet";
-import { useSpreadsheetProviders } from "../../src/components/spreadsheet/spreadsheet_providers";
+import {
+  spreadsheetProvidersRegistry,
+  useSpreadsheetProviders,
+} from "../../src/components/spreadsheet/spreadsheet_providers";
 import { batched } from "../../src/helpers/misc";
 import { render } from "../../src/helpers/owl3_helpers";
 import { Model } from "../../src/model";
@@ -35,13 +30,17 @@ import { makeTestFixture, nextTick } from "./helpers";
 import { makeOwlPluginManager } from "./owl_plugins_helpers";
 
 class FakeRendererPlugin extends RendererPlugin {
-  // same id, so it is used in place of the real RendererPlugin
   static id = RendererPlugin.id;
 
   // we don't want to actually draw anything on the canvas as it cannot be tested
   draw() {}
   startAnimation() {}
   stopAnimation() {}
+}
+
+function useFakeRendererPlugin() {
+  spreadsheetProvidersRegistry.replace(RendererPlugin.id, FakeRendererPlugin);
+  registerCleanup(() => spreadsheetProvidersRegistry.replace(RendererPlugin.id, RendererPlugin));
 }
 
 /** For tests without the grid composer mounted, we register a fake inactive composer */
@@ -62,11 +61,10 @@ export function makeSpreadsheetActionTestEnv(
   model: Model = new Model(),
   mockEnv: Partial<SpreadsheetActionEnv & { useTrueRenderer?: boolean }> = {}
 ): SpreadsheetActionEnv {
-  const { getPlugin } = makeOwlPluginManager([], { model }, () => {
-    if (!mockEnv.useTrueRenderer) {
-      providePlugins([FakeRendererPlugin], { model });
-    }
-  });
+  if (!mockEnv.useTrueRenderer) {
+    useFakeRendererPlugin();
+  }
+  const { getPlugin } = makeOwlPluginManager([], { model });
   registerFakeComposer(getPlugin);
   return {
     model: getPlugin(ModelPlugin).model,
@@ -76,12 +74,17 @@ export function makeSpreadsheetActionTestEnv(
 
 type ComponentProps = { [key: string]: any };
 
-function mockNotificationCallbacks() {
-  Object.assign(usePlugin(NotificationPlugin), {
-    notifyUser: jest.fn(),
-    raiseError: jest.fn(),
-    askConfirmation: jest.fn(),
-  });
+class FakeNotificationPlugin extends NotificationPlugin {
+  notifyUser = jest.fn();
+  raiseError = jest.fn();
+  askConfirmation = jest.fn();
+}
+
+function useFakeNotificationPlugin() {
+  spreadsheetProvidersRegistry.replace(NotificationPlugin.id, FakeNotificationPlugin);
+  registerCleanup(() =>
+    spreadsheetProvidersRegistry.replace(NotificationPlugin.id, NotificationPlugin)
+  );
 }
 
 /**
@@ -103,12 +106,12 @@ class StandaloneTestComponent extends Component {
   ref = signal.ref();
 
   setup() {
-    providePlugins([FakeRendererPlugin], { model: this.props.model });
+    useFakeRendererPlugin();
+    useFakeNotificationPlugin();
     useSpreadsheetProviders({
       model: this.props.model,
       spreadsheetRef: this.ref,
     });
-    mockNotificationCallbacks();
     registerFakeComposer(createGetPluginFunctionFromScope(useScope()));
   }
 }
@@ -127,10 +130,9 @@ class SpreadsheetRoot extends Component {
 
   setup() {
     if (!this.props.useRealRender) {
-      providePlugins([FakeRendererPlugin], { model: this.props.spreadsheetProps.model });
+      useFakeRendererPlugin();
     }
-    providePlugins([NotificationPlugin]);
-    mockNotificationCallbacks();
+    useFakeNotificationPlugin();
   }
 }
 

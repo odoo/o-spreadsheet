@@ -25,12 +25,9 @@ class PluginParent extends Component {
     providedPlugins: types.array<PluginConstructor>(),
     configPlugins: types.object<{ model: Model }>(),
     registerCallback: types.function<(args: any) => void>(),
-    beforeProviders: types.function<() => void>().optional(),
   });
 
   setup() {
-    // Mainly used to inject a FakeRendererPlugin before the providers are instantiated
-    this.props.beforeProviders?.();
     useSpreadsheetProviders({
       model: this.props.configPlugins.model,
       spreadsheetRef: signal.ref(),
@@ -46,8 +43,7 @@ class PluginParent extends Component {
 
 export function makeOwlPluginManager(
   providedPlugins: PluginConstructor[],
-  configPlugins: { model?: Model } & Record<string, any> = {},
-  beforeProviders?: () => void
+  configPlugins: { model?: Model } & Record<string, any> = {}
 ): {
   model: Model;
   getPlugin: OwlPluginGetter;
@@ -65,7 +61,6 @@ export function makeOwlPluginManager(
     props: {
       providedPlugins: providedPlugins,
       configPlugins,
-      beforeProviders,
       registerCallback: (params: any) => {
         getPlugin = params.getPlugin;
         scope = params.scope;
