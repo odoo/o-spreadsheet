@@ -1,5 +1,4 @@
 import { PluginConstructor, providePlugins, Signal, usePlugin } from "@odoo/owl";
-import { providePluginsIfNotPresent } from "../../helpers/owl3_helpers";
 import { Model } from "../../model";
 import { CellHoverOverlayPlugin } from "../../owl_plugins/cell_hover_overlay_owl_plugin";
 import { ClientFocusPlugin } from "../../owl_plugins/client_focus_plugin";
@@ -49,67 +48,62 @@ interface SpreadsheetProvidersConfig {
   spreadsheetRef: Signal<HTMLElement | null>;
 }
 
-// FIXME owl3: we should move useSpreadsheetProviders to a component above Spreadsheet, and let integrators to
-// decide weither they instantiate Spreadsheet or this new component.
-export const additionalSpreadsheetProviders = new Registry<PluginConstructor>();
+const plugins: PluginConstructor[] = [
+  ZoomPlugin,
+  DOMFocusableElementPlugin,
+  IsSmallPlugin,
+  PopoverContainerPlugin,
+  ModelPlugin,
+  FormulaFingerprintPlugin,
+  ClipboardPlugin,
+  NavigatorClipboardPlugin,
+  ImageProviderPlugin,
+  DevicePixelRatioPlugin,
+  TableResizePlugin,
+  TrimWhitespacePlugin,
+  SplitToColumnsPlugin,
+  CellPopoverPlugin,
+  CellHoverOverlayPlugin,
+  HoveredCellPlugin,
+  DelayedHoveredCellPlugin,
+  FullScreenFigurePlugin,
+  ChartAnimationPlugin,
+  ZoomableChartPlugin,
+  ViewportsPlugin,
+  MainViewportPlugin,
+  TopBarToolPlugin,
+  AutoCompletePlugin,
+  HoveredIconPlugin,
+  FocusedSelectionInputPlugin,
+  SidePanelPlugin,
+  CustomNumberFormatPlugin,
+  PrintModePlugin,
+  NotificationPlugin,
+  RendererPlugin,
+  DraggedFigurePlugin,
+  HighlightPlugin,
+  PaintFormatPlugin,
+  ClientFocusPlugin,
+  CellComposerPlugin,
+  ComposerFocusPlugin,
+];
 
 /**
- * Provide every plugin container shared by all the components of a spreadsheet.
- * It's used by the Spreadsheet component and in the tests. So both share the
- * same initialization logic.
+ * FIXME owl3: we should move useSpreadsheetProviders to a component above Spreadsheet, and let integrators to
+ * decide weither they instantiate Spreadsheet or this new component.
  */
+export const spreadsheetProvidersRegistry = new Registry<PluginConstructor>();
+for (const plugin of plugins) {
+  spreadsheetProvidersRegistry.add(plugin.id, plugin);
+}
+
 export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
   const { model, spreadsheetRef } = config;
   provideSpreadsheetRect(spreadsheetRef);
   const spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
-  providePlugins(
-    [
-      ZoomPlugin,
-      DOMFocusableElementPlugin,
-      IsSmallPlugin,
-      PopoverContainerPlugin,
-      ModelPlugin,
-      FormulaFingerprintPlugin,
-      ClipboardPlugin,
-      NavigatorClipboardPlugin,
-      ImageProviderPlugin,
-      DevicePixelRatioPlugin,
-      TableResizePlugin,
-      TrimWhitespacePlugin,
-      SplitToColumnsPlugin,
-      CellPopoverPlugin,
-      FormulaFingerprintPlugin,
-      CellHoverOverlayPlugin,
-      HoveredCellPlugin,
-      DelayedHoveredCellPlugin,
-      FullScreenFigurePlugin,
-      ChartAnimationPlugin,
-      ZoomableChartPlugin,
-      ViewportsPlugin,
-      MainViewportPlugin,
-      TopBarToolPlugin,
-      AutoCompletePlugin,
-      HoveredIconPlugin,
-      FocusedSelectionInputPlugin,
-      SidePanelPlugin,
-      CustomNumberFormatPlugin,
-    ],
-    {
-      popoverContainerRectSignal: spreadsheetRectPlugin.rect,
-      model,
-      fileStore: model.config.external.fileStore,
-    }
-  );
-  providePluginsIfNotPresent([PrintModePlugin, NotificationPlugin, RendererPlugin]);
-
-  // HighlightPlugin has to be declared after RendererPlugin to capture it.
-  providePlugins([
-    DraggedFigurePlugin,
-    HighlightPlugin,
-    PaintFormatPlugin,
-    ClientFocusPlugin,
-    CellComposerPlugin,
-    ComposerFocusPlugin,
-    ...additionalSpreadsheetProviders.getAll(),
-  ]);
+  providePlugins(spreadsheetProvidersRegistry.getAll(), {
+    popoverContainerRectSignal: spreadsheetRectPlugin.rect,
+    model,
+    fileStore: model.config.external.fileStore,
+  });
 }

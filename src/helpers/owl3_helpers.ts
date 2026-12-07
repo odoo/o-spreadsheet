@@ -17,18 +17,6 @@ export function render(component: any, deep = false) {
   component.__owl__.render(deep);
 }
 
-export function providePluginsIfNotPresent(
-  pluginConstructors: PluginConstructor[],
-  config: Object = {}
-) {
-  for (const pluginConstructor of pluginConstructors) {
-    if (useScope().pluginManager?.getPluginById(pluginConstructor.id)) {
-      continue;
-    }
-    providePlugins([pluginConstructor], config);
-  }
-}
-
 export function provideAndUsePlugin<T extends PluginConstructor>(
   pluginConstructor: T,
   config: Object = {}

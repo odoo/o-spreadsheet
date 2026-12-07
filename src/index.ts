@@ -326,7 +326,7 @@ export const registries = {
   unusedDataSourceRegistry,
   NonSquishableFunctionRegistry,
   performanceRegistry,
-  additionalSpreadsheetProviders,
+  spreadsheetProvidersRegistry,
 };
 
 /** Registries Population */
@@ -363,7 +363,7 @@ import { PerfItem } from "./components/side_panel/perf_profile/perf_item";
 import { SidePanelPlugin } from "./components/side_panel/side_panel/side_panel_plugin";
 import { Spreadsheet } from "./components/spreadsheet/spreadsheet";
 import {
-  additionalSpreadsheetProviders,
+  spreadsheetProvidersRegistry,
   useSpreadsheetProviders,
 } from "./components/spreadsheet/spreadsheet_providers";
 import { HoveredTablePlugin } from "./components/tables/hovered_table_plugin";
