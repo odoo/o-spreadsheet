@@ -1,7 +1,7 @@
 import { _t } from "../translation";
 import { CellErrorType, EvaluationError, UnknownFunctionError } from "../types/errors";
 import { AddFunctionDescription } from "../types/functions";
-import { Arg, FunctionResultObject, LazyArg, Matrix, Maybe } from "../types/misc";
+import { Arg, FunctionResultObject, LazyArg, Matrix, Maybe, MaybeLazyArg } from "../types/misc";
 import { arg } from "./arguments";
 import { applyVectorization, getFunctionArgDefinitions } from "./create_compute_function";
 import { functionRegistry } from "./function_registry";
@@ -64,17 +64,23 @@ export const IF = {
       )
     ),
     arg(
-      "value_if_true (any, range)",
+      "value_if_true (any, range, lazy)",
       _t("The value the function returns if logical_expression is TRUE.")
     ),
     arg(
-      "value_if_false (any, range, default=FALSE)",
+      "value_if_false (any, range, lazy, default=FALSE)",
       _t("The value the function returns if logical_expression is FALSE.")
     ),
   ],
-  computeArray: function (logicalExpression: Arg, valueIfTrue: Arg, valueIfFalse: Arg) {
+  computeArray: function (
+    logicalExpression: Arg,
+    valueIfTrue: MaybeLazyArg,
+    valueIfFalse: MaybeLazyArg
+  ) {
     if (isMultipleElementMatrix(logicalExpression)) {
       const IF = functionRegistry.get("IF");
+      valueIfFalse = resolveMaybeLazyArg(valueIfFalse);
+      valueIfTrue = resolveMaybeLazyArg(valueIfTrue);
       return applyVectorization(
         this,
         IF,
@@ -84,7 +90,7 @@ export const IF = {
       );
     }
     const result = toBoolean(toScalar(logicalExpression)) ? valueIfTrue : valueIfFalse;
-    return result ?? { value: 0 };
+    return resolveMaybeLazyArg(result) ?? { value: 0 };
   },
   isExported: true,
 } satisfies AddFunctionDescription;
