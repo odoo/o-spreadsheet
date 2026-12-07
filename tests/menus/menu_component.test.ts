@@ -1,9 +1,35 @@
+import { Component, proxy, xml } from "@odoo/owl";
 import { Model } from "../../src";
-import { createActions } from "../../src/actions/action";
+import { Action, createActions } from "../../src/actions/action";
 import { Menu } from "../../src/components/menu/menu";
 import { MenuPopover } from "../../src/components/menu_popover/menu_popover";
 import { simulateClick } from "../test_helpers/dom_helper";
-import { mountComponent } from "../test_helpers/helpers";
+import { mountComponent, nextTick } from "../test_helpers/helpers";
+
+function createMenuItemsWithSubMenu() {
+  return createActions([
+    { id: "parent", name: "Parent", children: [{ id: "child", name: "Child", execute: () => {} }] },
+    { id: "other", name: "Other", execute: () => {} },
+  ]);
+}
+
+async function mountMenuPopoverWithItems(menuItems: Action[]) {
+  const state = proxy({ menuItems });
+  class MenuPopoverWrapper extends Component {
+    static template = xml/*xml*/ `
+      <MenuPopover
+        menuItems="this.state.menuItems"
+        onClose="() => {}"
+        anchorRect="{ x: 0, y: 0, width: 0, height: 0 }"
+        popoverPositioning="'bottom-left'"
+        depth="0"
+      />`;
+    static components = { MenuPopover };
+    state = state;
+  }
+  await mountComponent(MenuPopoverWrapper);
+  return state;
+}
 
 describe("Menu component", () => {
   test("Execute is not called when menu item is disabled", async () => {
@@ -67,5 +93,24 @@ describe("Menu component", () => {
     });
 
     expect(".o-popover").toHaveCount(0);
+  });
+
+  test("The sub menu is closed when its menu item is no longer in the menu", async () => {
+    const state = await mountMenuPopoverWithItems(createMenuItemsWithSubMenu());
+    await simulateClick(".o-menu div[data-name='parent']");
+    expect(".o-menu div[data-name='child']").toHaveCount(1);
+
+    state.menuItems = createActions([{ id: "other", name: "Other", execute: () => {} }]);
+    await nextTick();
+    expect(".o-menu div[data-name='child']").toHaveCount(0);
+  });
+
+  test("The sub menu stays open when the menu items are replaced by equivalent ones", async () => {
+    const state = await mountMenuPopoverWithItems(createMenuItemsWithSubMenu());
+    await simulateClick(".o-menu div[data-name='parent']");
+
+    state.menuItems = createMenuItemsWithSubMenu();
+    await nextTick();
+    expect(".o-menu div[data-name='child']").toHaveCount(1);
   });
 });
