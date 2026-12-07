@@ -130,7 +130,11 @@ export class TableComputedStylePlugin extends EvaluationPlugin {
   ): { tableMetaData: TableMetaData; config: TableConfig } | undefined {
     const { config, numberOfCols, numberOfRows } = this.getTableRuntimeConfig(sheetId, table);
     if (!table.isPivotTable) {
-      return { tableMetaData: { numberOfCols, numberOfRows, mode: "table" }, config };
+      const numberOfTotalRows = config.totalRow ? 1 : 0;
+      return {
+        tableMetaData: { numberOfCols, numberOfRows, mode: "table", numberOfTotalRows },
+        config,
+      };
     }
 
     const mainPosition = { sheetId, col: table.range.zone.left, row: table.range.zone.top };
@@ -150,30 +154,54 @@ export class TableComputedStylePlugin extends EvaluationPlugin {
     const mainSubHeaderRows = new Set<number>();
     const firstAlternatingSubHeaderIndexes = new Set<number>();
     const secondAlternatingSubHeaderIndexes = new Set<number>();
-    const numberOfHeaderCols = pivotTable.getNumberOfRowGroupBys();
+    let numberOfTotalRows = 0;
+    const numberOfHeaderCols = pivotTable.getRowHeadersWidth(pivotStyle);
+    const measuresInRow = pivotStyle.measurePosition === "row";
 
-    if (!pivotStyle.tabularForm) {
-      let hiddenRowsOffset = 0;
-      for (let row = 0; row < pivotCells[0].length; row++) {
-        const isRowHidden = this.getters.isRowHidden(sheetId, row + table.range.zone.top);
-        if (isRowHidden) {
-          hiddenRowsOffset++;
-          continue;
-        }
-
-        const cell = pivotCells[0][row];
-        if (cell.type !== "HEADER" || cell.domain.length === 0) {
-          continue;
-        }
-        if (cell.domain.length === 1 && maxRowDepth > 1) {
-          mainSubHeaderRows.add(row - hiddenRowsOffset);
-        } else if (cell.domain.length % 2 === 0 && maxRowDepth > cell.domain.length) {
-          firstAlternatingSubHeaderIndexes.add(row - hiddenRowsOffset);
-        } else if (cell.domain.length % 2 === 1 && maxRowDepth > cell.domain.length) {
-          secondAlternatingSubHeaderIndexes.add(row - hiddenRowsOffset);
-        }
+    const numberOfTableRows = table.range.zone.bottom - table.range.zone.top + 1;
+    let hiddenRowsOffset = 0;
+    let isAfterGrandTotalHeader = false;
+    for (let row = 0; row < numberOfTableRows; row++) {
+      const isRowHidden = this.getters.isRowHidden(sheetId, row + table.range.zone.top);
+      const cell = pivotCells[0]?.[row];
+      if (!cell) {
+        continue;
       }
-    } else {
+
+      // Some grand total rows could have empty headers in tabular form
+      if (isAfterGrandTotalHeader || ("domain" in cell && cell.domain.length === 0)) {
+        if (!isRowHidden) {
+          numberOfTotalRows++;
+        }
+        isAfterGrandTotalHeader = true;
+      }
+
+      if (isRowHidden) {
+        hiddenRowsOffset++;
+        continue;
+      }
+      if (isAfterGrandTotalHeader || (cell.type !== "HEADER" && cell.type !== "MEASURE_HEADER")) {
+        continue;
+      }
+
+      // Skip processing for tabular form as it is handled separately, header style is based on columns not rows
+      if (pivotStyle.tabularForm) {
+        continue;
+      }
+      const domainLength = cell.domain.length;
+      if (
+        (domainLength === 1 && maxRowDepth > 1) ||
+        (measuresInRow && maxRowDepth === 1 && cell.type === "HEADER")
+      ) {
+        mainSubHeaderRows.add(row - hiddenRowsOffset);
+      } else if (domainLength % 2 === 0 && maxRowDepth > domainLength) {
+        firstAlternatingSubHeaderIndexes.add(row - hiddenRowsOffset);
+      } else if (domainLength % 2 === 1 && maxRowDepth > domainLength) {
+        secondAlternatingSubHeaderIndexes.add(row - hiddenRowsOffset);
+      }
+    }
+
+    if (pivotStyle.tabularForm) {
       let hiddenColsOffset = 0;
       for (let col = 0; col < numberOfHeaderCols; col++) {
         const isColHidden = this.getters.isColHidden(sheetId, col + table.range.zone.left);
@@ -195,6 +223,7 @@ export class TableComputedStylePlugin extends EvaluationPlugin {
     const hasMeasureRow =
       config.numberOfHeaders &&
       pivotStyle.displayMeasuresRow &&
+      pivotStyle.measurePosition === "col" &&
       !this.getters.isRowHidden(sheetId, config.numberOfHeaders - 1 + table.range.zone.top);
     const tableMetaData: TableMetaData = {
       mode: "pivot",
@@ -205,6 +234,7 @@ export class TableComputedStylePlugin extends EvaluationPlugin {
       secondAlternatingSubHeaderIndexes,
       measureRow: hasMeasureRow ? config.numberOfHeaders - 1 : undefined,
       isTabular: pivotStyle.tabularForm,
+      numberOfTotalRows,
     };
 
     return { tableMetaData, config };

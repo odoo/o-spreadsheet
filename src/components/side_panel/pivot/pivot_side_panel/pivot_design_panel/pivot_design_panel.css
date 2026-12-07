@@ -3,5 +3,14 @@
     .row {
       height: 24px;
     }
+
+    .row.o-pivot-measure-position {
+      height: auto;
+    }
+
+    .o-disabled-label {
+      opacity: 0.5;
+      color: var(--os-text-body-muted);
+    }
   }
 }

@@ -53,6 +53,7 @@ export interface TableMetaData {
   mainSubHeaderRows?: Set<number>;
   firstAlternatingSubHeaderIndexes?: Set<number>;
   secondAlternatingSubHeaderIndexes?: Set<number>;
+  numberOfTotalRows: number;
   isTabular?: boolean;
 }
 

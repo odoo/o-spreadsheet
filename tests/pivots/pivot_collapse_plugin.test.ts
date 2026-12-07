@@ -51,6 +51,30 @@ describe("Pivot collapse", () => {
     ]);
   });
 
+  test("Can collapse pivot column with the measures in the rows", () => {
+    // prettier-ignore
+    const grid = {
+        A1: "Customer", B1: "Price",  C1: "Year", D1: "=PIVOT(1)",
+        A2: "Alice",    B2: "10",     C2: "2020",
+        A3: "Alice",    B3: "20",     C3: "2021",
+        A4: "Bob",      B4: "100",    C4: "2020",
+    };
+    const model = createModelFromGrid(grid);
+    addPivot(model, "A1:C4", {
+      columns: [{ fieldName: "Customer" }, { fieldName: "Year" }],
+      measures: [{ id: "Price", fieldName: "Price", aggregator: "sum" }],
+      style: { measurePosition: "row" },
+      collapsedDomains: { ROW: [], COL: [[{ field: "Customer", value: "Alice", type: "char" }]] },
+    });
+    // prettier-ignore
+    expect(getEvaluatedGrid(model, "D1:G4")).toEqual([
+        ["Pivot"     ,      "Alice",   "Bob",    ""],
+        ["",                "",        "2020",   "Total"],
+        ["Total",           "",        "",       ""],
+        ["Price",           "30",      "100",    "130"],
+    ]);
+  });
+
   test("Can collapse pivot column with multiple measures", () => {
     // prettier-ignore
     const grid = {

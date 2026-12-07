@@ -71,6 +71,36 @@ describe("Pivot sorting", () => {
     });
   });
 
+  test("Can sort a pivot with the measures in the rows", () => {
+    // prettier-ignore
+    const grid = {
+      A1: "Customer", B1: "Price",
+      A2: "Alice",    B2: "10",
+      A3: "Bob",      B3: "30",
+      A4: "Carol",    B4: "20",
+      A6: "=PIVOT(1)",
+    };
+    const model = createModelFromGrid(grid);
+    addPivot(model, "A1:B4", {
+      rows: [{ fieldName: "Customer" }],
+      measures: [{ id: "Price:sum", fieldName: "Price", aggregator: "sum" }],
+      style: { measurePosition: "row" },
+      sortedColumn: { measure: "Price:sum", order: "desc", domain: [] },
+    });
+
+    // prettier-ignore
+    expect(getGrid(model, "A6:B13")).toMatchObject({
+      A6:  "Pivot", B6:  "Total",
+      A7:  "Bob",   B7:  "",
+      A8:  "Price", B8:  30,
+      A9:  "Carol", B9:  "",
+      A10: "Price", B10: 20,
+      A11: "Alice", B11: "",
+      A12: "Price", B12: 10,
+      A13: "Total", B13: "",
+    });
+  });
+
   test("Empty values are sorted as the smallest value", () => {
     const model = createModelWithTestPivotDataset();
     const bobColumn: PivotSortedColumn = {

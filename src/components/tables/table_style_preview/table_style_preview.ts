@@ -65,13 +65,15 @@ export class TableStylePreview extends OSComponent {
     canvas.width = width;
     canvas.height = height;
     let tableMetaData: TableMetaData;
+    const numberOfTotalRows = props.tableConfig.totalRow ? 1 : 0;
     if (props.type === "table") {
-      tableMetaData = { mode: "table", numberOfCols: 5, numberOfRows: 5 };
+      tableMetaData = { mode: "table", numberOfCols: 5, numberOfRows: 5, numberOfTotalRows };
     } else {
       tableMetaData = {
         mode: "pivot",
         numberOfCols: 5,
         numberOfRows: 8,
+        numberOfTotalRows,
         mainSubHeaderRows: new Set([
           props.tableConfig.numberOfHeaders,
           props.tableConfig.numberOfHeaders + 3,

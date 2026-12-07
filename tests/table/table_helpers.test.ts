@@ -48,8 +48,14 @@ beforeEach(() => {
     mode: "table",
     numberOfCols: 5,
     numberOfRows: 5,
+    numberOfTotalRows: 0,
   };
 });
+
+function enableTotalRow() {
+  tableConfig.totalRow = true;
+  tableMetaData.numberOfTotalRows = 1;
+}
 
 describe("Table cell style", () => {
   const wholeTableStyle = { fillColor: "#f00", textColor: "#f00" } as const;
@@ -106,7 +112,7 @@ describe("Table cell style", () => {
   });
 
   test("Total row can have a style", () => {
-    tableConfig.totalRow = true;
+    enableTotalRow();
     tableStyle.wholeTable = { style: wholeTableStyle };
     tableStyle.totalRow = { style: totalRowStyle };
 
@@ -130,7 +136,7 @@ describe("Table cell style", () => {
 
   test("Total and header style have priority over first/last column", () => {
     tableConfig.numberOfHeaders = 1;
-    tableConfig.totalRow = true;
+    enableTotalRow();
     tableConfig.firstColumn = true;
     tableConfig.lastColumn = true;
     tableStyle.headerRow = { style: headerRowStyle };
@@ -160,7 +166,7 @@ describe("Table cell style", () => {
   });
 
   test("Headers and total rows are ignored in banded rows", () => {
-    tableConfig.totalRow = true;
+    enableTotalRow();
     tableConfig.numberOfHeaders = 2;
     tableConfig.bandedRows = true;
     tableStyle.firstRowStripe = { style: firstRowStripeStyle };
@@ -222,7 +228,7 @@ describe("Table cell style", () => {
 
   test("Banded column style do not applies to header/total rows in normal tables", () => {
     tableConfig.numberOfHeaders = 1;
-    tableConfig.totalRow = true;
+    enableTotalRow();
     tableConfig.bandedColumns = true;
     tableStyle.firstColumnStripe = { style: firstColumnStripeStyle };
     tableStyle.secondColumnStripe = { style: secondColumnStripeStyle };
@@ -241,7 +247,7 @@ describe("Table cell style", () => {
 
     test("Banded column style does applies to total row in pivot", () => {
       tableConfig.numberOfHeaders = 1;
-      tableConfig.totalRow = true;
+      enableTotalRow();
       tableConfig.bandedColumns = true;
       tableStyle.firstColumnStripe = { style: firstColumnStripeStyle };
       tableStyle.secondColumnStripe = { style: secondColumnStripeStyle };
@@ -329,7 +335,7 @@ describe("Table cell borders", () => {
   });
 
   test("Can have a border on total row", () => {
-    tableConfig.totalRow = true;
+    enableTotalRow();
     tableStyle.totalRow = { border: allBorders };
 
     const computedStyle = getComputedTableStyle(tableConfig, tableStyle, tableMetaData);
@@ -396,7 +402,7 @@ describe("Table cell borders", () => {
   });
 
   test("Banded col borders are not in the headers or total rows in normal tables", () => {
-    tableConfig.totalRow = true;
+    enableTotalRow();
     tableConfig.numberOfHeaders = 2;
     tableConfig.bandedColumns = true;
     tableStyle.firstColumnStripe = { border: allBorders };
@@ -447,7 +453,7 @@ describe("Table cell borders", () => {
   });
 
   test("Banded row borders are not in the headers or total rows", () => {
-    tableConfig.totalRow = true;
+    enableTotalRow();
     tableConfig.numberOfHeaders = 2;
     tableConfig.bandedRows = true;
     tableStyle.firstRowStripe = { border: allBorders };
@@ -481,7 +487,7 @@ describe("Table cell borders", () => {
 
   describe("Pivot specific table border", () => {
     test("Banded col borders are in the total row of pivot", () => {
-      tableConfig.totalRow = true;
+      enableTotalRow();
       tableConfig.bandedColumns = true;
       tableStyle.firstColumnStripe = { border: allBorders };
       tableStyle.secondColumnStripe = { border: allBorders };

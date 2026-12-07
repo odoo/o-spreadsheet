@@ -1043,7 +1043,7 @@ describe("Spreadsheet pivot side panel", () => {
     getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId: "1" });
     await nextTick();
 
-    jest.spyOn(SpreadsheetPivotTable.prototype, "numberOfCells", "get").mockReturnValue(1000000);
+    jest.spyOn(SpreadsheetPivotTable.prototype, "getNumberOfCells").mockReturnValue(1000000);
 
     await click(fixture.querySelector(".o-pivot-measure .add-dimension")!);
     await click(fixture.querySelectorAll(".o-autocomplete-value")[0]);
@@ -1054,6 +1054,31 @@ describe("Spreadsheet pivot side panel", () => {
       text: errorMessage,
       type: "warning",
     });
+    expect(getEvaluatedCell(model, "G1").message).toEqual(errorMessage);
+    jest.restoreAllMocks();
+  });
+
+  test("The size of a very big pivot is measured with the style of the pivot", async () => {
+    updatePivot(model, "1", { style: { displayTotals: false } });
+    setCellContent(model, "G1", "=PIVOT(1)");
+    getPlugin(SidePanelPlugin).open("PivotSidePanel", { pivotId: "1" });
+    await nextTick();
+
+    // the totals the pivot does not display must not be counted
+    jest
+      .spyOn(SpreadsheetPivotTable.prototype, "getNumberOfCells")
+      .mockImplementation((style) => (style.displayTotals ? 1000000 : 600000));
+
+    await click(fixture.querySelector(".o-pivot-measure .add-dimension")!);
+    await click(fixture.querySelectorAll(".o-autocomplete-value")[0]);
+
+    const errorMessage = getPivotTooBigErrorMessage(600000, model.getters.getLocale());
+    expect(notifyUser).toHaveBeenCalledWith({
+      sticky: true,
+      text: errorMessage,
+      type: "warning",
+    });
+    // the panel warns with the very number the PIVOT function errors with
     expect(getEvaluatedCell(model, "G1").message).toEqual(errorMessage);
     jest.restoreAllMocks();
   });

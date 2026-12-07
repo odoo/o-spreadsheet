@@ -183,7 +183,10 @@ export class PivotSidePanelPlugin extends OwlPluginWithModel {
       }
 
       const pivot = this.model().getters.getPivot(this.pivotId);
-      const numberOfCells = pivot.isValid() ? pivot.getExpandedTableStructure().numberOfCells : 0;
+      const pivotStyle = this.model().getters.getPivotStyle(this.pivotId);
+      const numberOfCells = pivot.isValid()
+        ? pivot.getCollapsedTableStructure().getNumberOfCells(pivotStyle)
+        : 0;
       if (!this.alreadyNotifiedForPivotSize() && numberOfCells > PIVOT_MAX_NUMBER_OF_CELLS) {
         this.alreadyNotifiedForPivotSize.set(true);
         this.notification.notifyUser({

@@ -227,7 +227,7 @@ function getTableElementZones(
   const zones: Zone[] = [];
 
   const headerRows = Math.min(tableConfig.numberOfHeaders, numberOfRows);
-  const totalRows = tableConfig.totalRow ? 1 : 0;
+  const totalRows = tableMetaData.numberOfTotalRows;
   const lastCol = numberOfCols - 1;
   const lastRow = numberOfRows - 1;
   switch (el) {
@@ -253,10 +253,10 @@ function getTableElementZones(
       zones.push({ top: 0, left: 0, bottom: headerRows - 1, right: lastCol });
       break;
     case "totalRow":
-      if (!tableConfig.totalRow) {
+      if (!totalRows) {
         break;
       }
-      zones.push({ top: lastRow, left: 0, bottom: lastRow, right: lastCol });
+      zones.push({ top: lastRow - totalRows + 1, left: 0, bottom: lastRow, right: lastCol });
       break;
     case "firstRowStripe":
       if (!tableConfig.bandedRows) {

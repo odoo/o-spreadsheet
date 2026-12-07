@@ -273,7 +273,7 @@ export class PivotUIPlugin extends EvaluationPlugin {
     try {
       if (functionName === "PIVOT") {
         const pivotStyle = getPivotStyleFromFnArgs(
-          this.getters.getPivotCoreDefinition(pivotId),
+          this.getters.getPivotStyle(pivotId),
           toScalar(args[1]),
           toScalar(args[2]),
           toScalar(args[3]),
@@ -458,7 +458,7 @@ export class PivotUIPlugin extends EvaluationPlugin {
       return undefined;
     }
     const pivotStyle = getPivotStyleFromFnArgs(
-      this.getters.getPivotCoreDefinition(pivotId),
+      this.getters.getPivotStyle(pivotId),
       toScalar(pivotFunction.args[1]),
       toScalar(pivotFunction.args[2]),
       toScalar(pivotFunction.args[3]),

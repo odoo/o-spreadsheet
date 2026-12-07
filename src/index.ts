@@ -141,6 +141,7 @@ import {
   collapseHierarchicalDisplayName,
   createCustomFields,
   createPivotFormula,
+  DEFAULT_PIVOT_STYLE,
   getMaxObjectId,
   isDateOrDatetimeField,
   parseDimension,
@@ -661,6 +662,7 @@ export const constants = {
   GRID_ICON_MARGIN,
   CHART_TYPES,
   DARK_MODE_FILTER_STRING,
+  DEFAULT_PIVOT_STYLE,
 };
 
 export const chartHelpers: typeof CHART_HELPERS & typeof CHART_RUNTIME_HELPERS = {
