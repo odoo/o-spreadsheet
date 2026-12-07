@@ -13,6 +13,7 @@ import { AutofillPlugin } from "../../src/components/autofill/autofill_owl_plugi
 import { DEFAULT_REVISION_ID, MESSAGE_VERSION } from "../../src/constants";
 import { lazy } from "../../src/helpers/misc";
 import { buildRevisionLog } from "../../src/history/factory";
+import { SelectionRendererPlugin } from "../../src/owl_plugins/selection_renderer_owl_plugin";
 import { MockTransportService } from "../__mocks__/transport_service";
 import {
   autofill,
@@ -409,7 +410,7 @@ describe("Collaborative session", () => {
         client: { id: "alice", name: "Alice" },
       }
     );
-    makeOwlPluginManager([AutofillPlugin], { model });
+    makeOwlPluginManager([SelectionRendererPlugin, AutofillPlugin], { model });
     const spy = jest.spyOn(transport, "sendMessage");
     setCellContent(model, "A1", "1");
     copy(model, "A1");

@@ -14,6 +14,7 @@ import { range } from "../../src/helpers/misc";
 import { DEFAULT_TABLE_CONFIG } from "../../src/helpers/table_presets";
 import { getDefaultCellHeight } from "../../src/helpers/text_helper";
 import { toZone, zoneToXc } from "../../src/helpers/zones";
+import { SelectionRendererPlugin } from "../../src/owl_plugins/selection_renderer_owl_plugin";
 import { featurePluginRegistry } from "../../src/plugins/plugin_registries";
 import { CollaborationMessage } from "../../src/types/collaborative/transport_service";
 import { MockTransportService } from "../__mocks__/transport_service";
@@ -710,7 +711,7 @@ describe("Multi users synchronisation", () => {
   });
 
   test("autofill overwrite style and format", () => {
-    makeOwlPluginManager([AutofillPlugin], { model: bob });
+    makeOwlPluginManager([SelectionRendererPlugin, AutofillPlugin], { model: bob });
     setCellContent(alice, "A1", "hello");
     network.concurrent(() => {
       setFormatting(alice, "A2", { bold: true });
