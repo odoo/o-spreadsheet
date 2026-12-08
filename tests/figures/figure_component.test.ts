@@ -1070,7 +1070,7 @@ describe("figures", () => {
     test("Border for figure", async () => {
       createFigure(model);
       await nextTick();
-      expect(".o-figure").toHaveStyle({ ["border-width"]: "1px" });
+      expect(".o-figure").toHaveStyle({ ["outline-width"]: "1px", padding: "1px" });
       expect(".o-figure-selection-border").toHaveCount(0);
     });
 
@@ -1078,7 +1078,10 @@ describe("figures", () => {
       createFigure(model, { id: "figureId" });
       selectFigure(model, "figureId");
       await nextTick();
-      expect(".o-figure").toHaveStyle({ ["border-width"]: "1px", ["border-color"]: "transparent" });
+      expect(".o-figure").toHaveStyle({
+        ["outline-width"]: "1px",
+        ["outline-color"]: "transparent",
+      });
       expect(".o-figure-selection-border").toHaveCount(1);
     });
 
@@ -1114,7 +1117,7 @@ describe("figures", () => {
     test("Border for image figure", async () => {
       createImage(model, { figureId: "figureId" });
       await nextTick();
-      expect(".o-figure").toHaveStyle({ ["border-width"]: "0px" });
+      expect(".o-figure").toHaveStyle({ ["outline-width"]: "0px" });
       expect(".o-figure-selection-border").toHaveCount(0);
     });
 
@@ -1122,7 +1125,7 @@ describe("figures", () => {
       createImage(model, { figureId: "figureId" });
       selectFigure(model, "figureId");
       await nextTick();
-      expect(".o-figure").toHaveStyle({ ["border-width"]: "0px" });
+      expect(".o-figure").toHaveStyle({ ["outline-width"]: "0px" });
       expect(".o-figure-selection-border").toHaveCount(1);
     });
 
@@ -1138,13 +1141,13 @@ describe("figures", () => {
         width: "200px",
         height: "100px",
       });
-      expect(".o-figure").toHaveStyle({ ["border-width"]: "1px" });
+      expect(".o-figure").toHaveStyle({ ["outline-width"]: "1px" });
       expect(".o-figure").not.toHaveClass("o-figure-shadow");
       expect(".o-figure").not.toHaveClass("o-figure-rounded");
 
       model.updateMode("dashboard");
       await nextTick();
-      expect(".o-figure").toHaveStyle({ ["border-width"]: "0px" });
+      expect(".o-figure").toHaveStyle({ ["outline-width"]: "0px" });
       expect(".o-figure").toHaveClass("o-figure-shadow");
       expect(".o-figure").toHaveClass("o-figure-rounded");
       expect(".o-figure-wrapper").toHaveStyle({
@@ -1168,7 +1171,7 @@ describe("figures", () => {
       createImage(model, { figureId: "figureId" });
       model.updateMode("dashboard");
       await nextTick();
-      expect(".o-figure").toHaveStyle({ ["border-width"]: "0px" });
+      expect(".o-figure").toHaveStyle({ ["outline-width"]: "0px" });
       expect(".o-figure").not.toHaveClass("o-figure-shadow");
       expect(".o-figure").not.toHaveClass("o-figure-rounded");
     });

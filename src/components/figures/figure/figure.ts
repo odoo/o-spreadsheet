@@ -89,10 +89,12 @@ export class FigureComponent extends OSComponent {
 
   get figureStyle() {
     const properties: CSSProperties = {
-      "border-width": `${this.borderWidth}px`,
+      padding: `${this.borderWidth}px`,
+      "outline-width": `${this.borderWidth}px`,
+      "outline-offset": `-${this.borderWidth}px`,
     };
     if (this.isSelected || this.isFigureCopied) {
-      properties["border-color"] = "transparent";
+      properties["outline-color"] = "transparent";
     }
     return cssPropertiesToCss(properties) + ";" + this.props.style;
   }

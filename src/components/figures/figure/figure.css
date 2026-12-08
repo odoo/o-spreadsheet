@@ -2,16 +2,18 @@
   div.o-figure {
     color-scheme: light;
     color: var(--os-text-body);
-    border: 0px solid var(--os-figure-border-color);
+    /**
+     * Not a border: the browser draws a border at least one device pixel wide, so when the grid
+     * is zoomed out, the border gets wider in CSS pixels and the content smaller. Every zoom step
+     * would resize the content, and redraw the charts. An outline (which also replaces the focus
+     * outline) over a padding keeps the same look without changing the content size.
+     */
+    outline: 0px solid var(--os-figure-border-color);
 
     position: absolute;
     width: 100%;
     height: 100%;
     user-select: none;
-
-    &:focus {
-      outline: none;
-    }
 
     &.o-figure-shadow {
       box-shadow: rgba(0, 0, 0, 0.1) 0px 1px 3px 0px, rgba(0, 0, 0, 0.06) 0px 1px 2px 0px;
