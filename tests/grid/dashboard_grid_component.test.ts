@@ -12,6 +12,7 @@ import { Model } from "../../src/model";
 import { HighlightPlugin } from "../../src/owl_plugins/highlight_plugin";
 import { RendererPlugin } from "../../src/owl_plugins/renderer_plugin";
 import { ViewportsPlugin } from "../../src/owl_plugins/viewports_owl_plugin";
+import { ZoomPlugin } from "../../src/owl_plugins/zoom_plugin";
 import { clickableCellRegistry } from "../../src/registries/cell_clickable_registry";
 import { GridIcon, iconsOnCellRegistry } from "../../src/registries/icons_on_cell_registry";
 import { SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
@@ -53,6 +54,34 @@ describe("Grid component in dashboard mode", () => {
     await nextTick();
     await nextTick(); // The resize observer triggers a second render
     expect(fixture.querySelector(".o-grid")).toMatchSnapshot();
+  });
+
+  test("ctrl+wheel zooms while keeping the part of the sheet under the mouse in place", async () => {
+    model.updateMode("dashboard");
+    setViewportOffset(env, 5 * DEFAULT_CELL_WIDTH, 10 * DEFAULT_CELL_HEIGHT);
+    await nextTick();
+    const viewPlugin = env.getPlugin(ViewportsPlugin);
+    const sheetId = model.getters.getActiveSheetId();
+    const getCellRect = () => viewPlugin.viewports().getVisibleRectWithZoom(sheetId, toZone("J20"));
+    const { x, y, width, height } = getCellRect();
+    const mouse = { clientX: x + width / 4, clientY: y + height / 4 };
+
+    const wheelEvent = new WheelEvent("wheel", {
+      deltaY: -100,
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+      ...mouse,
+    });
+    fixture.querySelector(".o-dashboard-grid")!.dispatchEvent(wheelEvent);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await nextTick();
+
+    expect(wheelEvent.defaultPrevented).toBe(true);
+    expect(env.getPlugin(ZoomPlugin).zoomLevel()).toBeCloseTo(Math.exp(0.1));
+    const zoomedCellRect = getCellRect();
+    expect(zoomedCellRect.x + zoomedCellRect.width / 4).toBeCloseTo(mouse.clientX);
+    expect(zoomedCellRect.y + zoomedCellRect.height / 4).toBeCloseTo(mouse.clientY);
   });
 
   test("Keyboard event are not dispatched in dashboard mode", async () => {

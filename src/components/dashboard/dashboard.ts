@@ -14,7 +14,7 @@ import { cssPropertiesToCss } from "../helpers/css";
 import { getElBoundingRect } from "../helpers/dom_helpers";
 import { useGridDrawing } from "../helpers/draw_grid_hook";
 import { useTouchHandlers } from "../helpers/touch_handlers_hook";
-import { useWheelHandler } from "../helpers/wheel_hook";
+import { useWheelHandler, useWheelZoom } from "../helpers/wheel_hook";
 import { OSComponent } from "../os_component";
 import { CellPopoverPlugin } from "../popover/cell_popover_owl_plugin";
 import { Popover } from "../popover/popover";
@@ -66,10 +66,22 @@ export class SpreadsheetDashboard extends OSComponent {
       }),
       rendererPlugin,
     });
-    this.onMouseWheel = useWheelHandler((deltaX, deltaY) => {
+    const scrollOnWheel = useWheelHandler((deltaX, deltaY) => {
       this.moveCanvas(deltaX, deltaY);
       this.hoveredCell.clear();
     });
+    const zoomOnWheel = useWheelZoom({
+      getGridPosition: () => getElBoundingRect(this.gridRef()),
+      resizeSheetView: () => this.onGridResized(),
+    });
+    this.onMouseWheel = (ev: WheelEvent) => {
+      if (ev.ctrlKey) {
+        zoomOnWheel(ev);
+        this.hoveredCell.clear();
+      } else {
+        scrollOnWheel(ev);
+      }
+    };
     useOnChange(() => [this.zoomPlugin.zoomLevel()], this.onGridResized.bind(this), {
       initialRun: false,
     });

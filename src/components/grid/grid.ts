@@ -19,19 +19,12 @@ import {
   PASTE_AS_VALUE_ACTION,
 } from "../../actions/menu_items_actions";
 import { canUngroupHeaders } from "../../actions/view_actions";
-import {
-  AUTOFILL_EDGE_LENGTH,
-  HEADER_HEIGHT,
-  HEADER_WIDTH,
-  MAX_ZOOM,
-  MIN_ZOOM,
-} from "../../constants";
+import { AUTOFILL_EDGE_LENGTH, HEADER_HEIGHT, HEADER_WIDTH } from "../../constants";
 import {
   getOSheetClipboardIdFromHTML,
   parseOSClipboardContent,
 } from "../../helpers/clipboard/clipboard_helpers";
 import { openLink } from "../../helpers/links";
-import { clip } from "../../helpers/misc";
 import { isStaticTable } from "../../helpers/table_helpers";
 import { interactiveCut } from "../../helpers/ui/cut_interactive";
 import {
@@ -243,12 +236,19 @@ export class Grid extends OSComponent {
       this.moveCanvas(deltaX, deltaY);
       this.hoveredCell.clear();
     });
-    const zoomOnWheel = useWheelZoom((zoomRatio, ev) => {
-      this.zoomAroundMouse(this.zoomPlugin.zoomLevel() * zoomRatio, ev);
-      this.hoveredCell.clear();
+    const zoomOnWheel = useWheelZoom({
+      getGridPosition: () => zoomCorrectedElementRect(this.gridRef()!, this.zoomPlugin.zoomLevel()),
+      resizeSheetView: () => this.onGridResized(),
     });
     // Browsers also send trackpad pinches as wheel events with the ctrl key pressed
-    this.onMouseWheel = (ev: WheelEvent) => (ev.ctrlKey ? zoomOnWheel(ev) : scrollOnWheel(ev));
+    this.onMouseWheel = (ev: WheelEvent) => {
+      if (ev.ctrlKey) {
+        zoomOnWheel(ev);
+        this.hoveredCell.clear();
+      } else {
+        scrollOnWheel(ev);
+      }
+    };
     // Resize the sheet view before the next render instead of waiting for the resize observer,
     // otherwise the grid is drawn once with the size of the previous zoom.
     useOnChange(() => [this.zoomPlugin.zoomLevel()], this.onGridResized.bind(this), {
@@ -664,34 +664,6 @@ export class Grid extends OSComponent {
   private moveCanvas(deltaX: number, deltaY: number) {
     const { scrollX, scrollY } = this.viewPlugin.activeSheetScrollInfo;
     this.viewPlugin.setViewportOffset({ offsetX: scrollX + deltaX, offsetY: scrollY + deltaY });
-  }
-
-  /**
-   * Zoom while keeping the part of the sheet under the mouse at the same place on the screen.
-   * Frozen panes and headers cannot scroll, so the scroll is kept on the axes where the mouse
-   * is over them.
-   */
-  private zoomAroundMouse(zoom: number, ev: MouseEvent) {
-    const previousZoom = this.zoomPlugin.zoomLevel();
-    zoom = clip(zoom, MIN_ZOOM, MAX_ZOOM);
-    if (zoom === previousZoom) {
-      return;
-    }
-    const gridPosition = zoomCorrectedElementRect(this.gridRef()!, previousZoom);
-    const mouse = this.zoomPlugin.getZoomedEvent(ev, gridPosition);
-    const { x: headerWidth, y: headerHeight } = this.viewPlugin.gridOffset;
-    const { x: frozenWidth, y: frozenHeight } = this.viewPlugin.mainViewportCoordinates;
-    const { scrollX, scrollY } = this.viewPlugin.activeSheetScrollInfo;
-    const scrollRatio = 1 - previousZoom / zoom;
-    const isOverScrollableCols = mouse.offsetX > headerWidth + frozenWidth;
-    const isOverScrollableRows = mouse.offsetY > headerHeight + frozenHeight;
-
-    this.zoomPlugin.setZoom(zoom);
-    this.onGridResized();
-    this.viewPlugin.setViewportOffset({
-      offsetX: isOverScrollableCols ? scrollX + mouse.offsetX * scrollRatio : scrollX,
-      offsetY: isOverScrollableRows ? scrollY + mouse.offsetY * scrollRatio : scrollY,
-    });
   }
 
   private processSpaceKey(ev: KeyboardEvent) {
