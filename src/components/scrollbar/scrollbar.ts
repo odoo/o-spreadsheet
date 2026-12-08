@@ -1,5 +1,7 @@
-import { onMounted, onPatched, signal, useProps, xml } from "@odoo/owl";
+import { onMounted, onPatched, signal, usePlugin, useProps, xml } from "@odoo/owl";
 import { Component } from "../../owl3_compatibility_layer";
+import { DevicePixelRatioPlugin } from "../../owl_plugins/device_pixel_ratio_owl_plugin";
+import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { Pixel } from "../../types/misc";
 import { ScrollDirection } from "../../types/scroll_direction";
 import { cssPropertiesToCss } from "../helpers/css";
@@ -30,11 +32,10 @@ export class ScrollBar extends Component<any> {
 
   private scrollbarRef = signal.ref();
   private scrollbar!: ScrollBarElement;
-  /**
-   * The browser rounds the scroll position it is given. Sending that rounded position back
-   * when the resulting scroll event is received would move the grid away from its offset.
-   */
-  private syncedScroll: Pixel | undefined = undefined;
+  private zoomPlugin = usePlugin(ZoomPlugin);
+  private devicePixelRatioPlugin = usePlugin(DevicePixelRatioPlugin);
+  /** The offset the DOM scroll was last set to */
+  private syncedOffset: Pixel | undefined = undefined;
 
   setup() {
     this.scrollbar = new ScrollBarElement(this.scrollbarRef(), this.props.direction);
@@ -50,7 +51,7 @@ export class ScrollBar extends Component<any> {
     if (this.scrollbar.scroll !== this.props.offset) {
       this.scrollbar.scroll = this.props.offset;
     }
-    this.syncedScroll = this.scrollbar.scroll;
+    this.syncedOffset = this.props.offset;
   }
 
   get sizeCss() {
@@ -64,9 +65,21 @@ export class ScrollBar extends Component<any> {
     return cssPropertiesToCss(this.props.position);
   }
 
+  /**
+   * Only report the scrolls of the user, i.e. when the DOM scroll moved away from the offset it
+   * was last set to. Compared to the current offset instead, a scroll event received before the
+   * DOM is synced with a new offset would move the grid back to the previous one.
+   * The browser also snaps the scroll position to the device pixels when it is set, and again
+   * when the zoom changes, which is not a scroll from the user either.
+   */
   onScroll(ev) {
+    const devicePixel =
+      1 / (this.zoomPlugin.zoomLevel() * (this.devicePixelRatioPlugin.devicePixelRatio() || 1));
     const scroll = this.scrollbar.scroll;
-    if (scroll !== this.props.offset && scroll !== this.syncedScroll) {
+    if (
+      this.syncedOffset === undefined ||
+      Math.abs(scroll - this.syncedOffset) >= 2 * devicePixel
+    ) {
       this.props.onScroll(scroll);
     }
   }

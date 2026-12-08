@@ -1198,9 +1198,9 @@ describe("Grid component", () => {
       expect(getHorizontalScroll()).toBe(1500);
     });
 
-    test("The scrollbar does not round a fractional scroll offset", async () => {
+    test("The scrollbar only reports scrolls from the user, not the browser snapping it to pixels", async () => {
       const scrollbar = fixture.querySelector<HTMLElement>(".o-scrollbar.vertical")!;
-      // Browsers round the scroll position of an element
+      // Browsers snap the scroll position of an element to the pixels
       let scrollTop = 0;
       Object.defineProperty(scrollbar, "scrollTop", {
         get: () => scrollTop,
@@ -1210,6 +1210,15 @@ describe("Grid component", () => {
       await nextTick();
       scrollbar.dispatchEvent(new Event("scroll"));
       expect(viewPlugin.activeSheetScrollInfo.scrollY).toBe(100.4);
+
+      // snapped again by the browser, e.g. when the zoom changes
+      scrollTop = 101;
+      scrollbar.dispatchEvent(new Event("scroll"));
+      expect(viewPlugin.activeSheetScrollInfo.scrollY).toBe(100.4);
+
+      scrollbar.scrollTop = 150;
+      scrollbar.dispatchEvent(new Event("scroll"));
+      expect(viewPlugin.activeSheetScrollInfo.scrollY).toBe(150);
     });
 
     test("A1 is not set as hovered by default when opening the spreadsheet without mouse events", async () => {
