@@ -5,6 +5,7 @@
       t-att-style="this.carouselStyle"
       t-on-dblclick="this.onCarouselDoubleClick">
       <t t-set="selectedItem" t-value="this.selectedCarouselItem"/>
+      <t t-set="selectedIndex" t-value="this.selectedCarouselItemIndex"/>
       <div
         class="o-carousel-header d-flex align-items-baseline position-absolute"
         t-att-style="this.headerStyle">
@@ -104,6 +105,9 @@
           canResizeColumns="this.canResizeDataViewColumns"
           onResizeColumns.bind="this.onResizeColumns"
           size="this.carouselLayout.contentRect"
+          initialScroll="this.getDataViewScroll(selectedIndex)"
+          onScroll="(scroll) => this.saveDataViewScroll(selectedIndex, scroll)"
+          t-key="selectedIndex"
         />
       </div>
     </div>
