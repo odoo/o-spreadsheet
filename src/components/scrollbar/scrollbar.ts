@@ -30,6 +30,11 @@ export class ScrollBar extends Component<any> {
 
   private scrollbarRef = signal.ref();
   private scrollbar!: ScrollBarElement;
+  /**
+   * The browser rounds the scroll position it is given. Sending that rounded position back
+   * when the resulting scroll event is received would move the grid away from its offset.
+   */
+  private syncedScroll: Pixel | undefined = undefined;
 
   setup() {
     this.scrollbar = new ScrollBarElement(this.scrollbarRef(), this.props.direction);
@@ -45,6 +50,7 @@ export class ScrollBar extends Component<any> {
     if (this.scrollbar.scroll !== this.props.offset) {
       this.scrollbar.scroll = this.props.offset;
     }
+    this.syncedScroll = this.scrollbar.scroll;
   }
 
   get sizeCss() {
@@ -59,8 +65,9 @@ export class ScrollBar extends Component<any> {
   }
 
   onScroll(ev) {
-    if (this.props.offset !== this.scrollbar.scroll) {
-      this.props.onScroll(this.scrollbar.scroll);
+    const scroll = this.scrollbar.scroll;
+    if (scroll !== this.props.offset && scroll !== this.syncedScroll) {
+      this.props.onScroll(scroll);
     }
   }
 }

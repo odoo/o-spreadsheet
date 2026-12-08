@@ -1198,6 +1198,20 @@ describe("Grid component", () => {
       expect(getHorizontalScroll()).toBe(1500);
     });
 
+    test("The scrollbar does not round a fractional scroll offset", async () => {
+      const scrollbar = fixture.querySelector<HTMLElement>(".o-scrollbar.vertical")!;
+      // Browsers round the scroll position of an element
+      let scrollTop = 0;
+      Object.defineProperty(scrollbar, "scrollTop", {
+        get: () => scrollTop,
+        set: (value: number) => (scrollTop = Math.round(value)),
+      });
+      setViewportOffset(env, 0, 100.4);
+      await nextTick();
+      scrollbar.dispatchEvent(new Event("scroll"));
+      expect(viewPlugin.activeSheetScrollInfo.scrollY).toBe(100.4);
+    });
+
     test("A1 is not set as hovered by default when opening the spreadsheet without mouse events", async () => {
       setCellContent(model, "A1", "=1/0");
       jest.advanceTimersByTime(400);
