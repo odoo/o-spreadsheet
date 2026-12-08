@@ -357,3 +357,8 @@ export const PRINT_DPR = 3;
 // Data analysis
 export const NUMBER_OR_PERCENTAGE: readonly ExtendedColumnType[] = ["number", "percentage"];
 export const CATEGORICAL_OR_BOOLEAN: readonly ExtendedColumnType[] = ["categorical", "boolean"];
+export const CATEG_OR_LABEL_OR_BOOLEAN: readonly ExtendedColumnType[] = [
+  "categorical",
+  "label",
+  "boolean",
+];

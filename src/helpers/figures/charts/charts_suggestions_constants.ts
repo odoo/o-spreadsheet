@@ -16,13 +16,14 @@ import {
   CategoricalVsMultipleNumbersContext,
   CategoricalVsNumberContext,
   CategoricalVsPercentageContext,
+  DateVsLabelContext,
   DateVsMultipleNumbersContext,
   DateVsSeriesContext,
   LabelVsMultipleNumbersContext,
   LabelVsNumberContext,
   ManyNumbersContext,
   MultipleCategoricalsVsNumberContext,
-  NumberVsNumberContext,
+  NumberVsNumberOrPercentageContext,
   SingleCategoricalContext,
   SingleDateContext,
   SingleLabelContext,
@@ -151,8 +152,8 @@ function calendarChart(
     dataSource: source,
     dataSetStyles: {},
     legendPosition: "none",
-    horizontalGroupBy: "month_number",
-    verticalGroupBy: "day_of_week",
+    horizontalGroupBy: "day_of_week",
+    verticalGroupBy: "month_number",
     humanize: true,
   };
 }
@@ -393,20 +394,20 @@ export const SINGLE_LABEL_COLUMN_SUGGESTIONS: Suggestion<SingleLabelContext>[] =
 /** Pattern F — Categorical + Number */
 export const CATEGORICAL_VS_NUMBER_SUGGESTIONS: Suggestion<CategoricalVsNumberContext>[] = [
   {
-    description: _t("Classic category-vs-value comparison."),
-    build: (ctx) => barChart(ctx.title, ctx.source, { aggregated: true }),
-  },
-  {
-    description: _t("Better when category labels are long."),
-    build: (ctx) => barChart(ctx.title, ctx.source, { horizontal: true, aggregated: true }),
+    description: _t("Proportional area — good for many categories."),
+    build: (ctx) => treemapChart(ctx.title, ctx.treemapSource),
   },
   {
     description: _t("Share of total per category."),
     build: (ctx) => pieChart(ctx.title, ctx.source, { legendPosition: "top", aggregated: true }),
   },
   {
-    description: _t("Proportional area — good for many categories."),
-    build: (ctx) => treemapChart(ctx.title, ctx.treemapSource),
+    description: _t("Classic category-vs-value comparison."),
+    build: (ctx) => barChart(ctx.title, ctx.source, { aggregated: true }),
+  },
+  {
+    description: _t("Better when category labels are long."),
+    build: (ctx) => barChart(ctx.title, ctx.source, { horizontal: true, aggregated: true }),
   },
 ];
 
@@ -431,8 +432,16 @@ export const DATE_VS_SERIES_SUGGESTIONS: Suggestion<DateVsSeriesContext>[] = [
   },
 ];
 
+/** Patterns J' — Date + Label */
+export const DATE_VS_LABEL_SUGGESTIONS: Suggestion<DateVsLabelContext>[] = [
+  {
+    description: _t("Best for visualizing time-series trends."),
+    build: (ctx) => lineChart(ctx.title, ctx.source),
+  },
+];
+
 /** Pattern H — Number + Number */
-export const NUMBER_VS_NUMBER_SUGGESTIONS: Suggestion<NumberVsNumberContext>[] = [
+export const NUMBER_VS_NUMBER_SUGGESTIONS: Suggestion<NumberVsNumberOrPercentageContext>[] = [
   {
     description: _t("Highlights the second metric compared to the first one."),
     isApplicable: ({ rowCount1, rowCount2 }) => rowCount1 === 1 && rowCount2 === 1,
@@ -443,13 +452,13 @@ export const NUMBER_VS_NUMBER_SUGGESTIONS: Suggestion<NumberVsNumberContext>[] =
       }),
   },
   {
-    description: _t("Side-by-side comparison of two numeric series."),
-    build: (ctx) => barChart(ctx.title, ctx.sourceBoth, { legendPosition: "top" }),
-  },
-  {
     description: _t("Reveals correlation between two numeric variables."),
     isApplicable: ({ rowCount1 }) => rowCount1 > 2,
     build: (ctx) => scatterChart(ctx.title, ctx.source2),
+  },
+  {
+    description: _t("Side-by-side comparison of two numeric series."),
+    build: (ctx) => barChart(ctx.title, ctx.sourceBoth, { legendPosition: "top" }),
   },
   {
     description: _t("Bar for the first series, line for the second — good for mixed scales."),
@@ -473,16 +482,26 @@ export const NUMBER_VS_NUMBER_SUGGESTIONS: Suggestion<NumberVsNumberContext>[] =
   },
 ];
 
+/** Pattern H' — Number + Percentage */
+export const NUMBER_VS_PERCENTAGE_SUGGESTIONS: Suggestion<NumberVsNumberOrPercentageContext>[] = [
+  {
+    description: _t("Highlights the second metric compared to the first one."),
+    isApplicable: ({ rowCount1, rowCount2 }) => rowCount1 === 1 && rowCount2 === 1,
+    build: (ctx) =>
+      scorecardChart(ctx.title, `=${ctx.lastCellXC}`, {
+        baseline: ctx.prevCellXC ? `=${ctx.prevCellXC}` : undefined,
+        baselineMode: "difference",
+      }),
+  },
+  {
+    description: _t("Reveals correlation between two numeric variables."),
+    isApplicable: ({ rowCount1 }) => rowCount1 > 2,
+    build: (ctx) => pieChart(ctx.title, ctx.source2),
+  },
+];
+
 /** Pattern I — Categorical + Percentage */
 export const CATEGORICAL_VS_PERCENTAGE_SUGGESTIONS: Suggestion<CategoricalVsPercentageContext>[] = [
-  {
-    description: _t("Vertical comparison of rates per category."),
-    build: (ctx) => barChart(ctx.title, ctx.source),
-  },
-  {
-    description: _t("Progress-bar style per category."),
-    build: (ctx) => barChart(ctx.title, ctx.source, { horizontal: true }),
-  },
   {
     description: _t("Share of total percentage across categories."),
     build: (ctx) => pieChart(ctx.title, ctx.source, { legendPosition: "top" }),
@@ -491,6 +510,14 @@ export const CATEGORICAL_VS_PERCENTAGE_SUGGESTIONS: Suggestion<CategoricalVsPerc
     description: _t("Comparison of completion rates across categories."),
     isApplicable: ({ rowCount }) => rowCount > 2 && rowCount <= MAX_ROWS_FOR_SHAPE_CHART,
     build: (ctx) => radarChart(ctx.title, ctx.source),
+  },
+  {
+    description: _t("Vertical comparison of rates per category."),
+    build: (ctx) => barChart(ctx.title, ctx.source),
+  },
+  {
+    description: _t("Progress-bar style per category."),
+    build: (ctx) => barChart(ctx.title, ctx.source, { horizontal: true }),
   },
 ];
 
@@ -581,12 +608,13 @@ export const DATE_VS_MULTIPLE_NUMBERS_SUGGESTIONS: Suggestion<DateVsMultipleNumb
 export const MULTIPLE_CATEGORICALS_VS_NUMBER_SUGGESTIONS: Suggestion<MultipleCategoricalsVsNumberContext>[] =
   [
     {
-      description: _t("Two-level hierarchy weighted by value."),
-      build: (ctx) => sunburstChart(ctx.title, ctx.hierarchySource),
+      description: _t("Proportional nested area weighted by value."),
+      isApplicable: ({ categoryCount }) => categoryCount <= 2,
+      build: (ctx) => treemapChart(ctx.title, ctx.hierarchySource),
     },
     {
-      description: _t("Proportional nested area weighted by value."),
-      build: (ctx) => treemapChart(ctx.title, ctx.hierarchySource),
+      description: _t("Two-level hierarchy weighted by value."),
+      build: (ctx) => sunburstChart(ctx.title, ctx.hierarchySource),
     },
     {
       description: _t("One series per inner category, grouped by outer category."),
@@ -626,12 +654,13 @@ export const CATEGORICAL_DATE_NUMBER_SUGGESTIONS: Suggestion<CategoricalDateNumb
 /** Pattern Q — Label + Multiple Numbers */
 export const LABEL_VS_MULTIPLE_NUMBERS_SUGGESTIONS: Suggestion<LabelVsMultipleNumbersContext>[] = [
   {
-    description: _t("Side-by-side per entity — works well for long labels."),
-    build: (ctx) => barChart(ctx.title, ctx.source, { horizontal: true, legendPosition: "top" }),
-  },
-  {
     description: _t("Grouped bars per entity for direct metric comparison."),
     build: (ctx) => barChart(ctx.title, ctx.source, { legendPosition: "top" }),
+  },
+  {
+    description: _t("Side-by-side per entity — works well for long labels."),
+    build: (ctx) =>
+      barChart(ctx.title, ctx.source, { horizontal: true, stacked: true, legendPosition: "top" }),
   },
   {
     description: _t("Shape/profile comparison across metrics for each entity."),

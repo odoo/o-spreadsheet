@@ -64,8 +64,14 @@ export interface DateVsSeriesContext {
   isPercentage: boolean;
 }
 
+/** Pattern J' - Date + Label */
+export interface DateVsLabelContext {
+  title: string;
+  source: ChartRangeDataSource<string>;
+}
+
 /** Pattern H — Number + Number */
-export interface NumberVsNumberContext {
+export interface NumberVsNumberOrPercentageContext {
   title: string;
   source2: ChartRangeDataSource<string>;
   sourceBoth: ChartRangeDataSource<string>;
@@ -106,6 +112,7 @@ export interface DateVsMultipleNumbersContext {
 
 /** Pattern O — Categorical + Categorical + Number */
 export interface MultipleCategoricalsVsNumberContext {
+  categoryCount: number;
   title: string;
   hierarchySource: ChartRangeDataSource<string>;
   barSource: ChartRangeDataSource<string>;

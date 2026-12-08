@@ -617,7 +617,7 @@ describe("getChartSuggestions", () => {
         C4: "40",
       });
       const types = suggestionTypes(model, ["A1:A4", "B1:B4", "C1:C4"]);
-      expect(types).toEqual(["sunburst", "treemap", "bar", "bar"]);
+      expect(types).toEqual(["treemap", "sunburst", "bar", "bar"]);
     });
   });
 

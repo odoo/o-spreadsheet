@@ -1,4 +1,8 @@
-import { CATEGORICAL_OR_BOOLEAN, NUMBER_OR_PERCENTAGE } from "../../../constants";
+import {
+  CATEG_OR_LABEL_OR_BOOLEAN,
+  CATEGORICAL_OR_BOOLEAN,
+  NUMBER_OR_PERCENTAGE,
+} from "../../../constants";
 import { _t } from "../../../translation";
 import { ChartDefinition } from "../../../types/chart/chart";
 import {
@@ -7,13 +11,14 @@ import {
   CategoricalVsMultipleNumbersContext,
   CategoricalVsNumberContext,
   CategoricalVsPercentageContext,
+  DateVsLabelContext,
   DateVsMultipleNumbersContext,
   DateVsSeriesContext,
   LabelVsMultipleNumbersContext,
   LabelVsNumberContext,
   ManyNumbersContext,
   MultipleCategoricalsVsNumberContext,
-  NumberVsNumberContext,
+  NumberVsNumberOrPercentageContext,
   SingleCategoricalContext,
   SingleDateContext,
   SingleLabelContext,
@@ -22,8 +27,10 @@ import {
   Suggestion,
 } from "../../../types/chart/chart_suggestion";
 import { Getters } from "../../../types/getters";
+import { Zone } from "../../../types/misc";
 import { toXC } from "../../coordinates";
 import { ColumnAnalysis, ExtendedColumnType } from "../../data_statistics/data_analysis";
+import { getZonesByColumns } from "../../zones";
 import {
   dataset,
   getUnboundRange,
@@ -36,6 +43,7 @@ import {
   CATEGORICAL_VS_MULTIPLE_NUMBERS_SUGGESTIONS,
   CATEGORICAL_VS_NUMBER_SUGGESTIONS,
   CATEGORICAL_VS_PERCENTAGE_SUGGESTIONS,
+  DATE_VS_LABEL_SUGGESTIONS,
   DATE_VS_MULTIPLE_NUMBERS_SUGGESTIONS,
   DATE_VS_SERIES_SUGGESTIONS,
   LABEL_VS_MULTIPLE_NUMBERS_SUGGESTIONS,
@@ -43,6 +51,7 @@ import {
   MANY_NUMBERS_SUGGESTIONS,
   MULTIPLE_CATEGORICALS_VS_NUMBER_SUGGESTIONS,
   NUMBER_VS_NUMBER_SUGGESTIONS,
+  NUMBER_VS_PERCENTAGE_SUGGESTIONS,
   SINGLE_CATEGORICAL_COLUMN_SUGGESTIONS,
   SINGLE_DATE_COLUMN_SUGGESTIONS,
   SINGLE_LABEL_COLUMN_SUGGESTIONS,
@@ -100,6 +109,7 @@ interface RulePattern {
   readonly leadingTypes: readonly ColumnTypeSpec[];
   //Present only for extendable patterns: every column after leadingTypes must match `type`,
   readonly extension?: { readonly type: ColumnTypeSpec; readonly minSize: number };
+  readonly trailingTypes?: readonly ColumnTypeSpec[];
 }
 
 function matchesColumnType(spec: ColumnTypeSpec, type: ExtendedColumnType): boolean {
@@ -107,13 +117,21 @@ function matchesColumnType(spec: ColumnTypeSpec, type: ExtendedColumnType): bool
 }
 
 function matchesShape(pattern: RulePattern, shape: ExtendedColumnType[]): boolean {
-  const { leadingTypes, extension } = pattern;
-  const expectedLength = leadingTypes.length + (extension?.minSize ?? 0);
+  const { leadingTypes, extension, trailingTypes } = pattern;
+  const expectedLength =
+    leadingTypes.length + (extension?.minSize ?? 0) + (trailingTypes?.length ?? 0);
   if (extension ? shape.length < expectedLength : shape.length !== expectedLength) {
     return false;
   }
   return shape.every((type, i) => {
-    const spec = i < leadingTypes.length ? leadingTypes[i] : extension?.type;
+    let spec: ColumnTypeSpec | undefined;
+    if (i < leadingTypes.length) {
+      spec = leadingTypes[i];
+    } else if (extension && i < shape.length - (trailingTypes?.length ?? 0)) {
+      spec = extension.type;
+    } else if (trailingTypes) {
+      spec = trailingTypes[i - shape.length + trailingTypes.length];
+    }
     return spec !== undefined && matchesColumnType(spec, type);
   });
 }
@@ -255,11 +273,25 @@ function buildDateVsSeriesContext(
   return { title, source, isPercentage };
 }
 
+/** Patterns J' — Date + Label */
+function buildDateVsLabelContext(
+  [labelCol, dateCol]: ColumnAnalysis[],
+  getters: Getters
+): DateVsLabelContext {
+  const labelRange = getUnboundRange(getters, dateCol.zone);
+  const headerInZone = isDatasetTitled(getters, dateCol.zone);
+  const title = labelCol.title
+    ? _t("%(seriesHeader)s over time", { seriesHeader: labelCol.title })
+    : "";
+  const source = rangeSource([dataset(labelCol.zone, getters)], headerInZone, labelRange);
+  return { title, source };
+}
+
 /** Pattern H — Number + Number */
-function buildNumberVsNumberContext(
+function buildNumberVsNumberOrPercentageContext(
   [col1, col2]: ColumnAnalysis[],
   getters: Getters
-): NumberVsNumberContext {
+): NumberVsNumberOrPercentageContext {
   const title =
     col1.title && col2.title
       ? _t("%(col2Header)s vs %(col1Header)s", { col2Header: col2.title, col1Header: col1.title })
@@ -356,28 +388,27 @@ function buildDateVsMultipleNumbersContext(
 
 /** Pattern O — Categorical + Categorical + Number */
 function buildMultipleCategoricalsVsNumberContext(
-  [cat1, cat2, numCol]: ColumnAnalysis[],
+  columns: ColumnAnalysis[],
   getters: Getters
 ): MultipleCategoricalsVsNumberContext {
-  const title = numCol.title
-    ? _t("%(numHeader)s by %(cat1Header)s and %(cat2Header)s", {
+  const numCol = columns.at(-1)!;
+  const title = numCol?.title
+    ? _t("%(numHeader)s", {
         numHeader: numCol.title,
-        cat1Header: cat1.title ?? _t("Level 1"),
-        cat2Header: cat2.title ?? _t("Level 2"),
       })
     : "";
   const headerInZone = numCol.headerInZone;
   const hierarchySource = rangeSource(
-    [dataset(cat1.zone, getters, "0"), dataset(cat2.zone, getters, "1")],
+    columns.slice(0, -1).map((c, i) => dataset(c.zone, getters, String(i))),
     headerInZone,
     getUnboundRange(getters, numCol.zone)
   );
   const barSource = rangeSource(
     [dataset(numCol.zone, getters)],
     headerInZone,
-    getUnboundRange(getters, cat1.zone)
+    getUnboundRange(getters, columns[0].zone)
   );
-  return { title, hierarchySource, barSource };
+  return { title, hierarchySource, barSource, categoryCount: columns.length - 1 };
 }
 
 /** Pattern P — Categorical + Date + Number */
@@ -518,9 +549,19 @@ const EXACT_PATTERNS: ChartSuggestionRule<any>[] = [
     suggestions: DATE_VS_SERIES_SUGGESTIONS,
   },
   {
+    pattern: { leadingTypes: ["label", "date"] },
+    buildContext: buildDateVsLabelContext,
+    suggestions: DATE_VS_LABEL_SUGGESTIONS,
+  },
+  {
     pattern: { leadingTypes: ["number", "number"] },
-    buildContext: buildNumberVsNumberContext,
+    buildContext: buildNumberVsNumberOrPercentageContext,
     suggestions: NUMBER_VS_NUMBER_SUGGESTIONS,
+  },
+  {
+    pattern: { leadingTypes: ["number", "percentage"] },
+    buildContext: buildNumberVsNumberOrPercentageContext,
+    suggestions: NUMBER_VS_PERCENTAGE_SUGGESTIONS,
   },
   {
     pattern: { leadingTypes: [CATEGORICAL_OR_BOOLEAN, "percentage"] },
@@ -536,16 +577,6 @@ const EXACT_PATTERNS: ChartSuggestionRule<any>[] = [
     pattern: { leadingTypes: ["label", "percentage"] },
     buildContext: buildCategoricalVsPercentageContext,
     suggestions: CATEGORICAL_VS_PERCENTAGE_SUGGESTIONS,
-  },
-  {
-    pattern: { leadingTypes: [CATEGORICAL_OR_BOOLEAN, CATEGORICAL_OR_BOOLEAN, "number"] },
-    buildContext: buildMultipleCategoricalsVsNumberContext,
-    suggestions: MULTIPLE_CATEGORICALS_VS_NUMBER_SUGGESTIONS,
-  },
-  {
-    pattern: { leadingTypes: [CATEGORICAL_OR_BOOLEAN, "label", "number"] },
-    buildContext: buildMultipleCategoricalsVsNumberContext,
-    suggestions: MULTIPLE_CATEGORICALS_VS_NUMBER_SUGGESTIONS,
   },
   {
     pattern: { leadingTypes: [CATEGORICAL_OR_BOOLEAN, "date", NUMBER_OR_PERCENTAGE] },
@@ -575,7 +606,7 @@ const EXTENDABLE_PATTERNS: ChartSuggestionRule<any>[] = [
   {
     pattern: {
       leadingTypes: ["categorical"],
-      extension: { type: NUMBER_OR_PERCENTAGE, minSize: 2 },
+      extension: { type: NUMBER_OR_PERCENTAGE, minSize: 3 },
     },
     buildContext: buildCategoricalVsMultipleNumbersContext,
     suggestions: CATEGORICAL_VS_MULTIPLE_NUMBERS_SUGGESTIONS,
@@ -584,6 +615,15 @@ const EXTENDABLE_PATTERNS: ChartSuggestionRule<any>[] = [
     pattern: { leadingTypes: ["date"], extension: { type: NUMBER_OR_PERCENTAGE, minSize: 2 } },
     buildContext: buildDateVsMultipleNumbersContext,
     suggestions: DATE_VS_MULTIPLE_NUMBERS_SUGGESTIONS,
+  },
+  {
+    pattern: {
+      leadingTypes: [CATEG_OR_LABEL_OR_BOOLEAN],
+      extension: { type: CATEG_OR_LABEL_OR_BOOLEAN, minSize: 1 },
+      trailingTypes: [NUMBER_OR_PERCENTAGE],
+    },
+    buildContext: buildMultipleCategoricalsVsNumberContext,
+    suggestions: MULTIPLE_CATEGORICALS_VS_NUMBER_SUGGESTIONS,
   },
 ];
 
@@ -608,4 +648,17 @@ export function getChartSuggestions(cols: ColumnAnalysis[], getters: Getters): C
       description: suggestion.description.toString(),
       definition: suggestion.build(ctx),
     }));
+}
+
+export function getDefaultChartDefinition(zones: Zone[], getters: Getters): ChartDefinition {
+  const cols = getZonesByColumns(zones);
+  const dataSets = cols.map((zone, i) => dataset(zone, getters, String(i)));
+  return {
+    type: "bar",
+    title: {},
+    dataSetStyles: {},
+    legendPosition: "none",
+    stacked: false,
+    dataSource: rangeSource(dataSets, false),
+  };
 }
