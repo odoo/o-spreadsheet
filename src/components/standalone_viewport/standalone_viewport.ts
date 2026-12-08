@@ -18,7 +18,7 @@ import { HoveredIconPlugin } from "../../owl_plugins/hovered_icon_plugin";
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
 import { ViewportsPlugin, ViewportsPluginInstance } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
-import { HeaderIndex } from "../../types/misc";
+import { HeaderIndex, Pixel } from "../../types/misc";
 import { Range } from "../../types/range";
 import { DOMDimension, Rect } from "../../types/rendering";
 import { ClickableCellsOverlay } from "../clickable_cells_overlay/clickable_cells_overlay";
@@ -29,7 +29,7 @@ import { cssPropertiesToCss } from "../helpers/css";
 import { getElBoundingRect } from "../helpers/dom_helpers";
 import { startDnd } from "../helpers/drag_and_drop";
 import { useGridDrawing } from "../helpers/draw_grid_hook";
-import { useWheelHandler } from "../helpers/wheel_hook";
+import { useNestedWheelHandler } from "../helpers/wheel_hook";
 import { OSComponent } from "../os_component";
 import { CellPopoverPlugin } from "../popover/cell_popover_owl_plugin";
 import { types } from "../props_validation";
@@ -130,17 +130,23 @@ export class StandaloneViewport extends OSComponent {
       rendererPlugin,
     });
 
-    this.onMouseWheel = useWheelHandler((deltaX, deltaY, ev) => {
-      if (this.hasVerticalScrollBar) {
-        ev.stopPropagation();
-        ev.preventDefault();
-
+    this.onMouseWheel = useNestedWheelHandler({
+      canScroll: this.canScroll.bind(this),
+      scrollBy: (deltaX, deltaY) => {
         const scroll = this.viewPlugin.activeSheetScrollInfo;
         this.viewPlugin.setViewportOffset({
           offsetX: scroll.scrollX + deltaX,
           offsetY: scroll.scrollY + deltaY,
         });
-      }
+      },
+    });
+  }
+
+  private canScroll(deltaX: Pixel, deltaY: Pixel): boolean {
+    const { scrollX, scrollY } = this.viewPlugin.activeSheetScrollInfo;
+    return this.viewPlugin.canSetViewportOffset({
+      offsetX: scrollX + deltaX,
+      offsetY: scrollY + deltaY,
     });
   }
 
