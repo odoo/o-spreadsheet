@@ -1,5 +1,7 @@
 import { CATEGORICAL_OR_BOOLEAN, NUMBER_OR_PERCENTAGE } from "../../../constants";
 import { _t } from "../../../translation";
+import { CellValueType } from "../../../types/cells";
+import { BarChartDefinition } from "../../../types/chart/bar_chart";
 import { ChartDefinition } from "../../../types/chart/chart";
 import {
   CategoricalDateNumberContext,
@@ -22,8 +24,10 @@ import {
   Suggestion,
 } from "../../../types/chart/chart_suggestion";
 import { Getters } from "../../../types/getters";
+import { Zone } from "../../../types/misc";
 import { toXC } from "../../coordinates";
 import { ColumnAnalysis, ExtendedColumnType } from "../../data_statistics/data_analysis";
+import { getZonesByColumns } from "../../zones";
 import {
   dataset,
   getUnboundRange,
@@ -587,6 +591,16 @@ const EXTENDABLE_PATTERNS: ChartSuggestionRule<any>[] = [
   },
 ];
 
+const DEFAULT_BAR_CHART_CONFIG: BarChartDefinition = {
+  type: "bar",
+  title: {},
+  dataSource: { type: "range", dataSets: [], dataSetsHaveTitle: false },
+  dataSetStyles: {},
+  legendPosition: "none",
+  stacked: false,
+  humanize: true,
+};
+
 export function getChartSuggestions(cols: ColumnAnalysis[], getters: Getters): ChartSuggestion[] {
   if (cols.some((c) => c.type === "error")) {
     return [];
@@ -608,4 +622,40 @@ export function getChartSuggestions(cols: ColumnAnalysis[], getters: Getters): C
       description: suggestion.description.toString(),
       definition: suggestion.build(ctx),
     }));
+}
+
+export function getDefaultChartDefinition(zones: Zone[], getters: Getters): ChartDefinition {
+  const sheetId = getters.getActiveSheetId();
+  const cols = getZonesByColumns(zones);
+  const nonEmptyCols = cols.filter((zone) =>
+    getters.getEvaluatedCellsInZone(sheetId, zone).some((cell) => cell.type !== CellValueType.empty)
+  );
+
+  if (nonEmptyCols.length === 0) {
+    const dataSets = cols.map((zone, i) => dataset(zone, getters, String(i)));
+    return { ...DEFAULT_BAR_CHART_CONFIG, dataSource: rangeSource(dataSets, false) };
+  }
+
+  if (nonEmptyCols.length === 1) {
+    const zone = nonEmptyCols[0];
+    const dataSetsHaveTitle = isDatasetTitled(getters, zone);
+    const titleCell = getters.getEvaluatedCell({ sheetId, col: zone.left, row: zone.top });
+    return {
+      ...DEFAULT_BAR_CHART_CONFIG,
+      title: dataSetsHaveTitle ? { text: String(titleCell.value) } : {},
+      dataSource: rangeSource([dataset(zone, getters)], dataSetsHaveTitle),
+    };
+  }
+
+  const [labelZone, ...dataZones] = nonEmptyCols;
+  const dataSets = dataZones.map((zone, i) => dataset(zone, getters, String(i)));
+  return {
+    ...DEFAULT_BAR_CHART_CONFIG,
+    dataSource: rangeSource(
+      dataSets,
+      dataZones.some((zone) => isDatasetTitled(getters, zone)),
+      getUnboundRange(getters, labelZone)
+    ),
+    legendPosition: dataZones.length > 1 ? "top" : "none",
+  };
 }
