@@ -48,9 +48,9 @@ test("shows a prompt to select data when the selection is empty", async () => {
 });
 
 test("shows a message when the selection has data but no chart can be suggested", async () => {
-  const model = createModelFromGrid({ A1: "=1/0" });
+  const model = createModelFromGrid({ A1: "=1/0", B1: "=1/0" });
   await mountSpreadsheet({ model });
-  selectCell(model, "A1");
+  setSelection(model, ["A1:B1"]);
   await simulateClick(".o-data-analysis-button");
   expect(".o-data-analysis-empty").toHaveText(
     "No suggestions available for the selected data. Note that the order of selected columns can impact suggestions."
