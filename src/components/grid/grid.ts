@@ -5,6 +5,7 @@ import {
   proxy,
   signal,
   useListener,
+  useOnChange,
   usePlugin,
   useProps,
 } from "@odoo/owl";
@@ -233,6 +234,11 @@ export class Grid extends OSComponent {
     this.onMouseWheel = useWheelHandler((deltaX, deltaY) => {
       this.moveCanvas(deltaX, deltaY);
       this.hoveredCell.clear();
+    });
+    // Resize the sheet view before the next render instead of waiting for the resize observer,
+    // otherwise the grid is drawn once with the size of the previous zoom.
+    useOnChange(() => [this.zoomPlugin.zoomLevel()], this.onGridResized.bind(this), {
+      initialRun: false,
     });
 
     useLayoutEffect(

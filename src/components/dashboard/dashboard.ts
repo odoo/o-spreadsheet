@@ -1,4 +1,4 @@
-import { providePlugins, signal, usePlugin, useProps } from "@odoo/owl";
+import { providePlugins, signal, useOnChange, usePlugin, useProps } from "@odoo/owl";
 import { DevicePixelRatioPlugin } from "../../owl_plugins/device_pixel_ratio_owl_plugin";
 import { DelayedHoveredCellPlugin } from "../../owl_plugins/hovered_cell_owl_plugin";
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
@@ -69,6 +69,9 @@ export class SpreadsheetDashboard extends OSComponent {
     this.onMouseWheel = useWheelHandler((deltaX, deltaY) => {
       this.moveCanvas(deltaX, deltaY);
       this.hoveredCell.clear();
+    });
+    useOnChange(() => [this.zoomPlugin.zoomLevel()], this.onGridResized.bind(this), {
+      initialRun: false,
     });
 
     useTouchHandlers(this.gridRef, {

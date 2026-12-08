@@ -755,15 +755,17 @@ describe.each(ZOOM_VALUES)(
     let zoom: number;
     let width: Pixel;
     let height: Pixel;
+    let lastVisibleRow: number;
     beforeEach(async () => {
       useJestFakeTimers();
       ({ model, fixture, env, viewPlugin } = await mountSpreadsheet());
       zoom = zoomValue / 100;
       setZoom(env, zoom);
+      await nextTick();
       ({ width, height } = viewPlugin.sheetViewDimensionWithHeaders);
-      // In test sheetviewDim is not changed based on the Zoom
       width = width * zoom;
       height = height * zoom;
+      lastVisibleRow = viewPlugin.activeMainViewport.bottom;
       // ensure that highlights exist
       await startGridComposition();
       await typeInComposerGrid("=A1");
@@ -782,7 +784,7 @@ describe.each(ZOOM_VALUES)(
         left: 6,
         right: 16,
         top: 0,
-        bottom: 42,
+        bottom: lastVisibleRow,
       });
 
       // force a nextTick to update the props of Highlight as it is not using an internal state
@@ -799,7 +801,7 @@ describe.each(ZOOM_VALUES)(
         left: 3,
         right: 13,
         top: 0,
-        bottom: 42,
+        bottom: lastVisibleRow,
       });
     });
 
@@ -816,7 +818,7 @@ describe.each(ZOOM_VALUES)(
         left: 0,
         right: 10,
         top: 6,
-        bottom: 48,
+        bottom: lastVisibleRow + 6,
       });
 
       // force a nextTick to update the props of Highlight as it is not using an internal state
@@ -833,7 +835,7 @@ describe.each(ZOOM_VALUES)(
         left: 0,
         right: 10,
         top: 3,
-        bottom: 45,
+        bottom: lastVisibleRow + 3,
       });
     });
 
@@ -850,7 +852,7 @@ describe.each(ZOOM_VALUES)(
         left: 6,
         right: 16,
         top: 0,
-        bottom: 42,
+        bottom: lastVisibleRow,
       });
 
       // force a nextTick to update the props of Highlight as it is not using an internal state
@@ -867,7 +869,7 @@ describe.each(ZOOM_VALUES)(
         left: 3,
         right: 13,
         top: 0,
-        bottom: 42,
+        bottom: lastVisibleRow,
       });
     });
 
@@ -884,7 +886,7 @@ describe.each(ZOOM_VALUES)(
         left: 0,
         right: 10,
         top: 6,
-        bottom: 48,
+        bottom: lastVisibleRow + 6,
       });
 
       // force a nextTick to update the props of Highlight as it is not using an internal state
@@ -901,7 +903,7 @@ describe.each(ZOOM_VALUES)(
         left: 0,
         right: 10,
         top: 3,
-        bottom: 45,
+        bottom: lastVisibleRow + 3,
       });
     });
   }
