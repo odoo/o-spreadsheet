@@ -38,6 +38,18 @@ jest.mock("../../src/helpers/figures/charts/chart_ui_common", () => {
 
 window.Chart = Object.assign(Chart, ChartHelpers);
 
+/**
+ * jsdom implements `window.requestAnimationFrame` with a real ~16ms timer, which `nextTick()` and
+ * the other test helpers do not wait for or control (they only patch the rAF used by the Owl
+ * scheduler). Code relying on it, such as the grid animations started by `RendererPlugin.startAnimation`
+ * whenever a cell looks different between two draws, would then draw again at a time depending on
+ * the machine load: a test asserting on the number of draws passes on an idle machine and fails on
+ * a loaded one. Animation frames never run unless a test explicitly mocks `requestAnimationFrame`
+ * (or uses jest fake timers) to drive them.
+ */
+window.requestAnimationFrame = () => 1;
+window.cancelAnimationFrame = () => {};
+
 declare global {
   interface Window {
     resizers: Resizers;
