@@ -2841,6 +2841,27 @@ test("Can pinch to zoom in", async () => {
   expect(env.getPlugin(ZoomPlugin).zoomLevel()).toBeCloseTo(1);
 });
 
+test("ctrl+wheel zooms while keeping the part of the sheet under the mouse in place", async () => {
+  ({ model, env, viewPlugin } = await mountSpreadsheet());
+  setViewportOffset(env, 5 * DEFAULT_CELL_WIDTH, 10 * DEFAULT_CELL_HEIGHT);
+  await nextTick();
+  const sheetId = model.getters.getActiveSheetId();
+  const getCellRect = () => viewPlugin.viewports().getVisibleRectWithZoom(sheetId, toZone("J20"));
+  const { x, y, width, height } = getCellRect();
+  const mouse = { clientX: x + width / 4, clientY: y + height / 4 };
+
+  // a mouse wheel notch and a small trackpad pinch delta, received during the same animation frame
+  triggerWheelEvent(".o-grid", { deltaY: -100, ctrlKey: true, ...mouse });
+  triggerWheelEvent(".o-grid", { deltaY: -3, ctrlKey: true, ...mouse });
+  jest.advanceTimersToNextFrame();
+  await nextTick();
+
+  expect(env.getPlugin(ZoomPlugin).zoomLevel()).toBeCloseTo(Math.exp(0.13));
+  const zoomedCellRect = getCellRect();
+  expect(zoomedCellRect.x + zoomedCellRect.width / 4).toBeCloseTo(mouse.clientX);
+  expect(zoomedCellRect.y + zoomedCellRect.height / 4).toBeCloseTo(mouse.clientY);
+});
+
 test("pinch to zoom stops on pointerup", async () => {
   ({ model, fixture, env, getPlugin, viewPlugin } = await mountSpreadsheet());
 
