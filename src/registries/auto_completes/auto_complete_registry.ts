@@ -49,6 +49,12 @@ interface ComposerPluginInterface {
  */
 export interface AutoCompleteProviderDefinition {
   sequence?: number;
+  /**
+   * When getProposals returns a non-empty list, this provider owns the current
+   * edition: providers with a higher sequence are not consulted, even if
+   * filtering leaves no proposal to display.
+   */
+  exclusive?: boolean;
   autoSelectFirstProposal?: boolean;
   canBeToggled?: boolean;
   displayAllOnInitialContent?: boolean;
@@ -61,7 +67,7 @@ export interface AutoCompleteProviderDefinition {
   selectProposal(
     this: { composer: ComposerPluginInterface },
     tokenAtCursor: EnrichedToken,
-    propsal: AutoCompleteProposal
+    proposal: AutoCompleteProposal
   ): void;
 }
 

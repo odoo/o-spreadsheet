@@ -4,6 +4,8 @@ import { isFormula } from "../../helpers/misc";
 import { autoCompleteProviders } from "./auto_complete_registry";
 
 autoCompleteProviders.add("dataValidation", {
+  sequence: 100,
+  exclusive: true,
   displayAllOnInitialContent: true,
   canBeToggled: false,
   getProposals(tokenAtCursor, content) {

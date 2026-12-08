@@ -875,11 +875,13 @@ export class AbstractComposerPlugin extends OwlPluginWithModel {
     if (
       this.editionMode() === "inactive" ||
       !tokenAtCursor ||
-      ["TRUE", "FALSE"].includes(tokenAtCursor.value.toUpperCase()) ||
-      !(
-        this.canStartComposerRangeSelection() ||
-        ["SYMBOL", "STRING", "UNKNOWN"].includes(tokenAtCursor.type)
-      )
+      ["TRUE", "FALSE"].includes(tokenAtCursor.value.toUpperCase())
+    ) {
+      return;
+    }
+    if (
+      !this.canStartComposerRangeSelection() &&
+      !["SYMBOL", "STRING", "UNKNOWN"].includes(tokenAtCursor.type)
     ) {
       return;
     }
@@ -894,6 +896,7 @@ export class AbstractComposerPlugin extends OwlPluginWithModel {
       }));
     for (const provider of providers) {
       let proposals = await provider.getProposals();
+      const hasProposals = !!proposals?.length;
       const exactMatch = proposals?.find((p) => p.text === tokenAtCursor.value);
       // remove tokens that are likely to be other parts of the formula that slipped in the token if it's a string
       const searchTerm = tokenAtCursor.value.replace(/[ ,\(\)]/g, "");
@@ -940,6 +943,9 @@ export class AbstractComposerPlugin extends OwlPluginWithModel {
           autoSelectFirstProposal: provider.autoSelectFirstProposal ?? false,
           canBeToggled: provider.canBeToggled,
         };
+      }
+      if (provider.exclusive && hasProposals) {
+        return;
       }
     }
     return;
@@ -992,11 +998,11 @@ export class AbstractComposerPlugin extends OwlPluginWithModel {
         return false;
       }
 
-      const tokenIdex = this.currentTokens()
+      const tokenIndex = this.currentTokens()
         .map((token) => token.start)
         .indexOf(tokenAtCursor.start);
 
-      let count = tokenIdex;
+      let count = tokenIndex;
       let currentToken = tokenAtCursor;
       // check previous token
       while (
@@ -1012,7 +1018,7 @@ export class AbstractComposerPlugin extends OwlPluginWithModel {
         currentToken = this.currentTokens()[count];
       }
 
-      count = tokenIdex + 1;
+      count = tokenIndex + 1;
       currentToken = this.currentTokens()[count];
       // check next token
       while (

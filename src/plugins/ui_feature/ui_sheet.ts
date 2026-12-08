@@ -243,23 +243,31 @@ export class SheetUIPlugin extends UIPlugin {
   /**
    * Expands the given zone until bordered by empty cells or reached the sheet boundaries.
    */
-  getContiguousZone(sheetId: UID, zoneToExpand: Zone): Zone {
+  getContiguousZone(
+    sheetId: UID,
+    zoneToExpand: Zone,
+    direction: "COL" | "ROW" | "ALL" = "ALL"
+  ): Zone {
     /** Try to expand the zone by one col/row in any direction to include a new non-empty cell */
     const expandZone = (zone: Zone): Zone => {
-      for (const col of range(zone.left, zone.right + 1)) {
-        if (!this.isCellEmpty({ sheetId, col, row: zone.top - 1 })) {
-          return { ...zone, top: zone.top - 1 };
-        }
-        if (!this.isCellEmpty({ sheetId, col, row: zone.bottom + 1 })) {
-          return { ...zone, bottom: zone.bottom + 1 };
+      if (["COL", "ALL"].includes(direction)) {
+        for (const col of range(zone.left, zone.right + 1)) {
+          if (!this.isCellEmpty({ sheetId, col, row: zone.top - 1 })) {
+            return { ...zone, top: zone.top - 1 };
+          }
+          if (!this.isCellEmpty({ sheetId, col, row: zone.bottom + 1 })) {
+            return { ...zone, bottom: zone.bottom + 1 };
+          }
         }
       }
-      for (const row of range(zone.top, zone.bottom + 1)) {
-        if (!this.isCellEmpty({ sheetId, col: zone.left - 1, row })) {
-          return { ...zone, left: zone.left - 1 };
-        }
-        if (!this.isCellEmpty({ sheetId, col: zone.right + 1, row })) {
-          return { ...zone, right: zone.right + 1 };
+      if (["ROW", "ALL"].includes(direction)) {
+        for (const row of range(zone.top, zone.bottom + 1)) {
+          if (!this.isCellEmpty({ sheetId, col: zone.left - 1, row })) {
+            return { ...zone, left: zone.left - 1 };
+          }
+          if (!this.isCellEmpty({ sheetId, col: zone.right + 1, row })) {
+            return { ...zone, right: zone.right + 1 };
+          }
         }
       }
       return zone;
