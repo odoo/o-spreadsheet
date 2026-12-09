@@ -52,6 +52,9 @@ import {
 import { render } from "../../src/helpers/owl3_helpers";
 import { Component } from "../../src/owl3_compatibility_layer";
 import { ModelPlugin } from "../../src/owl_plugins/model_owl_plugin";
+import { RendererPlugin } from "../../src/owl_plugins/renderer_plugin";
+import { ViewportsPlugin } from "../../src/owl_plugins/viewports_owl_plugin";
+import { ZoomPlugin } from "../../src/owl_plugins/zoom_plugin";
 let fixture: HTMLElement;
 
 function isDragAndDropActive(): boolean {
@@ -63,7 +66,14 @@ async function mountBottomBar(model: Model = new Model()) {
   const returnValue = await mountComponent(BottomBar, {
     model,
     props: { onClick: () => {} },
-    providedPlugins: [BottomBarSheetHoverPlugin, ModelPlugin],
+    providedPlugins: [
+      ModelPlugin,
+      ZoomPlugin,
+      RendererPlugin,
+      ViewportsPlugin,
+      DraggedFigurePlugin,
+      BottomBarSheetHoverPlugin,
+    ],
     providedPluginsConfig: { model },
   });
   fixture = returnValue.fixture;
