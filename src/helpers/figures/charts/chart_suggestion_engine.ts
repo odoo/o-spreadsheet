@@ -11,6 +11,7 @@ import {
   CategoricalVsPercentageContext,
   DateVsMultipleNumbersContext,
   DateVsSeriesContext,
+  HierarchyVsNumberContext,
   LabelVsMultipleNumbersContext,
   LabelVsNumberContext,
   ManyNumbersContext,
@@ -42,6 +43,7 @@ import {
   CATEGORICAL_VS_PERCENTAGE_SUGGESTIONS,
   DATE_VS_MULTIPLE_NUMBERS_SUGGESTIONS,
   DATE_VS_SERIES_SUGGESTIONS,
+  HIERARCHY_VS_NUMBER_SUGGESTIONS,
   LABEL_VS_MULTIPLE_NUMBERS_SUGGESTIONS,
   LABEL_VS_NUMBER_SUGGESTIONS,
   MANY_NUMBERS_SUGGESTIONS,
@@ -53,6 +55,9 @@ import {
   SINGLE_NUMBER_COLUMN_SUGGESTIONS,
   SINGLE_PERCENTAGE_COLUMN_SUGGESTIONS,
 } from "./charts_suggestions_constants";
+
+/** Column types that can be used as a level of a hierarchical chart (treemap, sunburst). */
+const HIERARCHY_LEVEL: readonly ExtendedColumnType[] = ["categorical", "boolean", "label"];
 
 const PYRAMID_HEADER_KEYWORDS = [
   "male",
@@ -91,19 +96,23 @@ export interface ChartSuggestion {
 // against a table of rules to decide which chart suggestions to propose.
 // Rules are divided in two categories:
 //  * EXACT_PATTERNS: a fixed-length array of column types (e.g. "number + number" or "categorical + date + percentage").
-//  * EXTENDABLE_PATTERNS: a fixed-length set of leading types followed by one or more columns of a fixed type (e.g. "many-numbers" or "label + multiple numbers").
+//  * EXTENDABLE_PATTERNS: a fixed-length set of leading types followed by one or more columns of a fixed type,
+//    optionally followed by a fixed-length set of trailing types (e.g. "many-numbers", "label + multiple numbers"
+//    or "multiple hierarchy levels + number").
 // -----------------------------------------------------------------------------
 
 type ColumnTypeSpec = ExtendedColumnType | readonly ExtendedColumnType[];
 
 /** A RulePattern describes the column types that a rule applies to. It contains a fixed-length
- *  array of leading types, and optionally an extension type that can repeat one or more times.
+ *  array of leading types, optionally an extension type that can repeat one or more times, and
+ *  optionally a fixed-length array of trailing types.
  * The leadingTypes is required anytime, while the extension is only present for extendable patterns.
  */
 interface RulePattern {
   readonly leadingTypes: readonly ColumnTypeSpec[];
-  //Present only for extendable patterns: every column after leadingTypes must match `type`,
+  //Present only for extendable patterns: every column between leadingTypes and trailingTypes must match `type`,
   readonly extension?: { readonly type: ColumnTypeSpec; readonly minSize: number };
+  readonly trailingTypes?: readonly ColumnTypeSpec[];
 }
 
 function matchesColumnType(spec: ColumnTypeSpec, type: ExtendedColumnType): boolean {
@@ -111,13 +120,19 @@ function matchesColumnType(spec: ColumnTypeSpec, type: ExtendedColumnType): bool
 }
 
 function matchesShape(pattern: RulePattern, shape: ExtendedColumnType[]): boolean {
-  const { leadingTypes, extension } = pattern;
-  const expectedLength = leadingTypes.length + (extension?.minSize ?? 0);
+  const { leadingTypes, extension, trailingTypes = [] } = pattern;
+  const expectedLength = leadingTypes.length + trailingTypes.length + (extension?.minSize ?? 0);
   if (extension ? shape.length < expectedLength : shape.length !== expectedLength) {
     return false;
   }
+  const trailingStart = shape.length - trailingTypes.length;
   return shape.every((type, i) => {
-    const spec = i < leadingTypes.length ? leadingTypes[i] : extension?.type;
+    const spec =
+      i < leadingTypes.length
+        ? leadingTypes[i]
+        : i >= trailingStart
+        ? trailingTypes[i - trailingStart]
+        : extension?.type;
     return spec !== undefined && matchesColumnType(spec, type);
   });
 }
@@ -216,9 +231,11 @@ function buildSingleCategoricalContext(
 }
 
 /** Pattern E — Single label column */
-function buildSingleLabelContext([col]: ColumnAnalysis[]): SingleLabelContext {
+function buildSingleLabelContext([col]: ColumnAnalysis[], getters: Getters): SingleLabelContext {
   const { lastCellXC } = interestingCellsXc(col);
-  return { title: col.title ?? "", lastCellXC, rowCount: col.rowCount };
+  const range = getUnboundRange(getters, col.zone);
+  const source = rangeSource([dataset(col.zone, getters)], col.headerInZone, range);
+  return { title: col.title ?? "", source, lastCellXC, rowCount: col.rowCount };
 }
 
 /** Pattern F — Categorical + Number */
@@ -384,6 +401,29 @@ function buildMultipleCategoricalsVsNumberContext(
   return { title, hierarchySource, barSource };
 }
 
+/** Pattern O' — Three or more hierarchy levels + Number */
+function buildHierarchyVsNumberContext(
+  cols: ColumnAnalysis[],
+  getters: Getters
+): HierarchyVsNumberContext {
+  const levels = cols.slice(0, -1);
+  const numCol = cols[cols.length - 1];
+  const title = numCol.title
+    ? _t("%(numHeader)s by %(levelHeaders)s", {
+        numHeader: numCol.title,
+        levelHeaders: levels
+          .map((col, i) => col.title ?? _t("Level %(level)s", { level: i + 1 }))
+          .join(", "),
+      })
+    : "";
+  const hierarchySource = rangeSource(
+    levels.map((col, i) => dataset(col.zone, getters, String(i))),
+    numCol.headerInZone,
+    getUnboundRange(getters, numCol.zone)
+  );
+  return { title, hierarchySource };
+}
+
 /** Pattern P — Categorical + Date + Number */
 function buildCategoricalDateNumberContext(
   [catCol, dateCol, numCol]: ColumnAnalysis[],
@@ -474,6 +514,15 @@ function buildManyNumbersContext(cols: ColumnAnalysis[], getters: Getters): Many
   const { lastCellXC } = interestingCellsXc(cols[2]);
   const { lastCellXC: firstCellXC } = interestingCellsXc(cols[0]);
   const { lastCellXC: secondCellXC } = interestingCellsXc(cols[1]);
+  const bubble =
+    cols.length === 3
+      ? {
+          xRange: getUnboundRange(getters, cols[0].zone),
+          yRanges: [getUnboundRange(getters, cols[1].zone)],
+          sizeRange: getUnboundRange(getters, cols[2].zone),
+          headerInZone,
+        }
+      : undefined;
   return {
     title,
     source,
@@ -482,6 +531,7 @@ function buildManyNumbersContext(cols: ColumnAnalysis[], getters: Getters): Many
     lastCellXC,
     firstCellXC,
     secondCellXC,
+    bubble,
   };
 }
 
@@ -522,7 +572,7 @@ const EXACT_PATTERNS: ChartSuggestionRule<any>[] = [
     suggestions: DATE_VS_SERIES_SUGGESTIONS,
   },
   {
-    pattern: { leadingTypes: ["number", "number"] },
+    pattern: { leadingTypes: ["number", NUMBER_OR_PERCENTAGE] },
     buildContext: buildNumberVsNumberContext,
     suggestions: NUMBER_VS_NUMBER_SUGGESTIONS,
   },
@@ -542,12 +592,7 @@ const EXACT_PATTERNS: ChartSuggestionRule<any>[] = [
     suggestions: CATEGORICAL_VS_PERCENTAGE_SUGGESTIONS,
   },
   {
-    pattern: { leadingTypes: [CATEGORICAL_OR_BOOLEAN, CATEGORICAL_OR_BOOLEAN, "number"] },
-    buildContext: buildMultipleCategoricalsVsNumberContext,
-    suggestions: MULTIPLE_CATEGORICALS_VS_NUMBER_SUGGESTIONS,
-  },
-  {
-    pattern: { leadingTypes: [CATEGORICAL_OR_BOOLEAN, "label", "number"] },
+    pattern: { leadingTypes: [HIERARCHY_LEVEL, HIERARCHY_LEVEL, NUMBER_OR_PERCENTAGE] },
     buildContext: buildMultipleCategoricalsVsNumberContext,
     suggestions: MULTIPLE_CATEGORICALS_VS_NUMBER_SUGGESTIONS,
   },
@@ -588,6 +633,15 @@ const EXTENDABLE_PATTERNS: ChartSuggestionRule<any>[] = [
     pattern: { leadingTypes: ["date"], extension: { type: NUMBER_OR_PERCENTAGE, minSize: 2 } },
     buildContext: buildDateVsMultipleNumbersContext,
     suggestions: DATE_VS_MULTIPLE_NUMBERS_SUGGESTIONS,
+  },
+  {
+    pattern: {
+      leadingTypes: [],
+      extension: { type: HIERARCHY_LEVEL, minSize: 3 },
+      trailingTypes: [NUMBER_OR_PERCENTAGE],
+    },
+    buildContext: buildHierarchyVsNumberContext,
+    suggestions: HIERARCHY_VS_NUMBER_SUGGESTIONS,
   },
 ];
 
@@ -647,15 +701,20 @@ export function getDefaultChartDefinition(zones: Zone[], getters: Getters): Char
     };
   }
 
-  const [labelZone, ...dataZones] = nonEmptyCols;
+  // The first text column is used as labels, all the other columns are datasets
+  const isTextColumn = (zone: Zone) =>
+    getters
+      .getEvaluatedCellsInZone(sheetId, zone)
+      .every((cell) => cell.type === CellValueType.text || cell.type === CellValueType.empty);
+  const labelZone = nonEmptyCols.find(isTextColumn) ?? nonEmptyCols[0];
+  const dataZones = nonEmptyCols.filter((zone) => zone !== labelZone);
   const dataSets = dataZones.map((zone, i) => dataset(zone, getters, String(i)));
+  const dataSetsHaveTitle = dataZones
+    .filter((zone) => !isTextColumn(zone))
+    .some((zone) => isDatasetTitled(getters, zone));
   return {
     ...DEFAULT_BAR_CHART_CONFIG,
-    dataSource: rangeSource(
-      dataSets,
-      dataZones.some((zone) => isDatasetTitled(getters, zone)),
-      getUnboundRange(getters, labelZone)
-    ),
+    dataSource: rangeSource(dataSets, dataSetsHaveTitle, getUnboundRange(getters, labelZone)),
     legendPosition: dataZones.length > 1 ? "top" : "none",
   };
 }

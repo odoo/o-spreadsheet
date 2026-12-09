@@ -290,9 +290,9 @@ describe("getChartSuggestions", () => {
       expect(runtime.title.text).toBe("");
     });
 
-    test(">1 row → no suggestions yet", () => {
+    test(">1 row → aggregated pie chart", () => {
       const model = createModelFromGrid({ A1: "Alice", A2: "Bob" });
-      expect(suggestions(model, "A1:A2")).toHaveLength(0);
+      expect(suggestionTypes(model, "A1:A2")).toEqual(["pie"]);
     });
   });
 
@@ -601,7 +601,7 @@ describe("getChartSuggestions", () => {
 
   // Pattern O — categorical + categorical + number
   describe("Pattern O — categorical + categorical + number", () => {
-    test("two categorical columns + number → sunburst, treemap, grouped bar and stacked bar produced", () => {
+    test("two categorical columns + number → treemap, sunburst, grouped bar and stacked bar produced", () => {
       const model = createModelFromGrid({
         A1: "North",
         A2: "North",
@@ -617,7 +617,7 @@ describe("getChartSuggestions", () => {
         C4: "40",
       });
       const types = suggestionTypes(model, ["A1:A4", "B1:B4", "C1:C4"]);
-      expect(types).toEqual(["sunburst", "treemap", "bar", "bar"]);
+      expect(types).toEqual(["treemap", "sunburst", "bar", "bar"]);
     });
   });
 

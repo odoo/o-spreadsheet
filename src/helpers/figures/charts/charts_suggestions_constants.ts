@@ -18,6 +18,7 @@ import {
   CategoricalVsPercentageContext,
   DateVsMultipleNumbersContext,
   DateVsSeriesContext,
+  HierarchyVsNumberContext,
   LabelVsMultipleNumbersContext,
   LabelVsNumberContext,
   ManyNumbersContext,
@@ -151,8 +152,8 @@ function calendarChart(
     dataSource: source,
     dataSetStyles: {},
     legendPosition: "none",
-    horizontalGroupBy: "month_number",
-    verticalGroupBy: "day_of_week",
+    horizontalGroupBy: "day_of_week",
+    verticalGroupBy: "month_number",
     humanize: true,
   };
 }
@@ -388,6 +389,11 @@ export const SINGLE_LABEL_COLUMN_SUGGESTIONS: Suggestion<SingleLabelContext>[] =
     build: (ctx) =>
       scorecardChart(ctx.title, `=${ctx.lastCellXC}`, { baselineMode: "text", humanize: false }),
   },
+  {
+    description: _t("Shows the share of each label."),
+    isApplicable: ({ rowCount }) => rowCount > 1,
+    build: (ctx) => pieChart(ctx.title, ctx.source, { aggregated: true, legendPosition: "top" }),
+  },
 ];
 
 /** Pattern F — Categorical + Number */
@@ -581,12 +587,12 @@ export const DATE_VS_MULTIPLE_NUMBERS_SUGGESTIONS: Suggestion<DateVsMultipleNumb
 export const MULTIPLE_CATEGORICALS_VS_NUMBER_SUGGESTIONS: Suggestion<MultipleCategoricalsVsNumberContext>[] =
   [
     {
-      description: _t("Two-level hierarchy weighted by value."),
-      build: (ctx) => sunburstChart(ctx.title, ctx.hierarchySource),
-    },
-    {
       description: _t("Proportional nested area weighted by value."),
       build: (ctx) => treemapChart(ctx.title, ctx.hierarchySource),
+    },
+    {
+      description: _t("Two-level hierarchy weighted by value."),
+      build: (ctx) => sunburstChart(ctx.title, ctx.hierarchySource),
     },
     {
       description: _t("One series per inner category, grouped by outer category."),
@@ -597,6 +603,18 @@ export const MULTIPLE_CATEGORICALS_VS_NUMBER_SUGGESTIONS: Suggestion<MultipleCat
       build: (ctx) => barChart(ctx.title, ctx.barSource, { stacked: true, legendPosition: "top" }),
     },
   ];
+
+/** Pattern O' — Three or more hierarchy levels + Number */
+export const HIERARCHY_VS_NUMBER_SUGGESTIONS: Suggestion<HierarchyVsNumberContext>[] = [
+  {
+    description: _t("Multi-level hierarchy weighted by value."),
+    build: (ctx) => sunburstChart(ctx.title, ctx.hierarchySource),
+  },
+  {
+    description: _t("Proportional nested area weighted by value."),
+    build: (ctx) => treemapChart(ctx.title, ctx.hierarchySource),
+  },
+];
 
 /** Pattern P — Categorical + Date + Number */
 export const CATEGORICAL_DATE_NUMBER_SUGGESTIONS: Suggestion<CategoricalDateNumberContext>[] = [
@@ -695,6 +713,21 @@ export const MANY_NUMBERS_SUGGESTIONS: Suggestion<ManyNumbersContext>[] = [
     isApplicable: ({ colsLength, rowCount }) => colsLength === 3 && rowCount === 1,
     build: (ctx) =>
       gaugeChart(ctx.title, `=${ctx.lastCellXC}`, `=${ctx.firstCellXC}`, `=${ctx.secondCellXC}`),
+  },
+  {
+    description: _t("Three metrics in one view: X position, Y position and bubble size."),
+    isApplicable: ({ colsLength, rowCount }) => colsLength === 3 && rowCount > 1,
+    build: (ctx) => {
+      const bubble = ctx.bubble!;
+      return bubbleChart(
+        ctx.title,
+        bubble.xRange,
+        bubble.yRanges,
+        bubble.sizeRange,
+        undefined,
+        bubble.headerInZone
+      );
+    },
   },
   {
     description: _t("Trend comparison across all metrics."),

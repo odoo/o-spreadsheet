@@ -46,6 +46,7 @@ export interface SingleCategoricalContext {
 /** Pattern E — Single label column */
 export interface SingleLabelContext {
   title: string;
+  source: ChartRangeDataSource<string>;
   lastCellXC: string;
   rowCount: number;
 }
@@ -111,6 +112,12 @@ export interface MultipleCategoricalsVsNumberContext {
   barSource: ChartRangeDataSource<string>;
 }
 
+/** Pattern O' — Three or more hierarchy levels + Number */
+export interface HierarchyVsNumberContext {
+  title: string;
+  hierarchySource: ChartRangeDataSource<string>;
+}
+
 /** Pattern P — Categorical + Date + Number */
 export interface CategoricalDateNumberContext {
   title: string;
@@ -152,4 +159,11 @@ export interface ManyNumbersContext {
   lastCellXC: string;
   firstCellXC: string;
   secondCellXC: string;
+  /** Only defined when colsLength === 3 (Bubble Chart's isApplicable guards its use). */
+  bubble?: {
+    xRange: string;
+    yRanges: string[];
+    sizeRange: string;
+    headerInZone: boolean;
+  };
 }
