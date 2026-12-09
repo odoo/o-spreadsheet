@@ -95,7 +95,7 @@ export function makeSpreadsheetActionTestEnv(
 
   const { getPlugin, container } = makeOwlPluginManager([], { model }, () => {
     if (!mockEnv.useTrueRenderer) {
-      providePlugins([FakeRendererPlugin], { model });
+      providePlugins([ModelPlugin, FakeRendererPlugin], { model });
     }
   });
   setupTestStores(container);
@@ -141,7 +141,7 @@ class StandaloneTestComponent extends Component {
   ref = signal.ref();
 
   setup() {
-    providePlugins([FakeRendererPlugin], { model: this.props.model });
+    providePlugins([ModelPlugin, FakeRendererPlugin], { model: this.props.model });
     const { stores } = useSpreadsheetProviders({
       model: this.props.model,
       spreadsheetRef: this.ref,
@@ -165,7 +165,9 @@ class SpreadsheetRoot extends Component {
 
   setup() {
     if (!this.props.useRealRender) {
-      providePlugins([FakeRendererPlugin], { model: this.props.spreadsheetProps.model });
+      providePlugins([ModelPlugin, FakeRendererPlugin], {
+        model: this.props.spreadsheetProps.model,
+      });
     }
   }
 }
@@ -234,8 +236,9 @@ async function _mount<Props extends ComponentProps>(
   const app = new App({
     test: true,
     translateFn: _t,
-    plugins: [...(optionalArgs.providedPlugins || [])],
-    config: optionalArgs.providedPluginsConfig || {},
+    // the provided plugins may depend on these ones, which must be started before them
+    plugins: [ModelPlugin, FakeRendererPlugin, ...(optionalArgs.providedPlugins || [])],
+    config: { model, ...optionalArgs.providedPluginsConfig },
   });
   const root = app.createRoot(rootComponent, { props: rootProps });
   const fixture = optionalArgs?.fixture || makeTestFixture();
