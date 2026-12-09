@@ -1,3 +1,4 @@
+import { SelectionRendererPlugin } from "../../src/owl_plugins/selection_renderer_owl_plugin";
 import "../test_helpers/helpers";
 
 import { Border, Style } from "../../src";
@@ -74,9 +75,18 @@ function getDirection(from: string, xc: string): DIRECTION {
 
 beforeEach(() => {
   model = new Model();
+<<<<<<< 34e532805f217be18353ca6f78593d21ce10d8d1
   ({ getPlugin } = makeOwlPluginManager([RendererPlugin, SelectionRendererPlugin, AutofillPlugin], {
     model,
   }));
+||||||| 5c40e23faeb9e195571798a36b4764ed789caed9
+  ({ getPlugin, container } = makeOwlPluginManager([RendererPlugin, AutofillPlugin], { model }));
+=======
+  ({ getPlugin, container } = makeOwlPluginManager(
+    [RendererPlugin, SelectionRendererPlugin, AutofillPlugin],
+    { model }
+  ));
+>>>>>>> adb3f071b685808c299560bd2ea57847a85fe826
   autoFill = getPlugin(AutofillPlugin);
 });
 
