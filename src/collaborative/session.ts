@@ -31,6 +31,8 @@ import { ICommandSquisher } from "./command_squisher";
 import { transformAll } from "./ot/ot";
 import { Revision } from "./revisions";
 
+export const CLIENT_TIMEOUT = 60 * 60 * 1000;
+
 export class ClientDisconnectedError extends Error {}
 
 export class Session extends EventBus<CollaborativeEvent> {
@@ -38,6 +40,9 @@ export class Session extends EventBus<CollaborativeEvent> {
    * Positions of the others client.
    */
   private clients: Record<ClientId, Client | undefined> = {};
+  private clientsLastAction: Record<ClientId, number> = {};
+  private inactivityTimer: ReturnType<typeof setTimeout> | undefined;
+  private lastInactivityCheck = 0;
   private clientId: ClientId = "local";
 
   private pendingMessages: StateUpdateMessage[] = [];
@@ -158,6 +163,7 @@ export class Session extends EventBus<CollaborativeEvent> {
       this.clients["local"] = { id: "local", name: "local" };
       this.clientId = "local";
     }
+    this.markClientActive(this.clientId);
     this.transportService.onNewMessage(this.clientId, this.onMessageReceived.bind(this));
     if (this.awaitingClientPosition) {
       this.move(this.awaitingClientPosition);
@@ -192,6 +198,9 @@ export class Session extends EventBus<CollaborativeEvent> {
       await this.snapshot(data());
     }
     delete this.clients[this.clientId];
+    this.clientsLastAction = {};
+    clearTimeout(this.inactivityTimer);
+    this.inactivityTimer = undefined;
     this.transportService.leave(this.clientId);
     await this.sendToTransport({
       type: "CLIENT_LEFT",
@@ -230,7 +239,11 @@ export class Session extends EventBus<CollaborativeEvent> {
   }
 
   getConnectedClients(): Set<Client> {
-    return new Set(Object.values(this.clients).filter(isDefined));
+    return new Set(
+      Object.values(this.clients)
+        .filter(isDefined)
+        .filter((client) => this.clientsLastAction[client.id] + CLIENT_TIMEOUT > Date.now())
+    );
   }
 
   getRevisionId(): UID {
@@ -257,6 +270,7 @@ export class Session extends EventBus<CollaborativeEvent> {
       this.awaitingClientPosition = position;
       return;
     }
+    this.markClientActive(this.clientId);
     const currentPosition = this.clients[this.clientId]?.position;
     if (
       currentPosition?.col === position.col &&
@@ -368,6 +382,7 @@ export class Session extends EventBus<CollaborativeEvent> {
   }
 
   private onClientMoved(message: ClientMovedMessage) {
+    this.markClientActive(message.client.id);
     if (message.client.id !== this.clientId) {
       this.clients[message.client.id] = message.client;
     }
@@ -380,6 +395,7 @@ export class Session extends EventBus<CollaborativeEvent> {
   private onClientJoined(message: ClientJoinedMessage) {
     if (message.client.id !== this.clientId) {
       this.clients[message.client.id] = message.client;
+      this.markClientActive(message.client.id);
       const client = this.clients[this.clientId];
       if (client) {
         const { position } = client;
@@ -397,7 +413,38 @@ export class Session extends EventBus<CollaborativeEvent> {
   private onClientLeft(message: ClientLeftMessage) {
     if (message.clientId !== this.clientId) {
       delete this.clients[message.clientId];
+      delete this.clientsLastAction[message.clientId];
+      this.trigger("collaborative-event-received");
     }
+  }
+
+  private markClientActive(clientId: ClientId) {
+    this.clientsLastAction[clientId] = Date.now();
+    if (this.inactivityTimer === undefined) {
+      this.checkClientActivity();
+    }
+  }
+
+  private checkClientActivity() {
+    const now = Date.now();
+    const deadlines = Object.values(this.clientsLastAction).map((t) => t + CLIENT_TIMEOUT);
+    const nextDeadline = Math.min(...deadlines.filter((deadline) => deadline > now));
+    if (nextDeadline === Infinity) {
+      this.inactivityTimer = undefined;
+      return;
+    }
+    this.inactivityTimer = setTimeout(() => {
+      const now = Date.now();
+      const someClientExpired = Object.values(this.clientsLastAction).some((t) => {
+        const deadline = t + CLIENT_TIMEOUT;
+        return deadline > this.lastInactivityCheck && deadline <= now;
+      });
+      this.lastInactivityCheck = now;
+      this.checkClientActivity();
+      if (someClientExpired) {
+        this.trigger("collaborative-event-received");
+      }
+    }, nextDeadline - now);
   }
 
   private sendUpdateMessage(message: StateUpdateMessage) {

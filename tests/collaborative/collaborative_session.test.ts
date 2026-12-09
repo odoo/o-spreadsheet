@@ -8,7 +8,7 @@ import {
   WorkbookData,
 } from "../../src";
 import { ICommandSquisher, SquishedCoreCommand } from "../../src/collaborative/command_squisher";
-import { Session } from "../../src/collaborative/session";
+import { CLIENT_TIMEOUT, Session } from "../../src/collaborative/session";
 import { AutofillPlugin } from "../../src/components/autofill/autofill_owl_plugin";
 import { DEFAULT_REVISION_ID, MESSAGE_VERSION } from "../../src/constants";
 import { lazy } from "../../src/helpers/misc";
@@ -280,6 +280,62 @@ describe("Collaborative session", () => {
       clientId: "bob",
     });
     expect(session.getConnectedClients()).toEqual(new Set([client]));
+  });
+
+  test("remote client becomes inactive", async () => {
+    await transport.sendMessage({
+      type: "CLIENT_MOVED",
+      version: MESSAGE_VERSION,
+      client: { id: "bob", name: "Bob", position: { sheetId: "sheetId", col: 1, row: 2 } },
+    });
+    expect(session.getConnectedClients()).toEqual(
+      new Set([
+        client,
+        {
+          position: { sheetId: "sheetId", col: 1, row: 2 },
+          id: "bob",
+          name: "Bob",
+        },
+      ])
+    );
+    jest.advanceTimersByTime(CLIENT_TIMEOUT - 1);
+    session.move({ sheetId: "sheetId", col: 0, row: 0 });
+    const onEvent = jest.fn();
+    session.on("collaborative-event-received", {}, onEvent);
+    jest.advanceTimersByTime(1);
+    expect(onEvent).toHaveBeenCalledTimes(1);
+    expect(session.getConnectedClients()).toEqual(
+      new Set([{ ...client, position: { sheetId: "sheetId", col: 0, row: 0 } }])
+    );
+  });
+
+  test("inactivity timer is reset when a remote client moves", async () => {
+    const bob = { id: "bob", name: "Bob", position: { sheetId: "sheetId", col: 1, row: 2 } };
+    await transport.sendMessage({ type: "CLIENT_MOVED", version: MESSAGE_VERSION, client: bob });
+    jest.advanceTimersByTime(CLIENT_TIMEOUT - 1);
+    session.move({ sheetId: "sheetId", col: 0, row: 0 });
+    await transport.sendMessage({
+      type: "CLIENT_MOVED",
+      version: MESSAGE_VERSION,
+      client: { ...bob, position: { sheetId: "sheetId", col: 2, row: 2 } },
+    });
+    const onEvent = jest.fn();
+    session.on("collaborative-event-received", {}, onEvent);
+    jest.advanceTimersByTime(1);
+    expect(onEvent).not.toHaveBeenCalled();
+    expect([...session.getConnectedClients()].map((c) => c.id)).toEqual(["alice", "bob"]);
+  });
+
+  test("inactivity timer is cleared when a remote client leaves", async () => {
+    const bob = { id: "bob", name: "Bob", position: { sheetId: "sheetId", col: 1, row: 2 } };
+    await transport.sendMessage({ type: "CLIENT_MOVED", version: MESSAGE_VERSION, client: bob });
+    await transport.sendMessage({ type: "CLIENT_LEFT", version: MESSAGE_VERSION, clientId: "bob" });
+    jest.advanceTimersByTime(CLIENT_TIMEOUT / 2);
+    session.move({ sheetId: "sheetId", col: 0, row: 0 });
+    const onEvent = jest.fn();
+    session.on("collaborative-event-received", {}, onEvent);
+    jest.advanceTimersByTime(CLIENT_TIMEOUT / 2);
+    expect(onEvent).not.toHaveBeenCalled();
   });
 
   test("remote client joins", async () => {
