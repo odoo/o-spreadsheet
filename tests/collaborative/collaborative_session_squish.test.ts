@@ -2,6 +2,7 @@ import { CoreCommand, Model, RemoteRevisionMessage } from "../../src";
 import { CommandSquisher, SquishedCoreCommand } from "../../src/collaborative/command_squisher";
 import { AutofillPlugin } from "../../src/components/autofill/autofill_owl_plugin";
 import { toZone } from "../../src/helpers/zones";
+import { SelectionRendererPlugin } from "../../src/owl_plugins/selection_renderer_owl_plugin";
 import { RemoteRevisionsSquishedMessage } from "../../src/types/collaborative/transport_service";
 import { MockTransportService } from "../__mocks__/transport_service";
 import {
@@ -30,7 +31,7 @@ describe("Collaborative session", () => {
       { sheets: [{ id: "sheet1", name: "Sheet 1", cells: { A1: "Hello" } }] },
       { transportService: transport, client: { id: "alice", name: "Alice" } }
     );
-    makeOwlPluginManager([AutofillPlugin], { model });
+    makeOwlPluginManager([SelectionRendererPlugin, AutofillPlugin], { model });
     const spy = jest.spyOn(transport, "sendMessage");
 
     autofill(model, "A1", "A5");
@@ -144,7 +145,7 @@ describe("Collaborative session", () => {
       {},
       { transportService: transport, client: { id: "alice", name: "Alice" } }
     );
-    makeOwlPluginManager([AutofillPlugin], { model });
+    makeOwlPluginManager([SelectionRendererPlugin, AutofillPlugin], { model });
     setCellContent(model, "A5", "Hello");
     const spy = jest.spyOn(transport, "sendMessage");
 
@@ -188,7 +189,7 @@ describe("Collaborative session", () => {
       {},
       { transportService: transport, client: { id: "alice", name: "Alice" } }
     );
-    makeOwlPluginManager([AutofillPlugin], { model });
+    makeOwlPluginManager([SelectionRendererPlugin, AutofillPlugin], { model });
     const sheetId = model.getters.getActiveSheetId();
     setCellContent(model, "A1", "Hello");
     setCellContent(model, "A2", "Hello");
@@ -865,7 +866,7 @@ describe("Collaborative session - clientId preservation", () => {
     const { network, alice, bob } = setupCollaborativeEnv({
       sheets: [{ id: "sheet1", cells: { A1: { content: "hello" } } }],
     });
-    makeOwlPluginManager([AutofillPlugin], { model: bob });
+    makeOwlPluginManager([SelectionRendererPlugin, AutofillPlugin], { model: bob });
 
     // Alice adds 4 rows sequentially — all clients now have 5 rows (rows 0–4).
     addRows(alice, "after", 0, 4);
@@ -910,7 +911,7 @@ describe("Collaborative session - clientId preservation", () => {
     const { network, alice, bob } = setupCollaborativeEnv({
       sheets: [{ id: "sheet1", cells: { A1: { content: "1" }, A2: { content: "2" } } }],
     });
-    makeOwlPluginManager([AutofillPlugin], { model: bob });
+    makeOwlPluginManager([SelectionRendererPlugin, AutofillPlugin], { model: bob });
 
     const spy = jest.spyOn(network, "sendMessage");
 

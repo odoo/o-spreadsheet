@@ -1,5 +1,8 @@
 import { Table, UID } from "../../src";
 import { toUnboundedZone, toZone, zoneToXc } from "../../src/helpers/zones";
+import { SelectionRendererPlugin } from "../../src/owl_plugins/selection_renderer_owl_plugin";
+import { ViewportsPlugin } from "../../src/owl_plugins/viewports_owl_plugin";
+import { ZoomPlugin } from "../../src/owl_plugins/zoom_plugin";
 import {
   createTable,
   createTableStyle,
@@ -26,7 +29,6 @@ import { SidePanelStore } from "../../src/components/side_panel/side_panel/side_
 import { SidePanels } from "../../src/components/side_panel/side_panels/side_panels";
 import { TableTerms } from "../../src/components/translations_terms";
 import { TABLE_PRESETS } from "../../src/helpers/table_presets";
-import { ModelPlugin } from "../../src/owl_plugins/model_owl_plugin";
 import { SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import { addPivot } from "../test_helpers/pivot_helpers";
 
@@ -50,7 +52,13 @@ describe("Table side panel", () => {
     createTable(model, "A1:C3");
     ({ fixture, env } = await mountComponent(SidePanels, {
       model,
-      providedPlugins: [AutofillPlugin, ModelPlugin, TableAutofillPlugin],
+      providedPlugins: [
+        ZoomPlugin,
+        ViewportsPlugin,
+        SelectionRendererPlugin,
+        AutofillPlugin,
+        TableAutofillPlugin,
+      ],
       providedPluginsConfig: { model },
     }));
     const table = FIRST_TABLE_IN_SELECTION(env);

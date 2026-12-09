@@ -61,13 +61,15 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
   const { model, spreadsheetRef } = config;
   provideSpreadsheetRect(spreadsheetRef);
   const spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
+  providePlugins([ModelPlugin], { model });
+  // The plugins below depend on these ones, which must be started first.
+  providePluginsIfNotPresent([PrintModePlugin, NotificationPlugin, RendererPlugin]);
   providePlugins(
     [
       ZoomPlugin,
       DOMFocusableElementPlugin,
       IsSmallPlugin,
       PopoverContainerPlugin,
-      ModelPlugin,
       FormulaFingerprintPlugin,
       ClipboardPlugin,
       NavigatorClipboardPlugin,
@@ -96,7 +98,6 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
       fileStore: model.config.external.fileStore,
     }
   );
-  providePluginsIfNotPresent([PrintModePlugin, NotificationPlugin, RendererPlugin]);
 
   const stores = useStoreProvider();
   stores.inject(ModelStore, model);
