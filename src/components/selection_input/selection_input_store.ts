@@ -1,4 +1,10 @@
-import { ColorGenerator, isEqual, positionToZone, splitReference } from "../../helpers/index";
+import {
+  ColorGenerator,
+  isEqual,
+  isZoneInside,
+  positionToZone,
+  splitReference,
+} from "../../helpers/index";
 import { Get } from "../../store_engine";
 import { SpreadsheetStore } from "../../stores";
 import { HighlightStore } from "../../stores/highlight_store";
@@ -202,18 +208,24 @@ export class SelectionInputStore extends SpreadsheetStore {
    */
   get selectionInputs(): (RangeInputValue & { isFocused: boolean; isValidRange: boolean })[] {
     const generator = new ColorGenerator(this.ranges.length, this.colors);
-    return this.ranges.map((input, index) =>
-      Object.assign({}, input, {
+    return this.ranges.map((input, index) => {
+      const isRangeValid = this.getters.isRangeValid(input.xc);
+      const range = isRangeValid
+        ? this.getters.getRangeFromSheetXC(this.inputSheetId, input.xc)
+        : undefined;
+      const isRangeInSheet =
+        !!range &&
+        !range.invalidXc &&
+        isZoneInside(range.zone, this.getters.getSheetZone(range.sheetId));
+      return Object.assign({}, input, {
         color:
-          this.hasMainFocus &&
-          this.focusedRangeIndex !== null &&
-          this.getters.isRangeValid(input.xc)
+          this.hasMainFocus && this.focusedRangeIndex !== null && isRangeInSheet
             ? generator.next()
             : null,
         isFocused: this.hasMainFocus && this.focusedRangeIndex === index,
-        isValidRange: input.xc === "" || this.getters.isRangeValid(input.xc),
-      })
-    );
+        isValidRange: input.xc === "" || isRangeInSheet,
+      });
+    });
   }
 
   get isResettable(): boolean {
