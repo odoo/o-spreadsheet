@@ -2,6 +2,7 @@
 // organize-imports-ignore
 import { demoData, makeLargeDataset } from "./data.js";
 import { makePivotDataset } from "./pivot.js";
+import { PivotCellDialog } from "./pivot_cell_dialog.js";
 import { currenciesData } from "./currencies.js";
 import { WebsocketTransport } from "./transport.js";
 import { FileStore } from "./file_store.js";
@@ -419,8 +420,9 @@ Demo.template = xml/* xml */ `
   <div t-else="" class="w-100 h-100">
     <Spreadsheet model="this.model" t-key="this.state.key"/>
   </div>
+  <PivotCellDialog model="this.model"/>
 `;
-Demo.components = { Spreadsheet };
+Demo.components = { Spreadsheet, PivotCellDialog };
 Demo.props = {};
 
 // Setup code
