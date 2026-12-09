@@ -325,6 +325,12 @@ describe("selection input plugin", () => {
     expect(highlightedZones(container)).toStrictEqual([]);
   });
 
+  test("range outside of the sheet is invalid", () => {
+    const { store } = makeStore(SelectionInputStore);
+    store.changeRange(idOfRange(store, 0), "A1000");
+    expect(store.selectionInputs[0].isValidRange).toBe(false);
+  });
+
   test("writing an invalid range with valid ones keeps the invalid one", () => {
     const { store, container } = makeStore(SelectionInputStore, ["B2", "E3"]);
     store.focusById(idOfRange(store, 0));
