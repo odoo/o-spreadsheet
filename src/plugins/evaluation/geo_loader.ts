@@ -1,5 +1,6 @@
 import { isDefined } from "../../helpers/misc";
 import { GeoChartRegion } from "../../types/chart/geo_chart";
+import { UID } from "../../types/misc";
 import { ModelConfig } from "../../types/model";
 import { EvaluationPlugin, EvaluationPluginConfig } from "../evaluation_plugin";
 
@@ -47,7 +48,11 @@ export class GeoLoaderEvaluation extends EvaluationPlugin {
     this.geoJsonCache[region] = new Promise<void>(async (resolve) => {
       const json = await this.geoJsonService?.getTopoJson(region);
       this.geoJsonCache[region] = this.convertToGeoJson(json);
-      this.dispatch("EVALUATE_CHARTS");
+      // Only the charts displaying this region change: don't redraw all the others
+      const chartIds = this.getAllChartIds().filter(
+        (chartId) => this.getGeoChartRegion(chartId) === region
+      );
+      this.dispatch("EVALUATE_CHARTS", { chartIds });
       resolve();
     });
     return undefined;
@@ -84,16 +89,8 @@ export class GeoLoaderEvaluation extends EvaluationPlugin {
   }
 
   async loadUsedGeoJsonFeatures() {
-    const regions = this.getters
-      .getSheetIds()
-      .flatMap((sheetId) =>
-        this.getters.getChartIds(sheetId).map((chartId) => {
-          const definition = this.getters.getChartDefinition(chartId);
-          return definition.type === "geo"
-            ? definition.region || this.getters.getGeoChartAvailableRegions()[0]?.id
-            : undefined;
-        })
-      )
+    const regions = this.getAllChartIds()
+      .map((chartId) => this.getGeoChartRegion(chartId))
       .filter(isDefined);
 
     const uniqueRegions = Array.from(new Set(regions));
@@ -111,6 +108,19 @@ export class GeoLoaderEvaluation extends EvaluationPlugin {
       return cachedGeoJson instanceof Promise ? cachedGeoJson : Promise.resolve();
     });
     await Promise.all(promises);
+  }
+
+  private getAllChartIds(): UID[] {
+    return this.getters.getSheetIds().flatMap((sheetId) => this.getters.getChartIds(sheetId));
+  }
+
+  /** The region displayed by a geo chart, undefined if the chart is not a geo chart */
+  private getGeoChartRegion(chartId: UID): string | undefined {
+    const definition = this.getters.getChartDefinition(chartId);
+    if (definition.type !== "geo") {
+      return undefined;
+    }
+    return definition.region || this.getters.getGeoChartAvailableRegions()[0]?.id;
   }
 
   isRegionAvailable(region: string): boolean {

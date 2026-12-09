@@ -5,6 +5,7 @@ import { GeoChartRuntime } from "../../../../src/types/chart/geo_chart";
 import {
   createChart,
   createGeoChart,
+  evaluateCharts,
   setCellContent,
   setFormat,
   updateChart,
@@ -310,6 +311,37 @@ test("Loading the geo json features triggers a render", async () => {
   await nextTick();
   expect(onUpdate).toHaveBeenCalled();
   expect(model.getters.getGeoJsonFeatures("world")).not.toBeUndefined();
+});
+
+test("Loading the geo json features of a region only re-evaluates the geo charts of that region", async () => {
+  const model = new Model({}, { external: { geoJsonService: mockGeoJsonService } });
+  createChart(model, { type: "bar" }, "barChartId");
+  createGeoChart(model, { region: "world" }, "worldChartId");
+  createGeoChart(model, { region: "usa" }, "usaChartId");
+  const barRuntime = model.getters.getChartRuntime("barChartId");
+  const worldRuntime = model.getters.getChartRuntime("worldChartId");
+  const usaRuntime = model.getters.getChartRuntime("usaChartId");
+
+  model.getters.getGeoJsonFeatures("world");
+  await nextTick();
+  expect(model.getters.getChartRuntime("worldChartId")).not.toBe(worldRuntime);
+  expect(model.getters.getChartRuntime("usaChartId")).toBe(usaRuntime);
+  expect(model.getters.getChartRuntime("barChartId")).toBe(barRuntime);
+});
+
+test("Evaluating charts re-evaluates the given charts, or all of them", () => {
+  const model = new Model();
+  createChart(model, { type: "bar" }, "chart1");
+  createChart(model, { type: "bar" }, "chart2");
+  const runtime1 = model.getters.getChartRuntime("chart1");
+  const runtime2 = model.getters.getChartRuntime("chart2");
+
+  evaluateCharts(model, ["chart1"]);
+  expect(model.getters.getChartRuntime("chart1")).not.toBe(runtime1);
+  expect(model.getters.getChartRuntime("chart2")).toBe(runtime2);
+
+  evaluateCharts(model);
+  expect(model.getters.getChartRuntime("chart2")).not.toBe(runtime2);
 });
 
 test("Geo chart runtime has no error message when the region is available", () => {

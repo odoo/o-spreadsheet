@@ -1976,8 +1976,8 @@ export function setAutomaticEvaluation(model: Model, enabled: boolean) {
   return model.dispatch("SET_AUTOMATIC_EVALUATION", { enabled });
 }
 
-export function evaluateCharts(model: Model) {
-  return model.dispatch("EVALUATE_CHARTS");
+export function evaluateCharts(model: Model, chartIds?: UID[]) {
+  return model.dispatch("EVALUATE_CHARTS", { chartIds });
 }
 
 export function setDecimal(

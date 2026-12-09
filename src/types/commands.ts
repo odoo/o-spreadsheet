@@ -791,6 +791,8 @@ export interface EvaluateCellsCommand {
 
 export interface EvaluateChartsCommand {
   type: "EVALUATE_CHARTS";
+  /** Only re-evaluate these charts. All of them if not given. */
+  chartIds?: UID[];
 }
 
 export interface StartChangeHighlightCommand {
