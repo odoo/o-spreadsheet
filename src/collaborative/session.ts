@@ -31,6 +31,8 @@ import { ICommandSquisher } from "./command_squisher";
 import { transformAll } from "./ot/ot";
 import { Revision } from "./revisions";
 
+export const CLIENT_TIMEOUT = 3600000;
+
 export class ClientDisconnectedError extends Error {}
 
 export class Session extends EventBus<CollaborativeEvent> {
@@ -38,6 +40,7 @@ export class Session extends EventBus<CollaborativeEvent> {
    * Positions of the others client.
    */
   private clients: Record<ClientId, Client | undefined> = {};
+  private clientsTimeout: Record<ClientId, number> = {};
   private clientId: ClientId = "local";
 
   private pendingMessages: StateUpdateMessage[] = [];
@@ -158,6 +161,7 @@ export class Session extends EventBus<CollaborativeEvent> {
       this.clients["local"] = { id: "local", name: "local" };
       this.clientId = "local";
     }
+    this.clientsTimeout[this.clientId] = Date.now();
     this.transportService.onNewMessage(this.clientId, this.onMessageReceived.bind(this));
     if (this.awaitingClientPosition) {
       this.move(this.awaitingClientPosition);
@@ -192,6 +196,7 @@ export class Session extends EventBus<CollaborativeEvent> {
       await this.snapshot(data());
     }
     delete this.clients[this.clientId];
+    delete this.clientsTimeout[this.clientId];
     this.transportService.leave(this.clientId);
     await this.sendToTransport({
       type: "CLIENT_LEFT",
@@ -230,7 +235,11 @@ export class Session extends EventBus<CollaborativeEvent> {
   }
 
   getConnectedClients(): Set<Client> {
-    return new Set(Object.values(this.clients).filter(isDefined));
+    return new Set(
+      Object.values(this.clients)
+        .filter(isDefined)
+        .filter((client) => this.clientsTimeout[client.id] + CLIENT_TIMEOUT > Date.now())
+    );
   }
 
   getRevisionId(): UID {
@@ -257,6 +266,7 @@ export class Session extends EventBus<CollaborativeEvent> {
       this.awaitingClientPosition = position;
       return;
     }
+    this.clientsTimeout[this.clientId] = Date.now();
     const currentPosition = this.clients[this.clientId]?.position;
     if (
       currentPosition?.col === position.col &&
@@ -368,6 +378,7 @@ export class Session extends EventBus<CollaborativeEvent> {
   }
 
   private onClientMoved(message: ClientMovedMessage) {
+    this.clientsTimeout[message.client.id] = Date.now();
     if (message.client.id !== this.clientId) {
       this.clients[message.client.id] = message.client;
     }
@@ -380,6 +391,7 @@ export class Session extends EventBus<CollaborativeEvent> {
   private onClientJoined(message: ClientJoinedMessage) {
     if (message.client.id !== this.clientId) {
       this.clients[message.client.id] = message.client;
+      this.clientsTimeout[message.client.id] = Date.now();
       const client = this.clients[this.clientId];
       if (client) {
         const { position } = client;
@@ -397,6 +409,7 @@ export class Session extends EventBus<CollaborativeEvent> {
   private onClientLeft(message: ClientLeftMessage) {
     if (message.clientId !== this.clientId) {
       delete this.clients[message.clientId];
+      delete this.clientsTimeout[message.clientId];
     }
   }
 
