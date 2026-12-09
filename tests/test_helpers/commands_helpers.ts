@@ -1751,6 +1751,29 @@ export function insertPivot(
   return model.dispatch("INSERT_NEW_PIVOT", { pivotId, newSheetId });
 }
 
+/**
+ * Insert the pivot formulas at the given position, in the same way as the
+ * "re-insert pivot" menu items do.
+ */
+export function insertPivotWithTable(
+  model: Model,
+  xc: string,
+  pivotId: UID = "1",
+  pivotMode: "static" | "dynamic" = "static",
+  sheetId: UID = model.getters.getActiveSheetId()
+): DispatchResult {
+  const table = model.getters.getPivot(pivotId).getExpandedTableStructure().export();
+  const { col, row } = toCartesian(xc);
+  return model.dispatch("INSERT_PIVOT_WITH_TABLE", {
+    pivotId,
+    table,
+    col,
+    row,
+    sheetId,
+    pivotMode,
+  });
+}
+
 export function resizeSheetView(env: SpreadsheetActionEnv, dimensions: SheetViewDimensions) {
   const plugin = env.getPlugin(ViewportsPlugin);
   return plugin.resizeSheetView(dimensions);
