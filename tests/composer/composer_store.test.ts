@@ -607,6 +607,49 @@ describe("edition", () => {
     expect(composerStore.composerSelection).toEqual({ start: 2, end: 2 });
   });
 
+  test.each(["-", "."])("type %s in a cell with a percentage", (key) => {
+    setFormat(model, "A1", "0.00%");
+    composerStore.startEdition(key);
+    expect(composerStore.currentContent).toBe(`${key}%`);
+    expect(composerStore.composerSelection).toEqual({ start: 1, end: 1 });
+  });
+
+  test("type the locale decimal separator in a cell with a percentage", () => {
+    updateLocale(model, FR_LOCALE);
+    setFormat(model, "A1", "0.00%");
+    composerStore.startEdition(",");
+    expect(composerStore.currentContent).toBe(",%");
+    composerStore.stopEdition();
+    expect(getEvaluatedCell(model, "A1").value).toBe(0);
+    expect(getCellContent(model, "A1")).toBe("0,00%");
+  });
+
+  test.each([
+    ["-", "5", -0.05, "-5.00%"],
+    [".", "5", 0.005, "0.50%"],
+    [".", "", 0, "0.00%"],
+    ["-", ".", 0, "0.00%"],
+    ["-", "", "-%", "-%"],
+  ])(
+    "type %s%s and confirm in a cell with a percentage",
+    (firstKey, nextKeys, expectedValue, expectedDisplay) => {
+      setFormat(model, "A1", "0.00%");
+      composerStore.startEdition(firstKey);
+      composerStore.replaceComposerCursorSelection(nextKeys);
+      composerStore.stopEdition();
+      expect(getEvaluatedCell(model, "A1").value).toBe(expectedValue);
+      expect(getCellContent(model, "A1")).toBe(expectedDisplay);
+    }
+  );
+
+  test("editing a percent cell containing the text .% without typing keeps it", () => {
+    setFormat(model, "A1", "0.00%");
+    setCellContent(model, "A1", ".%");
+    composerStore.startEdition();
+    composerStore.stopEdition();
+    expect(getCellContent(model, "A1")).toBe(".%");
+  });
+
   test.each(["2%", "20.1%", "20.000001%"])(
     "display percentages as percentages in composer",
     (content) => {
