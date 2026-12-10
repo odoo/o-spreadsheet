@@ -1,30 +1,34 @@
 import { Component, proxy, useProps } from "@odoo/owl";
-import { FunctionResultObject, Maybe, SpreadsheetPivotTable, UID } from "../..";
-import { toString } from "../../functions/helpers";
 import { formatValue } from "../../helpers/format/format";
-import { generatePivotArgs } from "../../helpers/pivot/pivot_helpers";
+import { deepEquals, range } from "../../helpers/misc";
+import { DEFAULT_PIVOT_STYLE, createPivotFormula } from "../../helpers/pivot/pivot_helpers";
+import { SpreadsheetPivotTable } from "../../helpers/pivot/table_spreadsheet_pivot";
+import { UID } from "../../types/misc";
+import { PivotDomain, PivotTableCell } from "../../types/pivot";
 import { types } from "../props_validation";
 import { Checkbox } from "../side_panel/components/checkbox/checkbox";
 
-interface PivotDialogColumn {
+const MEASURE_HEADER_STYLE = "color: #756f6f;";
+const ROW_HEADER_INDENT = 10; // px, per level of nested group by
+
+interface PivotDialogCell {
   formula: string;
   value: string;
   isMissing: boolean;
   style?: string;
-  span: number;
 }
 
 interface PivotDialogRow {
-  formula: string;
-  value: string;
-  isMissing: boolean;
-  style?: string;
+  header: PivotDialogCell;
+  /** domain of the row header, used to find the parent rows */
+  domain: PivotDomain;
+  values: PivotDialogCell[];
 }
 
-interface PivotDialogValue {
-  formula: string;
-  value: string;
-  isMissing: boolean;
+/** A header spanning several columns, as rendered in a single `<th>` */
+interface PivotDialogHeaderGroup {
+  cell: PivotDialogCell;
+  span: number;
 }
 
 interface State {
@@ -32,9 +36,48 @@ interface State {
 }
 
 interface TableData {
-  columns: PivotDialogColumn[][];
+  headerRows: PivotDialogCell[][];
   rows: PivotDialogRow[];
-  values: PivotDialogValue[][];
+}
+
+/** The table data to render, with the column headers merged into `<th>` groups */
+interface RenderedTableData {
+  headerRows: PivotDialogHeaderGroup[][];
+  rows: PivotDialogRow[];
+}
+
+const EMPTY_CELL: PivotDialogCell = { formula: "", value: "", isMissing: false };
+
+/** Indent the row headers of the nested group bys */
+function indentStyle(depth: number) {
+  return depth > 1 ? `padding-left: ${(depth - 1) * ROW_HEADER_INDENT}px` : undefined;
+}
+
+/** Check whether a data column belongs to the group of a column header */
+function isInHeaderGroup(columnDomain: PivotDomain, headerDomain: PivotDomain) {
+  return headerDomain.every((node, i) => deepEquals(node, columnDomain[i]));
+}
+
+/**
+ * Merge back the columns covered by the same header into a single cell, and
+ * drop the columns without any header at this level. Headers are compared by
+ * reference: a header spanning several columns is the same object in each of
+ * them.
+ */
+function mergeHeaderGroups(headerRow: PivotDialogCell[]): PivotDialogHeaderGroup[] {
+  const groups: PivotDialogHeaderGroup[] = [];
+  for (const cell of headerRow) {
+    if (cell === EMPTY_CELL) {
+      continue;
+    }
+    const lastGroup = groups.at(-1);
+    if (lastGroup?.cell === cell) {
+      lastGroup.span++;
+    } else {
+      groups.push({ cell, span: 1 });
+    }
+  }
+  return groups;
 }
 
 export class PivotHTMLRenderer extends Component {
@@ -48,9 +91,8 @@ export class PivotHTMLRenderer extends Component {
 
   private pivot = this.props.model.getters.getPivot(this.props.pivotId);
   data: TableData = {
-    columns: [],
+    headerRows: [],
     rows: [],
-    values: [],
   };
   private state: State = proxy({
     showMissingValuesOnly: false,
@@ -59,11 +101,7 @@ export class PivotHTMLRenderer extends Component {
   setup() {
     const table = this.pivot.getExpandedTableStructure();
     const formulaId = this.props.model.getters.getPivotFormulaId(this.props.pivotId);
-    this.data = {
-      columns: this._buildColHeaders(formulaId, table),
-      rows: this._buildRowHeaders(formulaId, table),
-      values: this._buildValues(formulaId, table),
-    };
+    this.data = this.buildTableData(table, formulaId);
   }
 
   get tracker() {
@@ -72,257 +110,161 @@ export class PivotHTMLRenderer extends Component {
   }
 
   // ---------------------------------------------------------------------
-  // Missing values building
+  // Data table creation
   // ---------------------------------------------------------------------
 
-  /**
-   * Retrieve the data to display in the Pivot Table
-   * In the case when showMissingValuesOnly is false, the returned value
-   * is the complete data
-   * In the case when showMissingValuesOnly is true, the returned value is
-   * the data which contains only missing values in the rows and cols. In
-   * the rows, we also return the parent rows of rows which contains missing
-   * values, to give context to the user.
-   *
-   */
-  getTableData(): TableData {
+  private buildTableData(table: SpreadsheetPivotTable, formulaId: UID): TableData {
+    const pivotCells = table.getPivotCells(DEFAULT_PIVOT_STYLE);
+    const { numberOfCols, numberOfRows, numberOfHeaderRows } =
+      table.getPivotTableDimensions(DEFAULT_PIVOT_STYLE);
+    // the first column holds the row headers, the others hold the data
+    const dataColumns = range(1, numberOfCols);
+    const missingCells: PivotDialogCell[] = [];
+
+    // the domain of each data column, given by its measure header
+    const columnDomains = dataColumns.map((col) => {
+      const measureHeader = pivotCells[col][numberOfHeaderRows - 1];
+      return measureHeader.type === "MEASURE_HEADER" ? measureHeader.domain : [];
+    });
+
+    const headerRows: PivotDialogCell[][] = [];
+    for (const row of range(0, numberOfHeaderRows)) {
+      let cell = EMPTY_CELL;
+      let headerDomain: PivotDomain = [];
+      headerRows.push(
+        dataColumns.map((col, index) => {
+          const pivotCell = pivotCells[col][row];
+          if (pivotCell.type === "HEADER" || pivotCell.type === "MEASURE_HEADER") {
+            cell = this.buildCell(pivotCell, formulaId);
+            headerDomain = pivotCell.domain;
+          } else if (!isInHeaderGroup(columnDomains[index], headerDomain)) {
+            // the column is not part of the group of the header on its left:
+            // it has no header at this level, e.g. the grand total column is
+            // not part of the outermost group bys
+            cell = EMPTY_CELL;
+            headerDomain = [];
+          }
+
+          if (cell.isMissing) {
+            missingCells.push(cell);
+          }
+
+          // otherwise the header on the left spans this column
+          return cell;
+        })
+      );
+    }
+
+    const rows: PivotDialogRow[] = [];
+    for (const row of range(numberOfHeaderRows, numberOfRows)) {
+      const headerCell = pivotCells[0][row];
+      const domain = headerCell.type === "HEADER" ? headerCell.domain : [];
+      rows.push({
+        header: { ...this.buildCell(headerCell, formulaId), style: indentStyle(domain.length) },
+        domain,
+        values: dataColumns.map((col) => this.buildCell(pivotCells[col][row], formulaId)),
+      });
+    }
+
+    return { headerRows, rows };
+  }
+
+  private buildCell(pivotCell: PivotTableCell, formulaId: UID): PivotDialogCell {
+    const locale = this.props.model.getters.getLocale();
+    const formula = createPivotFormula(formulaId, pivotCell);
+    switch (pivotCell.type) {
+      case "HEADER": {
+        const { value, format } = this.pivot.getPivotHeaderValueAndFormat(pivotCell.domain);
+        return {
+          formula,
+          value: formatValue(value, { format, locale }),
+          isMissing: !this.tracker?.isHeaderPresent(pivotCell.domain),
+        };
+      }
+      case "MEASURE_HEADER": {
+        const { value, format } = this.pivot.getPivotMeasureValue(
+          pivotCell.measure,
+          pivotCell.domain
+        );
+        const domain: PivotDomain = [
+          ...pivotCell.domain,
+          { field: "measure", value: pivotCell.measure, type: "char" },
+        ];
+        const isMissing = !this.tracker?.isHeaderPresent(domain);
+        return {
+          formula,
+          value: formatValue(value, { format, locale }),
+          isMissing,
+          style: isMissing ? undefined : MEASURE_HEADER_STYLE,
+        };
+      }
+      case "VALUE": {
+        const { value, format } = this.pivot.getPivotCellValueAndFormat(
+          pivotCell.measure,
+          pivotCell.domain
+        );
+        return {
+          formula,
+          value: formatValue(value, { format, locale }),
+          isMissing: !this.tracker?.isValuePresent(pivotCell.measure, pivotCell.domain),
+        };
+      }
+      default:
+        return EMPTY_CELL;
+    }
+  }
+
+  getTableData(): RenderedTableData {
+    const { headerRows, rows } = this.getDisplayedData();
+    return { headerRows: headerRows.map(mergeHeaderGroups), rows };
+  }
+
+  /** Keep only the columns and rows with a missing cell, if requested */
+  private getDisplayedData(): TableData {
     if (!this.state.showMissingValuesOnly) {
       return this.data;
     }
-    const colIndexes = this.getColumnsIndexes();
-    const rowIndexes = this.getRowsIndexes();
-    const columns = this.buildColumnsMissing(colIndexes);
-    const rows = this.buildRowsMissing(rowIndexes);
-    const values = this.buildValuesMissing(colIndexes, rowIndexes);
-    return { columns, rows, values };
+    const colIndexes = this.getMissingColumnIndexes();
+    const rowIndexes = this.getMissingRowIndexes();
+    return {
+      headerRows: this.data.headerRows.map((headerRow) => colIndexes.map((i) => headerRow[i])),
+      rows: rowIndexes.map((i) => ({
+        ...this.data.rows[i],
+        values: colIndexes.map((j) => this.data.rows[i].values[j]),
+      })),
+    };
   }
 
-  /**
-   * Retrieve the parents of the given row
-   * ex:
-   *  Australia
-   *    January
-   *    February
-   * The parent of "January" is "Australia"
-   */
-  private addRecursiveRow(index: number): number[] {
-    const rows = this.pivot.getExpandedTableStructure().rows;
-    const row = [...rows[index].values];
-    if (row.length <= 1) {
-      return [index];
-    }
-    row.pop();
-    const parentRowIndex = rows.findIndex((r) => JSON.stringify(r.values) === JSON.stringify(row));
-    return [index].concat(this.addRecursiveRow(parentRowIndex));
+  private getMissingColumnIndexes(): number[] {
+    const numberOfColumns = this.data.headerRows[0]?.length ?? 0;
+    return range(0, numberOfColumns).filter(
+      (col) =>
+        this.data.headerRows.some((headerRow) => headerRow[col].isMissing) ||
+        this.data.rows.some((row) => row.values[col].isMissing)
+    );
   }
-  /**
-   * Create the columns to be used, based on the indexes of the columns in
-   * which a missing value is present
-   *
-   */
-  private buildColumnsMissing(indexes: number[]): PivotDialogColumn[][] {
-    // columnsMap explode the columns in an array of array of the same
-    // size with the index of each column, repeated 'span' times.
-    // ex:
-    //  | A     | B |
-    //  | 1 | 2 | 3 |
-    // => [
-    //      [0, 0, 1]
-    //      [0, 1, 2]
-    //    ]
-    const columnsMap: number[][] = [];
-    for (const column of this.data.columns) {
-      const columnMap: number[] = [];
-      for (const index in column) {
-        for (let i = 0; i < column[index].span; i++) {
-          columnMap.push(parseInt(index, 10));
-        }
-      }
-      columnsMap.push(columnMap);
-    }
-    // Remove the columns that are not present in indexes
-    for (let i = columnsMap[columnsMap.length - 1].length; i >= 0; i--) {
-      if (!indexes.includes(i)) {
-        for (const columnMap of columnsMap) {
-          columnMap.splice(i, 1);
-        }
-      }
-    }
-    // Build the columns
-    const columns: PivotDialogColumn[][] = [];
-    for (const mapIndex in columnsMap) {
-      const column: PivotDialogColumn[] = [];
-      let index: number | undefined = undefined;
-      let span = 1;
-      for (let i = 0; i < columnsMap[mapIndex].length; i++) {
-        if (index !== columnsMap[mapIndex][i]) {
-          if (index !== undefined) {
-            column.push(Object.assign({}, this.data.columns[mapIndex][index], { span }));
-          }
-          index = columnsMap[mapIndex][i];
-          span = 1;
-        } else {
-          span++;
-        }
-      }
-      if (index !== undefined) {
-        column.push(Object.assign({}, this.data.columns[mapIndex][index], { span }));
-      }
-      columns.push(column);
-    }
-    return columns;
-  }
-  /**
-   * Create the rows to be used, based on the indexes of the rows in
-   * which a missing value is present.
-   */
-  private buildRowsMissing(indexes: number[]): PivotDialogRow[] {
-    return indexes.map((index) => this.data.rows[index]);
-  }
-  /**
-   * Create the value to be used, based on the indexes of the columns and
-   * rows in which a missing value is present.
-   */
-  private buildValuesMissing(colIndexes: number[], rowIndexes: number[]): PivotDialogValue[][] {
-    const values: PivotDialogValue[][] = colIndexes.map(() => []);
-    for (const row of rowIndexes) {
-      for (const col in colIndexes) {
-        values[col].push(this.data.values[colIndexes[col]][row]);
-      }
-    }
-    return values;
-  }
-  private getColumnsIndexes(): number[] {
+
+  private getMissingRowIndexes(): number[] {
     const indexes: Set<number> = new Set();
-    for (let i = 0; i < this.data.columns.length; i++) {
-      const exploded: PivotDialogColumn[] = [];
-      for (let y = 0; y < this.data.columns[i].length; y++) {
-        for (let x = 0; x < this.data.columns[i][y].span; x++) {
-          exploded.push(this.data.columns[i][y]);
-        }
-      }
-      for (let y = 0; y < exploded.length; y++) {
-        if (exploded[y].isMissing) {
-          indexes.add(y);
-        }
-      }
-    }
-    for (let i = 0; i < this.data.columns[this.data.columns.length - 1].length; i++) {
-      const values = this.data.values[i];
-      if (values.find((x) => x.isMissing)) {
+    for (const i of range(0, this.data.rows.length)) {
+      const row = this.data.rows[i];
+      if (row.header.isMissing) {
         indexes.add(i);
+      }
+      if (row.values.some((cell) => cell.isMissing)) {
+        this.getIndexOfRowAndItsParents(i).forEach((index) => indexes.add(index));
       }
     }
     return Array.from(indexes).sort((a, b) => a - b);
   }
-  private getRowsIndexes(): number[] {
-    const rowIndexes: Set<number> = new Set();
-    for (let i = 0; i < this.data.rows.length; i++) {
-      if (this.data.rows[i].isMissing) {
-        rowIndexes.add(i);
-      }
-      for (const col of this.data.values) {
-        if (col[i].isMissing) {
-          this.addRecursiveRow(i).forEach((x) => rowIndexes.add(x));
-        }
-      }
-    }
-    return Array.from(rowIndexes).sort((a, b) => a - b);
-  }
 
-  // ---------------------------------------------------------------------
-  // Data table creation
-  // ---------------------------------------------------------------------
-
-  _buildColHeaders(id: UID, table: SpreadsheetPivotTable): PivotDialogColumn[][] {
-    const headers: PivotDialogColumn[][] = [];
-    for (const row of table.columns) {
-      const current: PivotDialogColumn[] = [];
-      for (const cell of row) {
-        const args: Maybe<FunctionResultObject>[] = [];
-        for (let i = 0; i < cell.fields.length; i++) {
-          args.push({ value: cell.fields[i] }, { value: cell.values[i] });
-        }
-        const domain = this.pivot.parseArgsToPivotDomain(args);
-        const locale = this.props.model.getters.getLocale();
-        if (domain.at(-1)?.field === "measure") {
-          const { value, format } = this.pivot.getPivotMeasureValue(
-            toString(domain.at(-1)!.value),
-            domain
-          );
-          current.push({
-            formula: `=PIVOT.HEADER(${generatePivotArgs(id, domain).join(",")})`,
-            value: formatValue(value, { format, locale }),
-            span: cell.width,
-            isMissing: !this.tracker?.isHeaderPresent(domain),
-          });
-        } else {
-          const { value, format } = this.pivot.getPivotHeaderValueAndFormat(domain);
-          current.push({
-            formula: `=PIVOT.HEADER(${generatePivotArgs(id, domain).join(",")})`,
-            value: formatValue(value, { format, locale }),
-            span: cell.width,
-            isMissing: !this.tracker?.isHeaderPresent(domain),
-          });
-        }
-      }
-      headers.push(current);
+  private getIndexOfRowAndItsParents(index: number): number[] {
+    const domain = this.data.rows[index].domain;
+    if (domain.length <= 1) {
+      return [index];
     }
-    const last = headers[headers.length - 1];
-    headers[headers.length - 1] = last.map((cell) => {
-      if (!cell.isMissing) {
-        cell.style = "color: #756f6f;";
-      }
-      return cell;
-    });
-    return headers;
-  }
-  _buildRowHeaders(id: UID, table: SpreadsheetPivotTable): PivotDialogRow[] {
-    const headers: PivotDialogRow[] = [];
-    for (const row of table.rows) {
-      const args: Maybe<FunctionResultObject>[] = [];
-      for (let i = 0; i < row.fields.length; i++) {
-        args.push({ value: row.fields[i] }, { value: row.values[i] });
-      }
-      const domain = this.pivot.parseArgsToPivotDomain(args);
-      const { value, format } = this.pivot.getPivotHeaderValueAndFormat(domain);
-      const locale = this.props.model.getters.getLocale();
-      const cell: PivotDialogRow = {
-        formula: `=PIVOT.HEADER(${generatePivotArgs(id, domain).join(",")})`,
-        value: formatValue(value, { format, locale }),
-        isMissing: !this.tracker?.isHeaderPresent(domain),
-      };
-      if (row.indent > 1) {
-        cell.style = `padding-left: ${row.indent - 1 * 10}px`;
-      }
-      headers.push(cell);
-    }
-    return headers;
-  }
-  _buildValues(id: UID, table: SpreadsheetPivotTable): PivotDialogValue[][] {
-    const values: PivotDialogValue[][] = [];
-    for (const col of table.columns.at(-1) || []) {
-      const current: PivotDialogValue[] = [];
-      const measure = toString(col.values[col.values.length - 1]);
-      for (const row of table.rows) {
-        const args: Maybe<FunctionResultObject>[] = [];
-        for (let i = 0; i < row.fields.length; i++) {
-          args.push({ value: row.fields[i] }, { value: row.values[i] });
-        }
-        for (let i = 0; i < col.fields.length - 1; i++) {
-          args.push({ value: col.fields[i] }, { value: col.values[i] });
-        }
-        const domain = this.pivot.parseArgsToPivotDomain(args);
-        const { value, format } = this.pivot.getPivotCellValueAndFormat(measure, domain);
-        const locale = this.props.model.getters.getLocale();
-        current.push({
-          formula: `=PIVOT.VALUE(${generatePivotArgs(id, domain, measure).join(",")})`,
-          value: formatValue(value, { format, locale }),
-          isMissing: !this.tracker?.isValuePresent(measure, domain),
-        });
-      }
-      values.push(current);
-    }
-    return values;
+    const parentDomain = domain.slice(0, -1);
+    const parentIndex = this.data.rows.findIndex((row) => deepEquals(row.domain, parentDomain));
+    return parentIndex === -1 ? [index] : [index, ...this.getIndexOfRowAndItsParents(parentIndex)];
   }
 }
