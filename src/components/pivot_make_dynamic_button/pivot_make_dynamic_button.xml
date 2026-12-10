@@ -1,31 +1,31 @@
 <templates>
   <t t-name="o-spreadsheet-ToDynamicPivotButton">
-    <div
-      t-if="this.isDisplayed"
-      class="o-to-dynamic-pivot position-absolute overflow-hidden border rounded shadow-sm"
-      t-att-class="{ 'o-expanded': this.isExpanded() }"
-      t-att-style="this.popoverStyle"
-      t-on-mouseenter="this.onMouseEnter"
-      t-on-mouseleave="this.onMouseLeave">
+    <Popover t-if="this.isDisplayed" t-props="this.popoverProps">
       <div
-        class="o-to-dynamic-pivot-icon position-absolute top-0 start-0 pe-none text-muted d-flex align-items-center justify-content-center"
-        aria-hidden="true"
-        t-out="'⤢'"
-      />
-      <div
-        class="o-to-dynamic-pivot-body overflow-hidden"
-        t-att="!this.isExpanded() ? ['inert', 1] : []">
-        <div class="o-to-dynamic-pivot-content d-flex flex-column p-3">
-          <div class="fw-bold mb-1" t-out="this.title"/>
-          <div class="small text-muted mb-3" t-out="this.description"/>
-          <div class="d-flex gap-2">
-            <button type="button" class="o-button primary" t-on-click="this.onConfirm">
-              Make dynamic
-            </button>
-            <button type="button" class="o-button" t-on-click="this.onDismiss">Not now</button>
+        class="o-to-dynamic-pivot overflow-hidden"
+        t-att-class="{ 'o-expanded': this.isExpanded() }"
+        t-on-mouseenter="this.onMouseEnter"
+        t-on-mouseleave="this.onMouseLeave">
+        <div
+          class="o-to-dynamic-pivot-icon position-absolute top-0 start-0 pe-none text-muted d-flex align-items-center justify-content-center"
+          aria-hidden="true"
+          t-out="'⤢'"
+        />
+        <div
+          class="o-to-dynamic-pivot-body overflow-hidden"
+          t-att="!this.isExpanded() ? ['inert', 1] : []">
+          <div class="o-to-dynamic-pivot-content d-flex flex-column p-3">
+            <div class="fw-bold mb-1" t-out="this.title"/>
+            <div class="small text-muted mb-3" t-out="this.description"/>
+            <div class="d-flex gap-2">
+              <button type="button" class="o-button primary" t-on-click="this.onConfirm">
+                Make dynamic
+              </button>
+              <button type="button" class="o-button" t-on-click="this.onDismiss">Not now</button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </Popover>
   </t>
 </templates>

@@ -2,11 +2,10 @@
   .o-to-dynamic-pivot {
     --to-dynamic-pivot-width: 260px;
 
+    position: relative;
     display: grid;
     width: 22px;
     min-height: 22px;
-    z-index: var(--os-components-importance-grid-popover);
-    background-color: var(--os-popover-bg);
 
     /* Use display grid and grid-template-rows transition because we cannot animate to height: auto */
     grid-template-rows: 0fr;
@@ -19,8 +18,8 @@
     }
 
     .o-to-dynamic-pivot-content {
-      /** Fixed with to avoid text re-wrapping while the box grows. -2px for borders. */
-      width: calc(var(--to-dynamic-pivot-width) - 2px);
+      /** Fixed with to avoid text re-wrapping while the box grows. */
+      width: var(--to-dynamic-pivot-width);
       opacity: 0;
       transition: opacity 80ms ease-in;
     }

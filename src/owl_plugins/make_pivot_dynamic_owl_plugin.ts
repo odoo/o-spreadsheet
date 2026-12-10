@@ -1,4 +1,6 @@
 import { signal, usePlugin } from "@odoo/owl";
+import { cellPositions } from "../helpers/zones";
+import { Command } from "../types/commands";
 import { UID, Zone } from "../types/misc";
 import { OwlPluginWithModel } from "./owl_plugin_with_model";
 import { ViewportsPlugin } from "./viewports_owl_plugin";
@@ -6,13 +8,16 @@ import { ViewportsPlugin } from "./viewports_owl_plugin";
 export class MakePivotDynamicOwlPlugin extends OwlPluginWithModel {
   staticPivotZone = signal<{ zone: Zone; sheetId: UID } | undefined>({
     sheetId: "pivot",
-    zone: { left: 0, right: 2, top: 24, bottom: 32 },
+    zone: { left: 0, right: 2, top: 25, bottom: 34 },
   }); // ADRM TODO go back to undefined
   viewPlugin = usePlugin(ViewportsPlugin);
 
-  handle() {
-    // Clear on any model change
-    this.staticPivotZone.set(undefined);
+  protected handle(cmd: Command) {
+    switch (cmd.type) {
+      default:
+        this.clearPivotZone();
+        break;
+    }
   }
 
   registerPivotZone(sheetId: UID, zone: Zone) {
@@ -30,9 +35,9 @@ export class MakePivotDynamicOwlPlugin extends OwlPluginWithModel {
     }
     const { zone, sheetId } = sheetIdAndZone;
 
-    const topLeft = { sheetId, col: zone.left, row: zone.top };
-    const pivotId = this.model().getters.getPivotIdFromPosition(topLeft);
+    const pivotId = this.getPivotIdInZone(sheetId, zone);
     if (!pivotId) {
+      this.clearPivotZone();
       return;
     }
     const pivot = this.model().getters.getPivot(pivotId);
@@ -41,10 +46,21 @@ export class MakePivotDynamicOwlPlugin extends OwlPluginWithModel {
     this.model().dispatch("INSERT_PIVOT_WITH_TABLE", {
       sheetId,
       pivotId,
-      col: topLeft.col,
-      row: topLeft.row,
+      col: zone.left,
+      row: zone.top,
       pivotMode: "dynamic",
       table: pivot.getCollapsedTableStructure().export(),
     });
+    this.clearPivotZone();
+  }
+
+  private getPivotIdInZone(sheetId: UID, zone: Zone): UID | undefined {
+    for (const position of cellPositions(sheetId, zone)) {
+      const pivotId = this.model().getters.getPivotIdFromPosition(position);
+      if (pivotId) {
+        return pivotId;
+      }
+    }
+    return undefined;
   }
 }
