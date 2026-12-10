@@ -14,6 +14,9 @@ export class MakePivotDynamicOwlPlugin extends OwlPluginWithModel {
 
   protected handle(cmd: Command) {
     switch (cmd.type) {
+      case "MAKE_PIVOT_DYNAMIC":
+        this._makePivotDynamic(cmd.sheetId, cmd.zone, cmd.pivotId);
+        break;
       default:
         this.clearPivotZone();
         break;
@@ -40,6 +43,11 @@ export class MakePivotDynamicOwlPlugin extends OwlPluginWithModel {
       this.clearPivotZone();
       return;
     }
+    this.model().dispatch("MAKE_PIVOT_DYNAMIC", { sheetId, zone, pivotId });
+    this.clearPivotZone();
+  }
+
+  _makePivotDynamic(sheetId: UID, zone: Zone, pivotId: UID) {
     const pivot = this.model().getters.getPivot(pivotId);
 
     this.model().dispatch("DELETE_CONTENT", { sheetId, target: [zone] });
@@ -51,7 +59,6 @@ export class MakePivotDynamicOwlPlugin extends OwlPluginWithModel {
       pivotMode: "dynamic",
       table: pivot.getCollapsedTableStructure().export(),
     });
-    this.clearPivotZone();
   }
 
   private getPivotIdInZone(sheetId: UID, zone: Zone): UID | undefined {

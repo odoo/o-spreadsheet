@@ -607,6 +607,7 @@ registerCommand("DUPLICATE_PIVOT_IN_NEW_SHEET", {
 });
 registerCommand("INSERT_PIVOT_WITH_TABLE", { category: "local" });
 registerCommand("SPLIT_PIVOT_FORMULA", { category: "local" });
+registerCommand("MAKE_PIVOT_DYNAMIC", { category: "local" });
 registerCommand("PIVOT_START_PRESENCE_TRACKING", {
   category: "local",
   isEvaluationCommand: true,

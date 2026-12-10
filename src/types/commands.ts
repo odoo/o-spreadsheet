@@ -960,6 +960,12 @@ export interface SplitPivotFormulaCommand extends PositionDependentCommand {
   pivotId: UID;
 }
 
+/** Replace a static pivot occupying `zone` by a dynamic =PIVOT() formula */
+export interface MakePivotDynamicCommand extends ZoneDependentCommand {
+  type: "MAKE_PIVOT_DYNAMIC";
+  pivotId: UID;
+}
+
 export interface PaintFormat extends TargetDependentCommand {
   type: "PAINT_FORMAT";
 }
@@ -1148,6 +1154,7 @@ export type LocalCommand =
   | DuplicatePivotInNewSheetCommand
   | InsertPivotWithTableCommand
   | SplitPivotFormulaCommand
+  | MakePivotDynamicCommand
   | PaintFormat
   | DeleteUnfilteredContentCommand
   | PivotStartPresenceTracking
