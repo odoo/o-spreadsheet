@@ -11,38 +11,36 @@
       <t t-set="tableData" t-value="this.getTableData()"/>
       <table
         class="o_pivot_html_renderer"
-        t-if="tableData.values.length > 0 or tableData.rows.length > 0">
-        <tr t-foreach="tableData.columns" t-as="row" t-key="row_index">
-          <t t-if="row_index === 0">
-            <th t-att-rowspan="tableData.columns.length"/>
-          </t>
-          <t t-foreach="row" t-as="cell" t-key="cell_index">
-            <th
-              t-att-colspan="cell.span"
-              t-att-style="cell.style"
-              t-att-class="{ o_missing_value: cell.isMissing }"
-              t-on-click="() => this.props.onCellClicked(cell.formula)">
-              <t t-out="cell.value"/>
-            </th>
-          </t>
+        t-if="tableData.rows.length > 0 or tableData.headerRows[0].length > 0">
+        <tr t-foreach="tableData.headerRows" t-as="headerRow" t-key="headerRow_index">
+          <th t-if="headerRow_index === 0" t-att-rowspan="tableData.headerRows.length"/>
+          <th
+            t-foreach="this.getHeaderGroups(headerRow)"
+            t-as="group"
+            t-key="group_index"
+            t-att-colspan="group.span"
+            t-att-style="group.cell.style"
+            t-att-class="{ o_missing_value: group.cell.isMissing }"
+            t-on-click="() => this.props.onCellClicked(group.cell.formula)">
+            <t t-out="group.cell.value"/>
+          </th>
         </tr>
-        <t t-foreach="tableData.rows" t-as="row" t-key="row_index">
-          <tr>
-            <th
-              t-att-style="row.style"
-              t-att-class="{ o_missing_value: row.isMissing }"
-              t-on-click="() => this.props.onCellClicked(row.formula)">
-              <t t-out="row.value"/>
-            </th>
-            <t t-foreach="tableData.values" t-as="col" t-key="col_index">
-              <td
-                t-att-class="{ o_missing_value: col[row_index].isMissing }"
-                t-on-click="() => this.props.onCellClicked(col[row_index].formula)">
-                <t t-out="col[row_index].value"/>
-              </td>
-            </t>
-          </tr>
-        </t>
+        <tr t-foreach="tableData.rows" t-as="row" t-key="row_index">
+          <th
+            t-att-style="row.header.style"
+            t-att-class="{ o_missing_value: row.header.isMissing }"
+            t-on-click="() => this.props.onCellClicked(row.header.formula)">
+            <t t-out="row.header.value"/>
+          </th>
+          <td
+            t-foreach="row.values"
+            t-as="cell"
+            t-key="cell_index"
+            t-att-class="{ o_missing_value: cell.isMissing }"
+            t-on-click="() => this.props.onCellClicked(cell.formula)">
+            <t t-out="cell.value"/>
+          </td>
+        </tr>
       </table>
       <div class="alert alert-info" t-else="1">This pivot has no cell missing on this sheet</div>
     </div>
