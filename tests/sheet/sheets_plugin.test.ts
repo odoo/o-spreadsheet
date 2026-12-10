@@ -736,6 +736,16 @@ describe("sheets", () => {
     expect(getCellContent(model, "A1")).toBe("42");
   });
 
+  test("Cells formatted by their column keep their format when duplicated", () => {
+    const model = new Model();
+    setFormat(model, "A1:A100", "@");
+    setCellContent(model, "A1", "001");
+    expect(getCellText(model, "A1", model.getters.getActiveSheetId())).toBe("001");
+    duplicateSheet(model, model.getters.getActiveSheetId(), "duplicated");
+    expect(getCellText(model, "A1", "duplicated")).toBe("001");
+    expect(getCell(model, "A1", "duplicated")?.format).not.toBeDefined();
+  });
+
   test("Figures of Charts are correctly duplicated", () => {
     const model = new Model();
     const sheetId = model.getters.getActiveSheetId();
