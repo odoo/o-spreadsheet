@@ -150,7 +150,7 @@ export class TableComputedStylePlugin extends EvaluationPlugin {
     const mainSubHeaderRows = new Set<number>();
     const firstAlternatingSubHeaderIndexes = new Set<number>();
     const secondAlternatingSubHeaderIndexes = new Set<number>();
-    const numberOfHeaderCols = pivotTable.getNumberOfRowGroupBys();
+    const numberOfHeaderCols = pivotTable.getRowHeadersWidth(pivotStyle);
 
     if (!pivotStyle.tabularForm) {
       let hiddenRowsOffset = 0;
@@ -195,6 +195,7 @@ export class TableComputedStylePlugin extends EvaluationPlugin {
     const hasMeasureRow =
       config.numberOfHeaders &&
       pivotStyle.displayMeasuresRow &&
+      pivotStyle.measurePosition === "col" &&
       !this.getters.isRowHidden(sheetId, config.numberOfHeaders - 1 + table.range.zone.top);
     const tableMetaData: TableMetaData = {
       mode: "pivot",

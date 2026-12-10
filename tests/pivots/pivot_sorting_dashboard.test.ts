@@ -66,6 +66,29 @@ describe("Dashboard Pivot Sorting", () => {
     expect(model.getters.getPivotCoreDefinition(pivotId).sortedColumn).toBe(undefined);
   });
 
+  test("measure headers in the rows are not sortable", async () => {
+    const grid = {
+      A1: "Customer",
+      B1: "Price",
+      A2: "Alice",
+      B2: "10",
+      A3: "Bob",
+      B3: "20",
+      A4: "=PIVOT(1)",
+    };
+    const model = createModelFromGrid(grid);
+    addPivot(model, "A1:B3", {
+      rows: [{ fieldName: "Customer" }],
+      measures: [{ id: "Price:sum", fieldName: "Price", aggregator: "sum" }],
+      style: { measurePosition: "row" },
+    });
+    await mountSpreadsheet({ model });
+    model.updateMode("dashboard");
+    await nextTick();
+
+    expect(".o-dashboard-clickable-cell").toHaveCount(0);
+  });
+
   test("icon is vertically aligned with text", async () => {
     const grid = {
       A1: "Customer",

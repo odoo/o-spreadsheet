@@ -1,4 +1,4 @@
-import { FunctionResultObject, Lazy } from "../../types/misc";
+import { Dimension, FunctionResultObject, Lazy } from "../../types/misc";
 import {
   DimensionTree,
   DimensionTreeNode,
@@ -57,6 +57,21 @@ import { DEFAULT_PIVOT_STYLE, parseDimension, toNormalizedPivotValue } from "./p
  *   `Sale Team 1`: { fields: ["sales_team"], values: ["id_of_SaleTeam1"]}, followed by one empty cell
  *   `May 2020` (the one under Sale Team 2): { fields: ["sales_team", "create_date"], values: ["id_of_SaleTeam2", "May 2020"]}
  *   `Revenues` (the one under Total): { fields: ["measure"], values: ["revenues"]}
+ *
+ * With `measurePosition: "row"`, the measures move to the row axis instead: the
+ * columns hold only the group bys, and every row group carrying values becomes a
+ * header of its own followed by one row per measure, one level deeper:
+ * ______________________________________________________________
+ * |                |   Sale Team 1             |  Sale Team 2  |
+ * |                |   May 2020   | June 2020  |   May 2020    |
+ * |________________|______________|____________|_______________|
+ * |Europe          |              |            |               |
+ * |    Revenues    |     25       |     35     |      40       |
+ * |    Count       |      1       |      2     |       1       |
+ * |    Brussels    |              |            |               |
+ * |        Revenues|      0       |     15     |      30       |
+ * |        Count   |      0       |      1     |       1       |
+ * |________________|______________|____________|_______________|
  *
  */
 
@@ -135,7 +150,7 @@ export class SpreadsheetPivotTable {
   }
 
   private getPivotAxisKey(style: Required<PivotStyle>) {
-    return `displayTotals:${style.displayTotals},tabularForm:${style.tabularForm},`;
+    return `displayTotals:${style.displayTotals},tabularForm:${style.tabularForm},measurePosition:${style.measurePosition},`;
   }
 
   private getColumnAxis(style: Required<PivotStyle>) {
@@ -143,7 +158,7 @@ export class SpreadsheetPivotTable {
     if (!this.columnAxis[key]) {
       this.columnAxis[key] = new PivotAxis(this.columnList, this.measures, this.maxColumnDepth, {
         shape: "matrix",
-        axisHasMeasures: true,
+        axisHasMeasures: style.measurePosition === "col",
         repeatedHeaders: false,
         grandTotalPosition: "bottomLevel",
         hasGrandTotal: style.displayTotals,
@@ -155,9 +170,9 @@ export class SpreadsheetPivotTable {
   private getRowAxis(style: Required<PivotStyle>) {
     const key = this.getPivotAxisKey(style);
     if (!this.rowAxis[key]) {
-      this.rowAxis[key] = new PivotAxis(this.rowList, [], this.maxRowDepth, {
+      this.rowAxis[key] = new PivotAxis(this.rowList, this.measures, this.maxRowDepth, {
         shape: style.tabularForm ? "matrix" : "compact",
-        axisHasMeasures: false,
+        axisHasMeasures: style.measurePosition === "row",
         repeatedHeaders: style.tabularForm,
         grandTotalPosition: "topLevel",
         hasGrandTotal: style.displayTotals,
@@ -166,16 +181,30 @@ export class SpreadsheetPivotTable {
     return this.rowAxis[key];
   }
 
+  /**
+   * The index of the column header line holding the measures, if the measures
+   * are displayed in the columns. With the measures in the rows, every column
+   * header line is a group-by line.
+   */
+  private getMeasureHeaderRow(pivotStyle: Required<PivotStyle>) {
+    return pivotStyle.measurePosition === "col"
+      ? this.getColHeadersHeight(pivotStyle) - 1
+      : undefined;
+  }
+
   private getSkippedRows(pivotStyle: Required<PivotStyle>) {
     const skippedRows: Set<number> = new Set();
     const colHeadersHeight = this.getColHeadersHeight(pivotStyle);
+    const measureHeaderRow = this.getMeasureHeaderRow(pivotStyle);
     if (!pivotStyle.displayColumnHeaders) {
-      for (let i = 0; i < colHeadersHeight - 1; i++) {
-        skippedRows.add(i);
+      for (let i = 0; i < colHeadersHeight; i++) {
+        if (i !== measureHeaderRow) {
+          skippedRows.add(i);
+        }
       }
     }
-    if (!pivotStyle.displayMeasuresRow) {
-      skippedRows.add(colHeadersHeight - 1);
+    if (!pivotStyle.displayMeasuresRow && measureHeaderRow !== undefined) {
+      skippedRows.add(measureHeaderRow);
     }
     return skippedRows;
   }
@@ -226,44 +255,65 @@ export class SpreadsheetPivotTable {
     const rowHeadersWidth = this.getRowHeadersWidth(pivotStyle);
 
     const isTabularForm = pivotStyle.tabularForm;
+    // the row group names sit on the line above the measures, or on the last
+    // column header line when the measures are not displayed in the columns
+    const rowGroupNameRow =
+      this.getMeasureHeaderRow(pivotStyle) !== undefined
+        ? colHeadersHeight - 2
+        : colHeadersHeight - 1;
     const isColHeader = row <= colHeadersHeight - 1 && col >= rowHeadersWidth;
     const isRowHeader = row > colHeadersHeight - 1 && col < rowHeadersWidth;
     const isPivotValue = row > colHeadersHeight - 1 && col >= rowHeadersWidth;
-    const isRowGroupName = isTabularForm && row === colHeadersHeight - 2 && col < rowHeadersWidth;
+    const isRowGroupName = isTabularForm && row === rowGroupNameRow && col < rowHeadersWidth;
 
     if (isTabularForm && isRowGroupName) {
-      return { type: "ROW_GROUP_NAME", rowField: this.rowFields[col] };
+      // the last row header column holds the measures, it has no group-by field
+      const rowField = col < this.rowFields.length ? this.rowFields[col] : "measure";
+      return { type: "ROW_GROUP_NAME", rowField };
     } else if (isColHeader) {
       const colIndex = col - rowHeadersWidth;
-      const domain = this.getColHeaderDomain(colIndex, row, pivotStyle);
-      if (!domain) {
-        return EMPTY_PIVOT_CELL;
-      }
-      const isMeasure = domain.at(-1)?.field === "measure";
-      if (isMeasure) {
-        const measure = domain.at(-1)?.value?.toString() || "";
-        return { type: "MEASURE_HEADER", domain: domain.slice(0, -1), measure };
-      }
-      return { type: "HEADER", domain, dimension: "COL" };
+      return this.getHeaderCell(this.getColHeaderDomain(colIndex, row, pivotStyle), "COL");
     } else if (isRowHeader) {
       const rowIndex = row - colHeadersHeight;
-      const domain = this.getRowHeaderDomain(col, rowIndex, pivotStyle);
-      return domain ? { type: "HEADER", domain, dimension: "ROW" } : EMPTY_PIVOT_CELL;
+      return this.getHeaderCell(this.getRowHeaderDomain(col, rowIndex, pivotStyle), "ROW");
     } else if (isPivotValue) {
       const rowIndex = row - colHeadersHeight;
       const colIndex = col - rowHeadersWidth;
       if (!pivotStyle.displayTotals && this.isSubTotalRow(rowIndex, pivotStyle)) {
         return EMPTY_PIVOT_CELL;
       }
+      const measure = this.getMeasure(rowIndex, colIndex, pivotStyle);
+      if (measure === undefined) {
+        // with the measures in the rows, a group header row carries no value
+        return EMPTY_PIVOT_CELL;
+      }
       const domain = [
         ...this.getRowDomain(rowIndex, pivotStyle),
         ...this.getColDomain(colIndex, pivotStyle),
       ];
-      const measure = this.getColMeasure(colIndex, pivotStyle);
       return { type: "VALUE", domain, measure };
     }
 
     return EMPTY_PIVOT_CELL;
+  }
+
+  /**
+   * The header cell of a group of that dimension. A group ending with a measure
+   * displays the measure name rather than the group value.
+   */
+  private getHeaderCell(domain: PivotDomain | undefined, dimension: Dimension): PivotTableCell {
+    if (!domain) {
+      return EMPTY_PIVOT_CELL;
+    }
+    const lastNode = domain.at(-1);
+    if (lastNode?.field === "measure") {
+      return {
+        type: "MEASURE_HEADER",
+        domain: domain.slice(0, -1),
+        measure: lastNode.value?.toString() || "",
+      };
+    }
+    return { type: "HEADER", domain, dimension };
   }
 
   private getColHeaderDomain(colIndex: number, row: number, pivotStyle: Required<PivotStyle>) {
@@ -298,24 +348,50 @@ export class SpreadsheetPivotTable {
     return pivotRow && this.getDomain(pivotRow);
   }
 
+  /** The group of the data row at that index, i.e. the deepest row header above it */
+  private getRowGroup(rowIndex: number, pivotStyle: Required<PivotStyle>) {
+    return this.getRowAxis(pivotStyle).headers.at(-1)?.[rowIndex];
+  }
+
+  /** The group of the data column at that index, i.e. the deepest column header above it */
+  private getColGroup(colIndex: number, pivotStyle: Required<PivotStyle>) {
+    return this.getColumnAxis(pivotStyle).headers.at(-1)?.[colIndex];
+  }
+
+  /** The domain of a group, without the measure it may end with */
+  private getGroupDomain(group: PivotTableGroup | undefined) {
+    if (!group) {
+      return [];
+    }
+    const domain = this.getDomain(group);
+    return domain.at(-1)?.field === "measure" ? domain.slice(0, -1) : domain;
+  }
+
   private getRowDomain(rowIndex: number, pivotStyle: Required<PivotStyle>) {
-    const { headers } = this.getRowAxis(pivotStyle);
-    const row = headers.at(-1)?.[rowIndex];
-    return row ? this.getDomain(row) : [];
+    return this.getGroupDomain(this.getRowGroup(rowIndex, pivotStyle));
   }
 
   private getColDomain(colIndex: number, pivotStyle: Required<PivotStyle>) {
-    const { headers } = this.getColumnAxis(pivotStyle);
-    const col = headers.at(-1)?.[colIndex];
-    return col ? this.getDomain(col).slice(0, -1) : []; // slice to drop the measure
+    return this.getGroupDomain(this.getColGroup(colIndex, pivotStyle));
   }
 
-  private getColMeasure(colIndex: number, pivotStyle: Required<PivotStyle>) {
-    const { measures } = this.getColumnAxis(pivotStyle);
-    return measures[colIndex % measures.length];
+  /**
+   * The measure of a data cell, taken from the axis holding the measures.
+   * Undefined when that cell displays no value, i.e. when the measures are in
+   * the rows and the row only holds a group header.
+   */
+  private getMeasure(rowIndex: number, colIndex: number, pivotStyle: Required<PivotStyle>) {
+    const group =
+      pivotStyle.measurePosition === "row"
+        ? this.getRowGroup(rowIndex, pivotStyle)
+        : this.getColGroup(colIndex, pivotStyle);
+    if (group?.fields.at(-1) !== "measure") {
+      return undefined;
+    }
+    return group.values.at(-1)?.toString();
   }
 
-  private getRowHeadersWidth(pivotStyle: Required<PivotStyle>) {
+  getRowHeadersWidth(pivotStyle: Required<PivotStyle>) {
     return this.getRowAxis(pivotStyle).headers.length;
   }
 
@@ -436,13 +512,8 @@ export class SpreadsheetPivotTable {
 
   getPivotTableDimensions(pivotStyle: Required<PivotStyle>) {
     const cells = this.getPivotCells(pivotStyle);
-    let numberOfHeaderRows = 0;
-    if (pivotStyle.displayColumnHeaders) {
-      numberOfHeaderRows = this.getColHeadersHeight(pivotStyle) - 1;
-    }
-    if (pivotStyle.displayMeasuresRow) {
-      numberOfHeaderRows++;
-    }
+    const numberOfHeaderRows =
+      this.getColHeadersHeight(pivotStyle) - this.getSkippedRows(pivotStyle).size;
 
     return {
       numberOfCols: Math.min(

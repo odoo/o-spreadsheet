@@ -100,6 +100,25 @@ describe("Spreadsheet pivot side panel", () => {
     });
   });
 
+  test("Can move the measures to the rows with the side panel", async () => {
+    expect(".o-pivot-measure-position .selected").toHaveAttribute("data-id", "col");
+
+    await click(fixture, ".o-pivot-measure-position button[data-id='row']");
+
+    expect(model.getters.getPivotCoreDefinition("1").style?.measurePosition).toBe("row");
+    expect(".o-pivot-measure-position .selected").toHaveAttribute("data-id", "row");
+  });
+
+  test("The measure titles option is only displayed with the measures in the columns", async () => {
+    expect("input[name='displayMeasuresRow']").toHaveCount(1);
+
+    await click(fixture, ".o-pivot-measure-position button[data-id='row']");
+    expect("input[name='displayMeasuresRow']").toHaveCount(0);
+
+    await click(fixture, ".o-pivot-measure-position button[data-id='col']");
+    expect("input[name='displayMeasuresRow']").toHaveCount(1);
+  });
+
   test("Editing the pivot style will warn the user if the sheet has only static pivot cells", async () => {
     setCellContent(model, "E1", "=PIVOT.HEADER(1)");
     await setInputValueAndTrigger("input.o-pivot-n-of-rows", "12");

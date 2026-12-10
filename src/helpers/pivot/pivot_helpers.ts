@@ -47,6 +47,7 @@ export const DEFAULT_PIVOT_STYLE: Required<PivotStyle> = {
   bandedColumns: false,
   hasFilters: false,
   tabularForm: false,
+  measurePosition: "col",
 };
 
 const AGGREGATOR_NAMES = {
@@ -517,6 +518,7 @@ export function getPivotStyleFromFnArgs(
     bandedColumns: style?.bandedColumns ?? DEFAULT_PIVOT_STYLE.bandedColumns,
     hasFilters: style?.hasFilters ?? DEFAULT_PIVOT_STYLE.hasFilters,
     tabularForm: style?.tabularForm ?? DEFAULT_PIVOT_STYLE.tabularForm,
+    measurePosition: style?.measurePosition ?? DEFAULT_PIVOT_STYLE.measurePosition,
   };
 }
 

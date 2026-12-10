@@ -271,4 +271,5 @@ export interface PivotStyle {
   bandedColumns?: boolean;
   hasFilters?: boolean;
   tabularForm?: boolean;
+  measurePosition?: "col" | "row";
 }

@@ -979,6 +979,10 @@ export const PIVOT = {
             result[col].push(pivot.getPivotCellValueAndFormat(pivotCell.measure, pivotCell.domain));
             break;
           case "ROW_GROUP_NAME":
+            if (pivotCell.rowField === "measure") {
+              result[col].push({ value: _t("Values") });
+              break;
+            }
             const fieldName = pivot.definition.rows.find(
               (row) => row.nameWithGranularity === pivotCell.rowField
             )?.displayName;

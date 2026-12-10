@@ -13,6 +13,7 @@ import { resetMapValueDimensionDate } from "../../../src/helpers/pivot/spreadshe
 import { PIVOT_TABLE_PRESETS } from "../../../src/helpers/pivot_table_presets";
 import { positions, toZone } from "../../../src/helpers/zones";
 import { CellValue, CellValueType } from "../../../src/types/cells";
+import { SpreadsheetPivotCoreDefinition } from "../../../src/types/pivot";
 import {
   addColumns,
   addRows,
@@ -2745,6 +2746,285 @@ describe("Spreadsheet Pivot", () => {
     });
     setCellContent(model, "A25", "=PIVOT(1)");
     expect(getEvaluatedCell(model, "A25").value).toBe("My pivot");
+  });
+
+  describe("Pivot measures in rows", () => {
+    // prettier-ignore
+    const salesGrid = {
+      A1: "Continent", B1: "City",     C1: "Year", D1: "Price",
+      A2: "Europe",    B2: "Brussels", C2: "2024", D2: "10",
+      A3: "Europe",    B3: "Brussels", C3: "2025", D3: "20",
+      A4: "Europe",    B4: "Paris",    C4: "2024", D4: "30",
+      A5: "America",   B5: "NY",       C5: "2025", D5: "40",
+    };
+
+    function createModelWithMeasuresInRows(
+      definition: Partial<SpreadsheetPivotCoreDefinition> = {}
+    ) {
+      const model = createModelFromGrid(salesGrid);
+      addPivot(model, "A1:D5", {
+        columns: [],
+        rows: [{ fieldName: "Continent" }],
+        measures: [
+          { id: "Price:sum", fieldName: "Price", aggregator: "sum" },
+          { id: "__count", fieldName: "__count", aggregator: "sum" },
+        ],
+        ...definition,
+        style: { measurePosition: "row", ...definition.style },
+      });
+      setCellContent(model, "F1", "=PIVOT(1)");
+      return model;
+    }
+
+    test("Each row group is a header followed by one row per measure", () => {
+      const model = createModelWithMeasuresInRows();
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "F1:G10")).toEqual([
+        ["Pivot",   "Total"],
+        ["Europe",  ""     ],
+        ["Price",   "60"   ],
+        ["Count",   "3"    ],
+        ["America", ""     ],
+        ["Price",   "40"   ],
+        ["Count",   "1"    ],
+        ["Total",   ""     ],
+        ["Price",   "100"  ],
+        ["Count",   "4"    ],
+      ]);
+    });
+
+    test("Subtotals and the grand total have their own measure rows", () => {
+      const model = createModelWithMeasuresInRows({
+        rows: [{ fieldName: "Continent" }, { fieldName: "City" }],
+      });
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "F1:G19")).toEqual([
+        ["Pivot",    "Total"],
+        ["Europe",   ""     ],
+        ["Price",    "60"   ],
+        ["Count",    "3"    ],
+        ["Brussels", ""     ],
+        ["Price",    "30"   ],
+        ["Count",    "2"    ],
+        ["Paris",    ""     ],
+        ["Price",    "30"   ],
+        ["Count",    "1"    ],
+        ["America",  ""     ],
+        ["Price",    "40"   ],
+        ["Count",    "1"    ],
+        ["NY",       ""     ],
+        ["Price",    "40"   ],
+        ["Count",    "1"    ],
+        ["Total",    ""     ],
+        ["Price",    "100"  ],
+        ["Count",    "4"    ],
+      ]);
+    });
+
+    test("The columns only hold the column group bys", () => {
+      const model = createModelWithMeasuresInRows({ columns: [{ fieldName: "Year" }] });
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "F1:I10")).toEqual([
+        ["Pivot",   "2024", "2025", "Total"],
+        ["Europe",  "",     "",     ""     ],
+        ["Price",   "40",   "20",   "60"   ],
+        ["Count",   "2",    "1",    "3"    ],
+        ["America", "",     "",     ""     ],
+        ["Price",   "",     "40",   "40"   ],
+        ["Count",   "",     "1",    "1"    ],
+        ["Total",   "",     "",     ""     ],
+        ["Price",   "40",   "60",   "100"  ],
+        ["Count",   "2",    "2",    "4"    ],
+      ]);
+    });
+
+    test("Without totals, only the deepest groups have measure rows", () => {
+      const model = createModelWithMeasuresInRows({
+        rows: [{ fieldName: "Continent" }, { fieldName: "City" }],
+        style: { measurePosition: "row", displayTotals: false },
+      });
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "F1:G12")).toEqual([
+        ["Pivot",    "Total"],
+        ["Europe",   ""     ],
+        ["Brussels", ""     ],
+        ["Price",    "30"   ],
+        ["Count",    "2"    ],
+        ["Paris",    ""     ],
+        ["Price",    "30"   ],
+        ["Count",    "1"    ],
+        ["America",  ""     ],
+        ["NY",       ""     ],
+        ["Price",    "40"   ],
+        ["Count",    "1"    ],
+      ]);
+    });
+
+    test("Hiding the column titles hides every column header line", () => {
+      const model = createModelWithMeasuresInRows({
+        style: { measurePosition: "row", displayColumnHeaders: false },
+      });
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "F1:G9")).toEqual([
+        ["Europe",  ""   ],
+        ["Price",   "60" ],
+        ["Count",   "3"  ],
+        ["America", ""   ],
+        ["Price",   "40" ],
+        ["Count",   "1"  ],
+        ["Total",   ""   ],
+        ["Price",   "100"],
+        ["Count",   "4"  ],
+      ]);
+    });
+
+    test("Hiding the measure titles has no effect", () => {
+      const model = createModelWithMeasuresInRows();
+      const grid = getEvaluatedGrid(model, "F1:G10");
+      updatePivot(model, "1", { style: { measurePosition: "row", displayMeasuresRow: false } });
+      expect(getEvaluatedGrid(model, "F1:G10")).toEqual(grid);
+    });
+
+    test("Without any row group by, the measures are under the grand total", () => {
+      const model = createModelWithMeasuresInRows({ rows: [] });
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "F1:G5")).toEqual([
+        ["Pivot", "Total"],
+        ["Total", ""     ],
+        ["Price", "100"  ],
+        ["Count", "4"    ],
+        ["",      ""     ],
+      ]);
+    });
+
+    test("The number of rows limits the measure rows as well", () => {
+      const model = createModelWithMeasuresInRows({
+        style: { measurePosition: "row", numberOfRows: 3 },
+      });
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "F1:G5")).toEqual([
+        ["Pivot",   "Total"],
+        ["Europe",  ""     ],
+        ["Price",   "60"   ],
+        ["Count",   "3"    ],
+        ["",        ""     ],
+      ]);
+    });
+
+    test("Collapsing a group hides the measure rows of its children", () => {
+      const model = createModelWithMeasuresInRows({
+        rows: [{ fieldName: "Continent" }, { fieldName: "City" }],
+        collapsedDomains: {
+          COL: [],
+          ROW: [[{ type: "char", field: "Continent", value: "Europe" }]],
+        },
+      });
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "F1:G13")).toEqual([
+        ["Pivot",   "Total"],
+        ["Europe",  ""     ],
+        ["Price",   "60"   ],
+        ["Count",   "3"    ],
+        ["America", ""     ],
+        ["Price",   "40"   ],
+        ["Count",   "1"    ],
+        ["NY",      ""     ],
+        ["Price",   "40"   ],
+        ["Count",   "1"    ],
+        ["Total",   ""     ],
+        ["Price",   "100"  ],
+        ["Count",   "4"    ],
+      ]);
+    });
+
+    test("Moving the measures back to the columns re-renders the pivot", () => {
+      const model = createModelWithMeasuresInRows();
+      updatePivot(model, "1", { style: { measurePosition: "col" } });
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "F1:H6")).toEqual([
+        ["Pivot",   "Total",  ""     ],
+        ["",        "Price",  "Count"],
+        ["Europe",  "60",     "3"    ],
+        ["America", "40",     "1"    ],
+        ["Total",   "100",    "4"    ],
+        ["",        "",       ""     ],
+      ]);
+    });
+
+    test("A pivot without any measure does not crash", () => {
+      const model = createModelWithMeasuresInRows({ measures: [] });
+      expect(getEvaluatedCell(model, "F1").value).toBe("Pivot");
+    });
+
+    test("Measure rows are indented one level below their group header", () => {
+      const model = createModelWithMeasuresInRows({
+        rows: [{ fieldName: "Continent" }, { fieldName: "City" }],
+      });
+      const sheetId = model.getters.getActiveSheetId();
+      const margins = positions(toZone("F1:F7")).map(
+        (position) => model.getters.getCellIcons({ sheetId, ...position })[0]?.margin ?? 0
+      );
+      // "Europe" has a collapse icon, so its margin is the icon margin
+      expect(margins).toEqual([
+        0, // Pivot
+        GRID_ICON_MARGIN * 2, // Europe
+        PIVOT_INDENT, // Price of Europe
+        PIVOT_INDENT, // Count of Europe
+        PIVOT_INDENT, // Brussels
+        2 * PIVOT_INDENT, // Price of Brussels
+        2 * PIVOT_INDENT, // Count of Brussels
+      ]);
+    });
+
+    test("The grand total measure rows are indented once", () => {
+      const model = createModelWithMeasuresInRows({ rows: [] });
+      const sheetId = model.getters.getActiveSheetId();
+      const margins = positions(toZone("F2:F4")).map(
+        (position) => model.getters.getCellIcons({ sheetId, ...position })[0]?.margin ?? 0
+      );
+      expect(margins).toEqual([0, PIVOT_INDENT, PIVOT_INDENT]);
+    });
+
+    test("Tabular form adds a last row header column with the measures", () => {
+      const model = createModelWithMeasuresInRows({
+        rows: [{ fieldName: "Continent" }, { fieldName: "City" }],
+        style: { measurePosition: "row", tabularForm: true },
+      });
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "F1:I9")).toEqual([
+        ["Continent", "City",     "Values", "Total"],
+        ["Europe",    "Brussels", "Price",  "30"   ],
+        ["Europe",    "Brussels", "Count",  "2"    ],
+        ["Europe",    "Paris",    "Price",  "30"   ],
+        ["Europe",    "Paris",    "Count",  "1"    ],
+        ["America",   "NY",       "Price",  "40"   ],
+        ["America",   "NY",       "Count",  "1"    ],
+        ["Total",     "",         "Price",  "100"  ],
+        ["Total",     "",         "Count",  "4"    ],
+      ]);
+    });
+
+    test("Splitting the pivot keeps the measures in the rows", () => {
+      const model = createModelWithMeasuresInRows();
+      const dynamicGrid = removeFalsyAttributes(getGrid(model, "F1:G10"));
+
+      const sheetId = model.getters.getActiveSheetId();
+      model.dispatch("SPLIT_PIVOT_FORMULA", { sheetId, col: 5, row: 0, pivotId: "1" });
+
+      delete dynamicGrid["F1"]; // the pivot title is removed in split
+      expect(removeFalsyAttributes(getGrid(model, "F1:G10"))).toMatchObject(dynamicGrid);
+    });
+
+    test("Tabular form has no indent icons", () => {
+      const model = createModelWithMeasuresInRows({
+        rows: [{ fieldName: "Continent" }, { fieldName: "City" }],
+        style: { measurePosition: "row", tabularForm: true },
+      });
+      const sheetId = model.getters.getActiveSheetId();
+      for (const position of positions(toZone("F1:H9"))) {
+        expect(model.getters.getCellIcons({ sheetId, ...position })).toEqual([]);
+      }
+    });
   });
 });
 

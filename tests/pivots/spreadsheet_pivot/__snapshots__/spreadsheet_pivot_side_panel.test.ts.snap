@@ -414,6 +414,41 @@ exports[`Spreadsheet pivot side panel It should correctly be displayed 1`] = `
                           </label>
                         </div>
                       </div>
+                      
+                      <div
+                        class="row mb-2 align-items-center o-pivot-measure-position"
+                      >
+                        <div
+                          class="col-6"
+                        >
+                          Measures in:
+                        </div>
+                        <div
+                          class="col-6 d-flex align-items-center"
+                        >
+                          <div
+                            class="d-flex w-100 o-badge-selection"
+                          >
+                            <button
+                              class="flex-grow-1 o-button selected"
+                              data-id="col"
+                            >
+                              
+                              Columns
+                              
+                            </button>
+                            <button
+                              class="flex-grow-1 o-button"
+                              data-id="row"
+                            >
+                              
+                              Rows
+                              
+                            </button>
+                            
+                          </div>
+                        </div>
+                      </div>
                       <div
                         class="row mb-2 align-items-center"
                       >
@@ -1380,6 +1415,41 @@ exports[`Spreadsheet pivot side panel It should display only the selection input
                             />
                             
                           </label>
+                        </div>
+                      </div>
+                      
+                      <div
+                        class="row mb-2 align-items-center o-pivot-measure-position"
+                      >
+                        <div
+                          class="col-6"
+                        >
+                          Measures in:
+                        </div>
+                        <div
+                          class="col-6 d-flex align-items-center"
+                        >
+                          <div
+                            class="d-flex w-100 o-badge-selection"
+                          >
+                            <button
+                              class="flex-grow-1 o-button selected"
+                              data-id="col"
+                            >
+                              
+                              Columns
+                              
+                            </button>
+                            <button
+                              class="flex-grow-1 o-button"
+                              data-id="row"
+                            >
+                              
+                              Rows
+                              
+                            </button>
+                            
+                          </div>
                         </div>
                       </div>
                       <div

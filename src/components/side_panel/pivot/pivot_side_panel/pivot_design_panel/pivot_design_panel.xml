@@ -50,13 +50,23 @@
                   />
                 </div>
               </div>
-              <div class="row mb-2 align-items-center">
+              <div class="row mb-2 align-items-center" t-if="this.measurePosition === 'col'">
                 <div class="col-6">Show measure titles:</div>
                 <div class="col-6 d-flex align-items-center">
                   <Checkbox
                     name="'displayMeasuresRow'"
                     value="this.pivotStyle.displayMeasuresRow ?? this.defaultStyle.displayMeasuresRow"
                     onChange="(val) => this.updatePivotStyleProperty('displayMeasuresRow', val)"
+                  />
+                </div>
+              </div>
+              <div class="row mb-2 align-items-center o-pivot-measure-position">
+                <div class="col-6">Measures in:</div>
+                <div class="col-6 d-flex align-items-center">
+                  <BadgeSelection
+                    choices="this.measurePositionChoices"
+                    onChange="(val) => this.updatePivotStyleProperty('measurePosition', val)"
+                    selectedValue="this.measurePosition"
                   />
                 </div>
               </div>

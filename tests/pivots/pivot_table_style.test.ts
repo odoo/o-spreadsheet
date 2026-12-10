@@ -180,6 +180,24 @@ describe("Pivot table style", () => {
     });
   });
 
+  test("There is no measure header row when the measures are in the rows", () => {
+    tableStyle.wholeTable = { style: wholePivotStyle };
+    tableStyle.headerRow = { style: headerRowStyle };
+    tableStyle.measureHeader = { style: measureHeaderStyle };
+
+    updatePivot(model, "1", {
+      rows: [{ fieldName: "Created on", granularity: "year" }],
+      style: { tableStyleId: "TestStyle", measurePosition: "row" },
+    });
+
+    // prettier-ignore
+    expect(getGridStyle(model)).toMatchObject({
+      A25: headerRowStyle,          B25: headerRowStyle,        // Header Row
+      A26: wholePivotStyle,         B26: wholePivotStyle,       // Created on - Year (2024)
+      A27: wholePivotStyle,         B27: wholePivotStyle,       // Expected Revenue
+    });
+  });
+
   test("Header style is not displayed if the headers are not displayed", () => {
     tableStyle.wholeTable = { style: wholePivotStyle };
     tableStyle.headerRow = { style: headerRowStyle };

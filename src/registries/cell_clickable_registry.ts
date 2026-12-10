@@ -1,6 +1,10 @@
 import { ClickableCellSortIcon } from "../components/dashboard/clickable_cell_sort_icon/clickable_cell_sort_icon";
 import { openLink } from "../helpers/links";
-import { canSortPivot, sortPivot } from "../helpers/pivot/pivot_menu_items";
+import {
+  canSortPivot,
+  isSortableMeasureHeader,
+  sortPivot,
+} from "../helpers/pivot/pivot_menu_items";
 import { _t } from "../translation";
 import { Getters, RenderingGetters } from "../types/getters";
 import { CellPosition, SortDirection } from "../types/misc";
@@ -44,8 +48,7 @@ clickableCellRegistry.add("dashboard_pivot_sorting", {
     if (!getters.isDashboard()) {
       return false;
     }
-    const pivotCell = getters.getPivotCellFromPosition(position);
-    return canSortPivot(getters, position) && pivotCell.type === "MEASURE_HEADER";
+    return canSortPivot(getters, position) && isSortableMeasureHeader(getters, position);
   },
   execute: (position: CellPosition, env: SpreadsheetActionEnv) => {
     sortPivot(env, position, getNextSortDirection(env.model().getters, position));

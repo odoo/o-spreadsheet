@@ -31,8 +31,8 @@ export class PivotAxis {
     this.options = options;
     this.headers =
       this.options.shape === "matrix"
-        ? this.buildHeadersMatrix(depthCount, options.repeatedHeaders)
-        : [[...this.groups]];
+        ? this.buildHeadersMatrix(depthCount)
+        : this.buildCompactHeadersMatrix();
   }
 
   get size() {
@@ -43,13 +43,19 @@ export class PivotAxis {
     return this.options.axisHasMeasures ? this.measures.length : 1;
   }
 
-  private buildHeadersMatrix(
-    depthCount: number,
-    repeatedHeaders: boolean
-  ): (PivotTableGroup | undefined)[][] {
-    const leaves = this.groups.filter(
-      (group, i) => !this.groups[i + 1] || this.groups[i + 1].fields.length <= group.fields.length
-    );
+  /**
+   * A leaf is a group with no deeper group below it. Only leaves occupy a data
+   * column (or row): the other groups are only displayed as spanning headers,
+   * and as subtotals in a compact axis.
+   */
+  private isLeaf(index: number) {
+    const group = this.groups[index];
+    const next = this.groups[index + 1];
+    return !next || next.fields.length <= group.fields.length;
+  }
+
+  private buildHeadersMatrix(depthCount: number): (PivotTableGroup | undefined)[][] {
+    const leaves = this.groups.filter((_, i) => this.isLeaf(i));
 
     const leafWidth = this.leafWidth;
     const width = leaves.length * leafWidth;
@@ -63,20 +69,30 @@ export class PivotAxis {
         const leaf = leaves[i];
         if (leaf.fields.length === 0) {
           if (depth === grandTotalDepth) {
-            headers[i * leafWidth] = { fields: [], values: [] };
+            const grandTotal = { fields: [], values: [] };
+            const repeat = this.options.repeatedHeaders ? leafWidth : 1;
+            for (let j = 0; j < repeat; j++) {
+              headers[i * leafWidth + j] = grandTotal;
+            }
           }
           continue;
         }
         if (depth >= leaf.fields.length) {
           continue; // no header at that depth, below a collapsed group
         }
-        if (!repeatedHeaders && this.sharesPrefix(leaves[i - 1], leaf, depth + 1)) {
+        if (!this.options.repeatedHeaders && this.sharesPrefix(leaves[i - 1], leaf, depth + 1)) {
           continue; // covered by the header of the previous leaf
         }
-        headers[i * leafWidth] = {
+        const header = {
           fields: leaf.fields.slice(0, depth + 1),
           values: leaf.values.slice(0, depth + 1),
         };
+        // a header sits on the first cell it covers, unless it is repeated on
+        // each of them
+        const repeat = this.options.repeatedHeaders ? leafWidth : 1;
+        for (let j = 0; j < repeat; j++) {
+          headers[i * leafWidth + j] = header;
+        }
       }
       matrix.push(headers);
     }
@@ -95,6 +111,37 @@ export class PivotAxis {
     }
 
     return matrix;
+  }
+
+  /**
+   * A compact axis holds every group on a single line, subtotals included. With
+   * measures on this axis, each group carrying values becomes a header without
+   * values of its own, followed by one line per measure. Subtotals and the grand
+   * total only carry values when the totals are displayed.
+   */
+  private buildCompactHeadersMatrix(): (PivotTableGroup | undefined)[][] {
+    if (!this.options.axisHasMeasures) {
+      return [[...this.groups]];
+    }
+    if (this.measures.length === 0) {
+      return [[]];
+    }
+
+    const groupsWithMeasures: PivotTableGroup[] = [];
+    for (let i = 0; i < this.groups.length; i++) {
+      const group = this.groups[i];
+      groupsWithMeasures.push(group);
+      if (!this.isLeaf(i) && !this.options.hasGrandTotal) {
+        continue; // a subtotal without any value to display
+      }
+      for (const measure of this.measures) {
+        groupsWithMeasures.push({
+          fields: [...group.fields, "measure"],
+          values: [...group.values, measure],
+        });
+      }
+    }
+    return [groupsWithMeasures];
   }
 
   /**

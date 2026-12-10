@@ -2,19 +2,21 @@ import { useProps } from "@odoo/owl";
 import { provideAndUsePlugin } from "../../../../../helpers/owl3_helpers";
 import { DEFAULT_PIVOT_STYLE } from "../../../../../helpers/pivot/pivot_helpers";
 import { PIVOT_TABLE_PRESETS } from "../../../../../helpers/pivot_table_presets";
+import { _t } from "../../../../../translation";
 import { PivotStyle } from "../../../../../types/pivot";
 import { TableConfig, TableStyle } from "../../../../../types/table";
 import { NumberInput } from "../../../../number_input/number_input";
 import { OSComponent } from "../../../../os_component";
 import { types } from "../../../../props_validation";
 import { TableStylePicker } from "../../../../tables/table_style_picker/table_style_picker";
+import { BadgeSelection } from "../../../components/badge_selection/badge_selection";
 import { Checkbox } from "../../../components/checkbox/checkbox";
 import { Section } from "../../../components/section/section";
 import { PivotSidePanelPlugin } from "../pivot_side_panel_plugin";
 
 export class PivotDesignPanel extends OSComponent {
   static template = "o-spreadsheet-PivotDesignPanel";
-  static components = { Section, Checkbox, NumberInput, TableStylePicker };
+  static components = { Section, Checkbox, NumberInput, TableStylePicker, BadgeSelection };
 
   protected props = useProps({
     pivotId: types.UID(),
@@ -43,6 +45,17 @@ export class PivotDesignPanel extends OSComponent {
 
   get defaultStyle() {
     return DEFAULT_PIVOT_STYLE;
+  }
+
+  get measurePosition() {
+    return this.pivotStyle.measurePosition ?? DEFAULT_PIVOT_STYLE.measurePosition;
+  }
+
+  get measurePositionChoices() {
+    return [
+      { value: "col", label: _t("Columns") },
+      { value: "row", label: _t("Rows") },
+    ];
   }
 
   get tableConfig(): TableConfig {

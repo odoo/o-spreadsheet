@@ -20,6 +20,7 @@ import { cellPositions } from "../zones";
 import { domainToColRowDomain } from "./pivot_domain_helpers";
 import {
   addDimensionToPivotDefinition,
+  DEFAULT_PIVOT_STYLE,
   getCustomFieldWithParentField,
   getUniquePivotGroupName,
   removePivotGroupsContainingValues,
@@ -374,6 +375,20 @@ export function canSortPivot(getters: Getters, position: CellPosition): boolean 
   }
   const pivotCell = getters.getPivotCellFromPosition(position);
   return pivotCell.type === "VALUE" || pivotCell.type === "MEASURE_HEADER";
+}
+
+/**
+ * Sorting a pivot sorts its rows by the values of a column, so only the measure
+ * headers of the column axis are sortable. With the measures in the rows, every
+ * measure header would otherwise sort by the very same grand total column.
+ */
+export function isSortableMeasureHeader(getters: Getters, position: CellPosition): boolean {
+  const pivotCell = getters.getPivotCellFromPosition(position);
+  if (pivotCell.type !== "MEASURE_HEADER") {
+    return false;
+  }
+  const pivotStyle = getters.getPivotStyleAtPosition(position)?.pivotStyle;
+  return (pivotStyle ?? DEFAULT_PIVOT_STYLE).measurePosition === "col";
 }
 
 export function sortPivot(
