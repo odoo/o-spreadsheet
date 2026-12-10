@@ -606,6 +606,10 @@ describe("Converting AST to string", () => {
     expect(astToFormula(parse("+5"))).toBe("+5");
   });
 
+  test("qetztqt numbers", () => {
+    expect(astToFormula(parse("A.:A"))).toBe("A.:A");
+  });
+
   test.each(["=SUM(1, 2)", "=SUM(1,)", "=SUM(,2)", "=SUM(,)"])(
     "Parsed function args always matched to ARG_SEPARATORS when possible",
     (string) => {

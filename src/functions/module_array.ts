@@ -1,3 +1,4 @@
+import { trimMatrix } from "../helpers/formulas";
 import { evaluationResultToDisplayString } from "../helpers/matrix";
 import { _t } from "../translation";
 import { CellErrorType, EvaluationError, NotAvailableError } from "../types/errors";
@@ -290,6 +291,34 @@ export const EXPAND = {
     return generateMatrix(_nbColumns, _nbRows, (col, row) =>
       col >= _array.length || row >= _array[col].length ? padWith : _array[col][row]
     );
+  },
+  isExported: true,
+} satisfies AddFunctionDescription;
+
+// -----------------------------------------------------------------------------
+// TRIMRANGE
+// -----------------------------------------------------------------------------
+export const TRIMRANGE = {
+  description: _t("Excludes emptys rows and/or columns from a range."),
+  args: [
+    arg("range (any, range<any>)", _t("The range to trim.")),
+    arg("trim_rows (number, optional)", _t("Specifies which rows to trim.")),
+    arg("trim_cols (number, optional)", _t("Specifies which columns to trim.")),
+  ],
+  computeArray: function (
+    arg: Arg,
+    trim_rows: Maybe<FunctionResultObject> = { value: 3 },
+    trim_cols: Maybe<FunctionResultObject> = { value: 3 }
+  ) {
+    const _array = toMatrix(arg);
+    const _trim_rows = toInteger(trim_rows.value, this.locale);
+    const _trim_cols = toInteger(trim_cols.value, this.locale);
+    if (![0, 1, 2, 3].includes(_trim_rows) || ![0, 1, 2, 3].includes(_trim_cols)) {
+      return new EvaluationError(
+        _t("The trim_rows and trim_cols arguments must be between 0 and 3.")
+      );
+    }
+    return trimMatrix(_array, _trim_rows, _trim_cols);
   },
   isExported: true,
 } satisfies AddFunctionDescription;

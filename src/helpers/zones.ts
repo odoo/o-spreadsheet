@@ -56,7 +56,12 @@ function toZoneWithoutBoundaryChanges(xc: string): UnboundedZone {
     hasHeader = true;
   }
   consumeSpaces(chars);
-  if (chars.current === ":") {
+  if (chars.current === ":" || chars.current === ".") {
+    if (chars.currentStartsWith(".:.")) {
+      chars.advanceBy(2);
+    } else if (chars.currentStartsWith(":.") || chars.currentStartsWith(".:")) {
+      chars.advanceBy(1);
+    }
     chars.advanceBy(1);
     consumeSpaces(chars);
     const rightLetters = consumeLetters(chars);

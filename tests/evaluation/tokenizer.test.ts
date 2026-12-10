@@ -239,6 +239,15 @@ describe("tokenizer", () => {
     ]);
   });
 
+  test("ezgtzg", () => {
+    expect(tokenize("=A.:A")).toEqual([
+      { type: "OPERATOR", value: "=" },
+      { type: "SYMBOL", value: "A" },
+      { type: "OPERATOR", value: ".:" },
+      { type: "SYMBOL", value: "A" },
+    ]);
+  });
+
   test("reference and sheets", () => {
     expect(tokenize("=Sheet1!A1")).toEqual([
       { type: "OPERATOR", value: "=" },

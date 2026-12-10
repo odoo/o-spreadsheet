@@ -7,10 +7,10 @@ const colHeader = new RegExp(/^\$?([A-Z]{1,3})+$/, "i");
 const rowHeader = new RegExp(/^\$?([0-9]{1,7})+$/, "i");
 const colReference = new RegExp(/^\s*('.+'!|[^']+!)?\$?([A-Z]{1,3})$/, "i");
 const rowReference = new RegExp(/^\s*('.+'!|[^']+!)?\$?([0-9]{1,7})$/, "i");
-const fullRowXc = /(\$?[A-Z]{1,3})?\$?[0-9]{1,7}\s*:\s*(\$?[A-Z]{1,3})?\$?[0-9]{1,7}\s*/i;
-const fullColXc = /\$?[A-Z]{1,3}(\$?[0-9]{1,7})?\s*:\s*\$?[A-Z]{1,3}(\$?[0-9]{1,7})?\s*/i;
+const fullRowXc = /(\$?[A-Z]{1,3})?\$?[0-9]{1,7}\s*\.?:\.?\s*(\$?[A-Z]{1,3})?\$?[0-9]{1,7}\s*/i;
+const fullColXc = /\$?[A-Z]{1,3}(\$?[0-9]{1,7})?\s*\.?:\.?\s*\$?[A-Z]{1,3}(\$?[0-9]{1,7})?\s*/i;
 
-export const rangeReference = new RegExp(
+export const rangeReference = new RegExp( //il faut changer cette regex
   /^\s*('.+'!|[^']+!)?/.source +
     "(" +
     [cellReference.source, fullRowXc.source, fullColXc.source].join("|") +
@@ -167,4 +167,12 @@ function isRowFixed(xc: string) {
 
 function isColAndRowFixed(xc: string) {
   return xc.startsWith("$") && xc.length > 1 && xc.slice(1).includes("$");
+}
+
+export function isTrimmedBefore(xc: string) {
+  return xc.includes(".:");
+}
+
+export function isTrimmedAfter(xc: string) {
+  return xc.includes(":.");
 }

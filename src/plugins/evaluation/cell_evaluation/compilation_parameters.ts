@@ -1,3 +1,4 @@
+import { trimMatrix } from "../../../helpers/formulas";
 import { isZoneValid } from "../../../helpers/zones";
 import { _t } from "../../../translation";
 import { EvaluatedCell } from "../../../types/cells";
@@ -88,7 +89,7 @@ class CompilationParametersBuilder {
    * Note that each col is possibly sparse: it only contain the values of cells
    * that are actually present in the grid.
    */
-  private range(range: Range): Matrix<FunctionResultObject> {
+  private range(range: Range, trimMode: number = 0): Matrix<FunctionResultObject> {
     const rangeError = this.getRangeError(range);
     if (rangeError) {
       return [[rangeError]];
@@ -123,6 +124,9 @@ class CompilationParametersBuilder {
     }
 
     this.rangeCache[cacheKey] = matrix;
+    if (trimMode) {
+      return trimMatrix(matrix, trimMode, trimMode);
+    }
     return matrix;
   }
 

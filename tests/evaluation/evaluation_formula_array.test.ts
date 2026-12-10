@@ -57,6 +57,11 @@ describe("evaluate formulas that use/return an array", () => {
     expect(getEvaluatedCell(model, "A2").value).toBe("Hello");
   });
 
+  test("est", () => {
+    setCellContent(model, "B1", "=A.:A");
+    expect(getEvaluatedCell(model, "B1").value).toBe("");
+  });
+
   test("can spread array", () => {
     setCellContent(model, "A1", "=MFILL(2, 2, 42)");
     expect(getEvaluatedCell(model, "A1").value).toBe(42);

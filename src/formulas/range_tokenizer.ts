@@ -80,15 +80,15 @@ const machine: Machine = {
   },
   [State.FullColumnSeparator]: {
     SPACE: goTo(State.FullColumnSeparator),
-    OPERATOR: goTo(State.RightColumnRef, (token) => token.value === ":"),
+    OPERATOR: goTo(State.RightColumnRef, (token) => [":", ".:", ":.", ".:."].includes(token.value)),
   },
   [State.FullRowSeparator]: {
     SPACE: goTo(State.FullRowSeparator),
-    OPERATOR: goTo(State.RightRowRef, (token) => token.value === ":"),
+    OPERATOR: goTo(State.RightRowRef, (token) => [":", ".:", ":.", ".:."].includes(token.value)),
   },
   [State.Separator]: {
     SPACE: goTo(State.Separator),
-    OPERATOR: goTo(State.RightRef, (token) => token.value === ":"),
+    OPERATOR: goTo(State.RightRef, (token) => [":", ".:", ":.", ".:."].includes(token.value)),
   },
   [State.RightRef]: {
     SPACE: goTo(State.RightRef),
@@ -117,6 +117,7 @@ const machine: Machine = {
  * as a single token.
  */
 function matchReference(tokens: Token[]): Token | null {
+  //ici
   let head = 0;
   let transitions = machine[State.LeftRef];
   let matchedTokens: string = "";
