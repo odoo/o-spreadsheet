@@ -103,6 +103,7 @@ import { Highlight } from "../highlight/highlight/highlight";
 import { MenuPopover, MenuState } from "../menu_popover/menu_popover";
 import { OSComponent } from "../os_component";
 import { PaintFormatPlugin } from "../paint_format_button/paint_format_plugin";
+import { ToDynamicPivotButton } from "../pivot_make_dynamic_button/pivot_make_dynamic_button";
 import { CellPopoverPlugin } from "../popover/cell_popover_owl_plugin";
 import { Popover } from "../popover/popover";
 import { PopoverContainerPlugin } from "../popover/popover_container_owl_plugin";
@@ -161,6 +162,7 @@ export class Grid extends OSComponent {
     TableResizer,
     Selection,
     FiguresContainer,
+    ToDynamicPivotButton,
   };
 
   protected props = useProps({

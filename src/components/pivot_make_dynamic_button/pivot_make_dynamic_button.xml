@@ -1,0 +1,20 @@
+<templates>
+  <t t-name="o-spreadsheet-ToDynamicPivotButton">
+    <div
+      class="o-to-dynamic-pivot position-absolute"
+      t-att-class="{ 'o-expanded': this.isExpanded(), 'o-collapsed': !this.isExpanded() }"
+      t-att-style="this.popoverStyle"
+      t-on-mouseenter="this.onMouseEnter"
+      t-on-mouseleave="this.onMouseLeave">
+      <div t-if="!this.isExpanded()" class="o-to-dynamic-pivot-icon" t-out="'⤢'"/>
+      <div t-else="" class="o-to-dynamic-pivot-content d-flex flex-column p-3">
+        <div class="o-to-dynamic-pivot-title fw-bold mb-1" t-out="this.title"/>
+        <div class="o-to-dynamic-pivot-description mb-3" t-out="this.description"/>
+        <div class="d-flex gap-2">
+          <button type="button" class="o-button primary" t-on-click="this.onConfirm" t-out="'Yes'"/>
+          <button type="button" class="o-button" t-on-click="this.onDismiss" t-out="'No'"/>
+        </div>
+      </div>
+    </div>
+  </t>
+</templates>

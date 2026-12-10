@@ -1,0 +1,54 @@
+.o-spreadsheet {
+  .o-to-dynamic-pivot {
+    z-index: var(--os-components-importance-grid-popover);
+    background-color: var(--os-white-bg);
+    border: 1px solid var(--os-border-color);
+    border-radius: 4px;
+    box-shadow: 1px 2px 5px 2px rgba(51, 51, 51, 0.15);
+    overflow: hidden;
+
+    &.o-collapsed {
+      width: 22px;
+      max-height: 22px;
+      cursor: pointer;
+
+      &:hover {
+        background-color: var(--os-background-gray-color-hover);
+      }
+    }
+
+    &.o-expanded {
+      width: 260px;
+      /*
+       * `height: auto` is not interpolatable, so the box grows towards a
+       * max-height upper bound instead and stops once the content fits. Keep
+       * this close to the real content height, otherwise the easing spends its
+       * tail on height the box no longer has to travel (and taller content
+       * would get clipped).
+       *
+       * A transition is taken from the state being transitioned *to*, so
+       * declaring it here only animates the opening. Closing snaps back, which
+       * is what we want: the content is removed from the DOM right away, so an
+       * animated close would just shrink an empty box.
+       */
+      max-height: 150px;
+    }
+    transition: width 150ms ease-out, max-height 150ms ease-out;
+  }
+
+  .o-to-dynamic-pivot-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    color: var(--os-text-body-muted);
+    font-size: 13px;
+    line-height: 1;
+  }
+
+  .o-to-dynamic-pivot-description {
+    color: var(--os-text-body-muted);
+    font-size: 12px;
+  }
+}

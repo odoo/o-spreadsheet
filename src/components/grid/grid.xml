@@ -61,6 +61,7 @@
         onClose="() => this.closeMenu()"
       />
       <HeaderResizeEditor target="this.headerResizeEditorTarget" gridRect="this.getGridRect()"/>
+      <ToDynamicPivotButton/>
       <t
         t-if="this.displayTableResizer"
         t-foreach="this.staticTables"
