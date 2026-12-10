@@ -1,54 +1,128 @@
 .o-spreadsheet {
+  /*
+   * Hover-expanding popover. Three invariants hold the open animation
+   * together; each one looks removable and is not:
+   *
+   *  1. `.o-to-dynamic-pivot-content` has a FIXED width, so its height does
+   *     not depend on the animating root width. Drop it and the text re-wraps
+   *     on every frame *and* the `1fr` row height animates chaotically,
+   *     because the row resolves to the body's max-content contribution.
+   *  2. `.o-to-dynamic-pivot-icon` is `position: absolute` so that it is not a
+   *     grid item. In flow it would be auto-placed into the `0fr` row and push
+   *     the body into an implicit `auto` row, which never collapses.
+   *  3. The 60ms delay before the content fades in is not only taste:
+   *     `min-height` clamps the container early in the growth, which re-runs
+   *     track sizing against a definite height and puts a small jump in the
+   *     body height near the start. The content is still fully transparent by
+   *     the time that happens.
+   */
   .o-to-dynamic-pivot {
+    --to-dynamic-pivot-width: 260px;
+    --to-dynamic-pivot-border: 1px;
+    --to-dynamic-pivot-chip-size: 22px;
+
+    /*
+     * The box is a single column grid whose only row holds the card.
+     * Animating that row between `0fr` and `1fr` grows it to the content's
+     * exact height, which `height: auto` cannot be interpolated to.
+     * `min-height` holds the collapsed chip open while the row sits at `0fr`.
+     */
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: var(--to-dynamic-pivot-chip-size);
+    /* `clip`, not `hidden`: never becomes a scroll container, so a stray
+       focus or find-in-page scroll cannot strand the card at an offset. */
+    overflow: clip;
+
     z-index: var(--os-components-importance-grid-popover);
     background-color: var(--os-white-bg);
-    border: 1px solid var(--os-border-color);
+    border: var(--to-dynamic-pivot-border) solid var(--os-border-color);
     border-radius: 4px;
     box-shadow: 1px 2px 5px 2px rgba(51, 51, 51, 0.15);
-    overflow: hidden;
 
+    .o-to-dynamic-pivot-icon {
+      position: absolute;
+      top: 0;
+      left: 0;
+      /* `opacity: 0` is still hit-tested, and this sits over the card's
+         top-left corner once expanded. The root still gets `mouseenter`. */
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: calc(var(--to-dynamic-pivot-chip-size) - 2 * var(--to-dynamic-pivot-border));
+      height: calc(var(--to-dynamic-pivot-chip-size) - 2 * var(--to-dynamic-pivot-border));
+      color: var(--os-text-body-muted);
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    /* `min-height: 0` plus a non-visible `overflow` zero the automatic
+       minimum size, which is what lets the `0fr` row actually reach 0. */
+    .o-to-dynamic-pivot-body {
+      min-height: 0;
+      overflow: clip;
+    }
+
+    .o-to-dynamic-pivot-content {
+      /* See invariant 1. The border is subtracted because the root is
+         `border-box`, which this file states rather than inheriting from
+         Bootstrap's reboot — several components here opt back into
+         `content-box`. */
+      box-sizing: border-box;
+      width: calc(var(--to-dynamic-pivot-width) - 2 * var(--to-dynamic-pivot-border));
+    }
+
+    .o-to-dynamic-pivot-description {
+      color: var(--os-text-body-muted);
+      font-size: 12px;
+    }
+
+    /*
+     * A transition is read from the state being transitioned *to*, so
+     * declaring one per state is what gives asymmetric timing: closing is
+     * quicker and accelerates, opening is slower and decelerates. Never
+     * `transition: all` here — `popoverStyle` rewrites `left`/`top` on every
+     * scroll frame and the popover would slide around the grid.
+     */
     &.o-collapsed {
-      width: 22px;
-      max-height: 22px;
+      width: var(--to-dynamic-pivot-chip-size);
+      grid-template-rows: 0fr;
       cursor: pointer;
+      transition: width 140ms ease-in, grid-template-rows 140ms ease-in;
 
-      &:hover {
-        background-color: var(--os-background-gray-color-hover);
+      /* Returns only once the box has nearly finished shrinking */
+      .o-to-dynamic-pivot-icon {
+        opacity: 1;
+        transition: opacity 60ms ease-out 80ms;
+      }
+
+      /* Leaves immediately, before the box starts shrinking */
+      .o-to-dynamic-pivot-content {
+        opacity: 0;
+        transition: opacity 80ms ease-in;
       }
     }
 
     &.o-expanded {
-      width: 260px;
-      /*
-       * `height: auto` is not interpolatable, so the box grows towards a
-       * max-height upper bound instead and stops once the content fits. Keep
-       * this close to the real content height, otherwise the easing spends its
-       * tail on height the box no longer has to travel (and taller content
-       * would get clipped).
-       *
-       * A transition is taken from the state being transitioned *to*, so
-       * declaring it here only animates the opening. Closing snaps back, which
-       * is what we want: the content is removed from the DOM right away, so an
-       * animated close would just shrink an empty box.
-       */
-      max-height: 150px;
+      width: var(--to-dynamic-pivot-width);
+      /* Both sides must stay a bare <flex> value: pair this with something
+         like `minmax(0, 1fr)` and the track types stop matching, so the
+         interpolation silently degrades to discrete and the height snaps. */
+      grid-template-rows: 1fr;
+      transition: width 180ms ease-out, grid-template-rows 180ms ease-out;
+
+      .o-to-dynamic-pivot-icon {
+        opacity: 0;
+        transition: opacity 60ms ease-out;
+      }
+
+      /* Arrives only once the box is well on its way — see invariant 3 */
+      .o-to-dynamic-pivot-content {
+        opacity: 1;
+        transition: opacity 120ms ease-out 60ms;
+      }
     }
-    transition: width 150ms ease-out, max-height 150ms ease-out;
-  }
-
-  .o-to-dynamic-pivot-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    color: var(--os-text-body-muted);
-    font-size: 13px;
-    line-height: 1;
-  }
-
-  .o-to-dynamic-pivot-description {
-    color: var(--os-text-body-muted);
-    font-size: 12px;
   }
 }
