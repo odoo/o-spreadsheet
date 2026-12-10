@@ -326,6 +326,24 @@ export function triggerWheelEvent(
   dispatchEvent(selector, ev);
 }
 
+export function zoomWithWheel(
+  selector: string | EventTarget,
+  direction: "in" | "out" | number,
+  mousePosition: DOMCoordinates = { x: 0, y: 0 },
+  modifiers: Pick<WheelEventInit, "ctrlKey" | "metaKey"> = { ctrlKey: true }
+): WheelEvent {
+  const ev = new WheelEvent("wheel", {
+    bubbles: true,
+    cancelable: true,
+    ...modifiers,
+    deltaY: typeof direction === "number" ? direction : direction === "in" ? -100 : 100,
+    clientX: mousePosition.x,
+    clientY: mousePosition.y,
+  });
+  dispatchEvent(selector, ev);
+  return ev;
+}
+
 export function triggerKeyboardEvent(
   selector: string | EventTarget,
   type: "keydown" | "keyup",
@@ -665,4 +683,13 @@ export async function hoverBottomBarSheet(sheetId: string) {
   sheetEl.dispatchEvent(new Event("transitionend")); // after the timeout, there is an animation. Mock its end.
   await nextTick();
   jest.useRealTimers();
+}
+
+/** Make `scrollTop` round or clamp like a browser's (jsdom stores it as is) */
+export function mockBrowserScrollTop(el: HTMLElement, browserScroll: (scroll: Pixel) => Pixel) {
+  let scrollTop = 0;
+  Object.defineProperty(el, "scrollTop", {
+    get: () => scrollTop,
+    set: (scroll: Pixel) => (scrollTop = browserScroll(scroll)),
+  });
 }

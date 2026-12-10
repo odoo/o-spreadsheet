@@ -28,7 +28,7 @@ import { _t } from "../../translation";
 import { CommandResult } from "../../types/commands";
 import { CSSProperties, HeaderGroup, Pixel } from "../../types/misc";
 import { PropsOf } from "../../types/props_of";
-import { ColorThemeName } from "../../types/rendering";
+import { ColorThemeName, DOMCoordinates, DOMDimension } from "../../types/rendering";
 import { BottomBar } from "../bottom_bar/bottom_bar";
 import { SpreadsheetDashboard } from "../dashboard/dashboard";
 import { FiguresDragAndDropContainer } from "../figures/figure_dnd_container/figure_dnd_container";
@@ -72,6 +72,7 @@ export class Spreadsheet extends Component {
 
   sidePanelPlugin!: PluginInstance<typeof SidePanelPlugin>;
   spreadsheetRef = signal.ref();
+  gridContainerRef = signal.ref();
 
   private _focusGrid?: () => void;
 
@@ -236,13 +237,33 @@ export class Spreadsheet extends Component {
   }
 
   get gridContainerStyle(): string {
-    const gridColSize = GROUP_LAYER_WIDTH * this.rowLayers.length;
-    const gridRowSize = GROUP_LAYER_WIDTH * this.colLayers.length;
+    const { width, height } = this.headerGroupsSize;
     return cssPropertiesToCss({
-      "grid-template-columns": `${gridColSize ? gridColSize + 2 : 0}px auto`, // +2: margins
-      "grid-template-rows": `${gridRowSize ? gridRowSize + 2 : 0}px auto`,
+      "grid-template-columns": `${width}px auto`,
+      "grid-template-rows": `${height}px auto`,
       zoom: this.zoomPlugin.zoomLevel().toString(),
     });
+  }
+
+  private get headerGroupsSize(): DOMDimension {
+    const rowGroupsWidth = GROUP_LAYER_WIDTH * this.rowLayers.length;
+    const colGroupsHeight = GROUP_LAYER_WIDTH * this.colLayers.length;
+    return {
+      width: rowGroupsWidth ? rowGroupsWidth + 2 : 0, // +2: margins
+      height: colGroupsHeight ? colGroupsHeight + 2 : 0,
+    };
+  }
+
+  /** Computed: the DOM keeps the previous zoom until the next render */
+  getGridPosition(zoom: number): DOMCoordinates {
+    const container = this.gridContainerRef();
+    if (!container) {
+      return { x: 0, y: 0 };
+    }
+    // zoom scales the container's content, not its position
+    const { x, y } = container.getBoundingClientRect();
+    const { width, height } = this.headerGroupsSize;
+    return { x: x + width * zoom, y: y + height * zoom };
   }
 
   get rowLayers(): HeaderGroup[][] {

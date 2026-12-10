@@ -3,6 +3,7 @@ import { Component } from "../../owl3_compatibility_layer";
 import { Pixel } from "../../types/misc";
 import { ScrollDirection } from "../../types/scroll_direction";
 import { cssPropertiesToCss } from "../helpers/css";
+import { useResizeObserver } from "../helpers/listener_hook";
 import { types } from "../props_validation";
 import { ScrollBar as ScrollBarElement } from "../scrollbar";
 
@@ -30,6 +31,8 @@ export class ScrollBar extends Component<any> {
 
   private scrollbarRef = signal.ref();
   private scrollbar!: ScrollBarElement;
+  /** The browser may round the scroll we set */
+  private syncedScroll: Pixel = 0;
 
   setup() {
     this.scrollbar = new ScrollBarElement(this.scrollbarRef(), this.props.direction);
@@ -39,12 +42,15 @@ export class ScrollBar extends Component<any> {
     });
     // Resync on every patch: the browser can reset or clamp the DOM scroll without `offset` changing.
     onPatched(() => this.syncScroll());
+    // a parent zoom changes the scrollable range without patching us
+    useResizeObserver(this.scrollbarRef, () => this.syncScroll());
   }
 
   private syncScroll() {
     if (this.scrollbar.scroll !== this.props.offset) {
       this.scrollbar.scroll = this.props.offset;
     }
+    this.syncedScroll = this.scrollbar.scroll;
   }
 
   get sizeCss() {
@@ -58,9 +64,11 @@ export class ScrollBar extends Component<any> {
     return cssPropertiesToCss(this.props.position);
   }
 
-  onScroll(ev) {
-    if (this.props.offset !== this.scrollbar.scroll) {
-      this.props.onScroll(this.scrollbar.scroll);
+  onScroll() {
+    // the browser rounding the scroll again after a layout change, e.g. a zoom
+    if (Math.abs(this.scrollbar.scroll - this.syncedScroll) <= 1) {
+      return;
     }
+    this.props.onScroll(this.scrollbar.scroll);
   }
 }

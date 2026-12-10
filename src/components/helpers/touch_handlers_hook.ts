@@ -175,9 +175,7 @@ export function useTouchHandlers(
 
       if (isZooming) {
         const ratio = (currentDistance / previousPointersDistance) ** 0.5;
-        // Rounding up to avoid floating point precision issues
-        const zoom = Math.round(getZoom() * ratio * 1000) / 1000;
-        setZoom(zoom);
+        setZoom(getZoom() * ratio);
         previousPointersDistance = currentDistance;
       }
     }

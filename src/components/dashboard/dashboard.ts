@@ -11,10 +11,11 @@ import { FiguresContainer } from "../figures/figure_container/figure_container";
 import { GridOverlay } from "../grid_overlay/grid_overlay";
 import { GridPopover } from "../grid_popover/grid_popover";
 import { cssPropertiesToCss } from "../helpers/css";
-import { getElBoundingRect } from "../helpers/dom_helpers";
+import { getElBoundingRect, zoomCorrectedElementRect } from "../helpers/dom_helpers";
 import { useGridDrawing } from "../helpers/draw_grid_hook";
 import { useTouchHandlers } from "../helpers/touch_handlers_hook";
 import { useWheelHandler } from "../helpers/wheel_hook";
+import { isZoomWheelEvent, useWheelZoom } from "../helpers/wheel_zoom_hook";
 import { OSComponent } from "../os_component";
 import { CellPopoverPlugin } from "../popover/cell_popover_owl_plugin";
 import { Popover } from "../popover/popover";
@@ -66,10 +67,19 @@ export class SpreadsheetDashboard extends OSComponent {
       }),
       rendererPlugin,
     });
-    this.onMouseWheel = useWheelHandler((deltaX, deltaY) => {
-      this.moveCanvas(deltaX, deltaY);
-      this.hoveredCell.clear();
+    const scrollOnWheel = useWheelHandler((deltaX, deltaY) => this.moveCanvas(deltaX, deltaY));
+    const zoomOnWheel = useWheelZoom({
+      getGridPosition: (zoom) => this.getGridPosition(zoom),
+      resizeSheetView: () => this.onGridResized(),
     });
+    this.onMouseWheel = (ev: WheelEvent) => {
+      if (isZoomWheelEvent(ev)) {
+        zoomOnWheel(ev);
+      } else {
+        scrollOnWheel(ev);
+      }
+      this.hoveredCell.clear();
+    };
 
     useTouchHandlers(this.gridRef, {
       updateScroll: this.moveCanvas.bind(this),
@@ -123,6 +133,20 @@ export class SpreadsheetDashboard extends OSComponent {
     return {
       ...getElBoundingRect(this.gridRef()),
       ...this.viewPlugin.sheetViewDimensionWithHeaders,
+    };
+  }
+
+  private getGridPosition(zoom: number): DOMCoordinates {
+    const gridEl = this.gridRef();
+    if (!gridEl) {
+      return { x: 0, y: 0 };
+    }
+    const dashboard = zoomCorrectedElementRect(gridEl, this.zoomPlugin.zoomLevel());
+    const sheetWidth = this.getMaxSheetWidth() * zoom;
+    return {
+      // the sheet is centered when narrower than the dashboard
+      x: dashboard.x + Math.max(0, (dashboard.width - sheetWidth) / 2),
+      y: dashboard.y,
     };
   }
 
