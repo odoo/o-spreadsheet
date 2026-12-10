@@ -4,8 +4,15 @@ import { AutofillPlugin } from "../../src/components/autofill/autofill_owl_plugi
 import { TableAutofillPlugin } from "../../src/components/autofill/table_autofill_plugin";
 import { CellComposerPlugin } from "../../src/components/composer/composer/cell_composer_owl_plugin";
 import { DEFAULT_TABLE_CONFIG } from "../../src/helpers/table_presets";
+<<<<<<< 34e532805f217be18353ca6f78593d21ce10d8d1
 import { SelectionRendererPlugin } from "../../src/owl_plugins/selection_renderer_owl_plugin";
 import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
+||||||| 5c40e23faeb9e195571798a36b4764ed789caed9
+import { DependencyContainer } from "../../src/store_engine/dependency_container";
+=======
+import { SelectionRendererPlugin } from "../../src/owl_plugins/selection_renderer_owl_plugin";
+import { DependencyContainer } from "../../src/store_engine/dependency_container";
+>>>>>>> adb3f071b685808c299560bd2ea57847a85fe826
 import {
   copy,
   createTable,
@@ -29,12 +36,25 @@ describe("Table formula autofill ", () => {
   beforeEach(() => {
     model = new Model();
     sheetId = model.getters.getActiveSheetId();
+<<<<<<< 34e532805f217be18353ca6f78593d21ce10d8d1
     ({ getPlugin } = makeOwlPluginManager(
       [SelectionRendererPlugin, AutofillPlugin, TableAutofillPlugin],
       {
         model,
       }
     ));
+||||||| 5c40e23faeb9e195571798a36b4764ed789caed9
+    ({ container } = makeOwlPluginManager([AutofillPlugin, TableAutofillPlugin], {
+      model,
+    }));
+=======
+    ({ container } = makeOwlPluginManager(
+      [SelectionRendererPlugin, AutofillPlugin, TableAutofillPlugin],
+      {
+        model,
+      }
+    ));
+>>>>>>> adb3f071b685808c299560bd2ea57847a85fe826
   });
 
   test("Can autofill a formula on a table column", () => {
@@ -108,6 +128,7 @@ describe("Table autofill with composer", () => {
 
   beforeEach(() => {
     model = new Model();
+<<<<<<< 34e532805f217be18353ca6f78593d21ce10d8d1
     ({ getPlugin } = makeOwlPluginManager(
       [SelectionRendererPlugin, AutofillPlugin, TableAutofillPlugin],
       {
@@ -115,6 +136,16 @@ describe("Table autofill with composer", () => {
       }
     ));
     composerPlugin = getPlugin(CellComposerPlugin);
+||||||| 5c40e23faeb9e195571798a36b4764ed789caed9
+    ({ container } = makeOwlPluginManager([AutofillPlugin, TableAutofillPlugin], { model }));
+    composerStore = container.get(CellComposerStore);
+=======
+    ({ container } = makeOwlPluginManager(
+      [SelectionRendererPlugin, AutofillPlugin, TableAutofillPlugin],
+      { model }
+    ));
+    composerStore = container.get(CellComposerStore);
+>>>>>>> adb3f071b685808c299560bd2ea57847a85fe826
   });
 
   test("Editing a cell autofill the table column", () => {

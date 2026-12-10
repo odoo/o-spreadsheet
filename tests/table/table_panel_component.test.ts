@@ -1,5 +1,8 @@
 import { Table, UID } from "../../src";
 import { toUnboundedZone, toZone, zoneToXc } from "../../src/helpers/zones";
+import { SelectionRendererPlugin } from "../../src/owl_plugins/selection_renderer_owl_plugin";
+import { ViewportsPlugin } from "../../src/owl_plugins/viewports_owl_plugin";
+import { ZoomPlugin } from "../../src/owl_plugins/zoom_plugin";
 import {
   createTable,
   createTableStyle,
@@ -28,8 +31,15 @@ import { SidePanels } from "../../src/components/side_panel/side_panels/side_pan
 import { spreadsheetProvidersRegistry } from "../../src/components/spreadsheet/spreadsheet_providers";
 import { TableTerms } from "../../src/components/translations_terms";
 import { TABLE_PRESETS } from "../../src/helpers/table_presets";
+<<<<<<< 34e532805f217be18353ca6f78593d21ce10d8d1
 import { SelectionRendererPlugin } from "../../src/owl_plugins/selection_renderer_owl_plugin";
 import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
+||||||| 5c40e23faeb9e195571798a36b4764ed789caed9
+import { ModelPlugin } from "../../src/owl_plugins/model_owl_plugin";
+import { SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
+=======
+import { SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
+>>>>>>> adb3f071b685808c299560bd2ea57847a85fe826
 import { addPivot } from "../test_helpers/pivot_helpers";
 
 function getTable(model: Model, sheetId: UID): Table {
@@ -60,6 +70,20 @@ describe("Table side panel", () => {
     addToRegistry(spreadsheetProvidersRegistry, TableAutofillPlugin.id, TableAutofillPlugin);
     ({ fixture, env, getPlugin } = await mountComponent(SidePanels, {
       model,
+<<<<<<< 34e532805f217be18353ca6f78593d21ce10d8d1
+||||||| 5c40e23faeb9e195571798a36b4764ed789caed9
+      providedPlugins: [AutofillPlugin, ModelPlugin, TableAutofillPlugin],
+      providedPluginsConfig: { model },
+=======
+      providedPlugins: [
+        ZoomPlugin,
+        ViewportsPlugin,
+        SelectionRendererPlugin,
+        AutofillPlugin,
+        TableAutofillPlugin,
+      ],
+      providedPluginsConfig: { model },
+>>>>>>> adb3f071b685808c299560bd2ea57847a85fe826
     }));
     const table = FIRST_TABLE_IN_SELECTION(env);
     getPlugin(SidePanelPlugin).open("TableSidePanel", { table });

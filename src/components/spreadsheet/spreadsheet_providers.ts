@@ -101,9 +101,132 @@ export function useSpreadsheetProviders(config: SpreadsheetProvidersConfig) {
   const { model, spreadsheetRef } = config;
   provideSpreadsheetRect(spreadsheetRef);
   const spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
+<<<<<<< 34e532805f217be18353ca6f78593d21ce10d8d1
   providePlugins(spreadsheetProvidersRegistry.getAll(), {
     popoverContainerRectSignal: spreadsheetRectPlugin.rect,
     model,
     fileStore: model.config.external.fileStore,
   });
+||||||| 5c40e23faeb9e195571798a36b4764ed789caed9
+  providePlugins(
+    [
+      ZoomPlugin,
+      DOMFocusableElementPlugin,
+      IsSmallPlugin,
+      PopoverContainerPlugin,
+      ModelPlugin,
+      FormulaFingerprintPlugin,
+      ClipboardPlugin,
+      NavigatorClipboardPlugin,
+      ImageProviderPlugin,
+      DevicePixelRatioPlugin,
+      TableResizePlugin,
+      TrimWhitespacePlugin,
+      SplitToColumnsPlugin,
+      CellPopoverPlugin,
+      FormulaFingerprintPlugin,
+      CellHoverOverlayPlugin,
+      HoveredCellPlugin,
+      DelayedHoveredCellPlugin,
+      FullScreenFigurePlugin,
+      ChartAnimationPlugin,
+      ZoomableChartPlugin,
+      ViewportsPlugin,
+      TopBarToolPlugin,
+      AutoCompletePlugin,
+      HoveredIconPlugin,
+      FocusedSelectionInputPlugin,
+    ],
+    {
+      popoverContainerRectSignal: spreadsheetRectPlugin.rect,
+      model,
+      fileStore: model.config.external.fileStore,
+    }
+  );
+  providePluginsIfNotPresent([PrintModePlugin, NotificationPlugin, RendererPlugin]);
+
+  const stores = useStoreProvider();
+  stores.inject(ModelStore, model);
+
+  // HighlightPlugin has to be declared after RendererPlugin to capture it.
+  providePlugins([
+    DraggedFigurePlugin,
+    HighlightPlugin,
+    PaintFormatPlugin,
+    ClientFocusPlugin,
+    ...additionalSpreadsheetProviders.getAll(),
+  ]);
+
+  for (const store of globalStores.getAll()) {
+    useStore(store);
+  }
+
+  const exposeViewportsPlugin = useMaybePlugin(ExposeViewportsPlugin);
+  if (exposeViewportsPlugin) {
+    exposeViewportsPlugin.exposeViewports(usePlugin(ViewportsPlugin));
+  }
+
+  return { stores };
+=======
+  providePlugins([ModelPlugin], { model });
+  // The plugins below depend on these ones, which must be started first.
+  providePluginsIfNotPresent([PrintModePlugin, NotificationPlugin, RendererPlugin]);
+  providePlugins(
+    [
+      ZoomPlugin,
+      DOMFocusableElementPlugin,
+      IsSmallPlugin,
+      PopoverContainerPlugin,
+      FormulaFingerprintPlugin,
+      ClipboardPlugin,
+      NavigatorClipboardPlugin,
+      ImageProviderPlugin,
+      DevicePixelRatioPlugin,
+      TableResizePlugin,
+      TrimWhitespacePlugin,
+      SplitToColumnsPlugin,
+      CellPopoverPlugin,
+      FormulaFingerprintPlugin,
+      CellHoverOverlayPlugin,
+      HoveredCellPlugin,
+      DelayedHoveredCellPlugin,
+      FullScreenFigurePlugin,
+      ChartAnimationPlugin,
+      ZoomableChartPlugin,
+      ViewportsPlugin,
+      TopBarToolPlugin,
+      AutoCompletePlugin,
+      HoveredIconPlugin,
+      FocusedSelectionInputPlugin,
+    ],
+    {
+      popoverContainerRectSignal: spreadsheetRectPlugin.rect,
+      model,
+      fileStore: model.config.external.fileStore,
+    }
+  );
+
+  const stores = useStoreProvider();
+  stores.inject(ModelStore, model);
+
+  // HighlightPlugin has to be declared after RendererPlugin to capture it.
+  providePlugins([
+    DraggedFigurePlugin,
+    HighlightPlugin,
+    PaintFormatPlugin,
+    ClientFocusPlugin,
+    ...additionalSpreadsheetProviders.getAll(),
+  ]);
+
+  for (const store of globalStores.getAll()) {
+    useStore(store);
+  }
+
+  const exposeViewportsPlugin = useMaybePlugin(ExposeViewportsPlugin);
+  if (exposeViewportsPlugin) {
+    exposeViewportsPlugin.exposeViewports(usePlugin(ViewportsPlugin));
+  }
+
+  return { stores };
+>>>>>>> adb3f071b685808c299560bd2ea57847a85fe826
 }

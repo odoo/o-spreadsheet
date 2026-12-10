@@ -63,8 +63,28 @@ export function makeSpreadsheetActionTestEnv(
   if (!mockEnv.useTrueRenderer) {
     useFakeRendererPlugin();
   }
+<<<<<<< 34e532805f217be18353ca6f78593d21ce10d8d1
   const { getPlugin } = makeOwlPluginManager([], { model });
   registerFakeComposer(getPlugin);
+||||||| 5c40e23faeb9e195571798a36b4764ed789caed9
+
+  const { getPlugin, container } = makeOwlPluginManager([], { model }, () => {
+    if (!mockEnv.useTrueRenderer) {
+      providePlugins([FakeRendererPlugin], { model });
+    }
+  });
+  setupTestStores(container);
+
+=======
+
+  const { getPlugin, container } = makeOwlPluginManager([], { model }, () => {
+    if (!mockEnv.useTrueRenderer) {
+      providePlugins([ModelPlugin, FakeRendererPlugin], { model });
+    }
+  });
+  setupTestStores(container);
+
+>>>>>>> adb3f071b685808c299560bd2ea57847a85fe826
   return {
     model: getPlugin(ModelPlugin).model,
     getPlugin,
@@ -92,9 +112,17 @@ class StandaloneTestComponent extends Component {
   ref = signal.ref();
 
   setup() {
+<<<<<<< 34e532805f217be18353ca6f78593d21ce10d8d1
     useFakeRendererPlugin();
     useFakeNotificationPlugin();
     useSpreadsheetProviders({
+||||||| 5c40e23faeb9e195571798a36b4764ed789caed9
+    providePlugins([FakeRendererPlugin], { model: this.props.model });
+    const { stores } = useSpreadsheetProviders({
+=======
+    providePlugins([ModelPlugin, FakeRendererPlugin], { model: this.props.model });
+    const { stores } = useSpreadsheetProviders({
+>>>>>>> adb3f071b685808c299560bd2ea57847a85fe826
       model: this.props.model,
       spreadsheetRef: this.ref,
     });
@@ -116,7 +144,15 @@ class SpreadsheetRoot extends Component {
 
   setup() {
     if (!this.props.useRealRender) {
+<<<<<<< 34e532805f217be18353ca6f78593d21ce10d8d1
       useFakeRendererPlugin();
+||||||| 5c40e23faeb9e195571798a36b4764ed789caed9
+      providePlugins([FakeRendererPlugin], { model: this.props.spreadsheetProps.model });
+=======
+      providePlugins([ModelPlugin, FakeRendererPlugin], {
+        model: this.props.spreadsheetProps.model,
+      });
+>>>>>>> adb3f071b685808c299560bd2ea57847a85fe826
     }
     useFakeNotificationPlugin();
   }
@@ -186,8 +222,9 @@ async function _mount<Props extends ComponentProps>(
   const app = new App({
     test: true,
     translateFn: _t,
-    plugins: [...(optionalArgs.providedPlugins || [])],
-    config: optionalArgs.providedPluginsConfig || {},
+    // the provided plugins may depend on these ones, which must be started before them
+    plugins: [ModelPlugin, FakeRendererPlugin, ...(optionalArgs.providedPlugins || [])],
+    config: { model, ...optionalArgs.providedPluginsConfig },
   });
   const root = app.createRoot(rootComponent, { props: rootProps });
   const fixture = optionalArgs?.fixture || makeTestFixture();
