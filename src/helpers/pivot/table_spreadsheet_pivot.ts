@@ -226,26 +226,25 @@ export class SpreadsheetPivotTable {
     const rowHeadersWidth = this.getRowHeadersWidth(pivotStyle);
 
     const isTabularForm = pivotStyle.tabularForm;
-    const isColHeader = row < colHeadersHeight - 1 && col >= rowHeadersWidth;
-    const isMeasureHeader = row === colHeadersHeight - 1 && col >= rowHeadersWidth;
+    const isColHeader = row <= colHeadersHeight - 1 && col >= rowHeadersWidth;
     const isRowHeader = row > colHeadersHeight - 1 && col < rowHeadersWidth;
     const isPivotValue = row > colHeadersHeight - 1 && col >= rowHeadersWidth;
     const isRowGroupName = isTabularForm && row === colHeadersHeight - 2 && col < rowHeadersWidth;
 
     if (isTabularForm && isRowGroupName) {
       return { type: "ROW_GROUP_NAME", rowField: this.rowFields[col] };
-    } else if (isMeasureHeader) {
+    } else if (isColHeader) {
       const colIndex = col - rowHeadersWidth;
       const domain = this.getColHeaderDomain(colIndex, row, pivotStyle);
       if (!domain) {
         return EMPTY_PIVOT_CELL;
       }
-      const measure = domain.at(-1)?.value?.toString() || "";
-      return { type: "MEASURE_HEADER", domain: domain.slice(0, -1), measure };
-    } else if (isColHeader) {
-      const colIndex = col - rowHeadersWidth;
-      const domain = this.getColHeaderDomain(colIndex, row, pivotStyle);
-      return domain ? { type: "HEADER", domain, dimension: "COL" } : EMPTY_PIVOT_CELL;
+      const isMeasure = domain.at(-1)?.field === "measure";
+      if (isMeasure) {
+        const measure = domain.at(-1)?.value?.toString() || "";
+        return { type: "MEASURE_HEADER", domain: domain.slice(0, -1), measure };
+      }
+      return { type: "HEADER", domain, dimension: "COL" };
     } else if (isRowHeader) {
       const rowIndex = row - colHeadersHeight;
       const domain = this.getRowHeaderDomain(col, rowIndex, pivotStyle);
