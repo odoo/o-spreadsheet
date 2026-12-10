@@ -169,7 +169,11 @@ export class CellPlugin extends CorePlugin<CoreState> implements CoreState {
         break;
       case "DELETE_SHEET": {
         this.history.update("cells", cmd.sheetId, undefined);
+        break;
       }
+      case "DUPLICATE_SHEET":
+        this.duplicateSheet(cmd.sheetId, cmd.sheetIdTo);
+        break;
     }
   }
 
@@ -229,6 +233,22 @@ export class CellPlugin extends CorePlugin<CoreState> implements CoreState {
       styleReference = cmd.base;
     }
     fn(cmd.sheetId, styleReference, insertedElements);
+  }
+
+  private duplicateSheet(sheetIdFrom: UID, sheetIdTo: UID) {
+    for (const cell of this.getters.getCells(sheetIdFrom)) {
+      const { col, row } = this.getters.getCellPosition(cell.id);
+      this.dispatch("UPDATE_CELL", {
+        sheetId: sheetIdTo,
+        col,
+        row,
+        content: !cell.isFormula
+          ? cell.content
+          : cell.compiledFormula.toFormulaString(this.getters),
+        format: cell.format,
+        style: cell.style,
+      });
+    }
   }
 
   // ---------------------------------------------------------------------------
