@@ -25,7 +25,13 @@ import { rangeReference } from "../helpers/references";
 
 export const POSTFIX_UNARY_OPERATORS = ["%"];
 export const DEBUGGER_CHAR = "?";
-const OPERATORS = "+,-,*,/,:,=,<>,>=,>,<=,<,^,&,#".split(",").concat(POSTFIX_UNARY_OPERATORS);
+const OPERATORS = "+,-,*,/,.:.,.:,:.,:,=,<>,>=,>,<=,<,^,&,#"
+  .split(",")
+  .concat(POSTFIX_UNARY_OPERATORS);
+export const RANGE_OPERATORS = [".:.", ".:", ":.", ":"]; //order is important
+
+export type RangeOperator = (typeof RANGE_OPERATORS)[number];
+export type TrimMode = 0 | 1 | 2 | 3;
 
 type TokenType =
   | "OPERATOR"
@@ -234,7 +240,8 @@ function tokenizeSymbol(chars: TokenizingChars): Token | null {
   }
   while (
     chars.current &&
-    (SYMBOL_CHARS.has(chars.current) || chars.current.match(unicodeSymbolCharRegexp))
+    (SYMBOL_CHARS.has(chars.current) || chars.current.match(unicodeSymbolCharRegexp)) &&
+    !chars.currentStartsWith(".:")
   ) {
     result += chars.shift();
   }

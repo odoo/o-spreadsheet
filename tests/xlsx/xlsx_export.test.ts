@@ -465,6 +465,19 @@ describe("Test XLSX export", () => {
       expect(adaptFormulaToExcel('=DAY("02/04/2020")')).toEqual('DAY("2020-02-04")');
       // non-retrocompatible on Excel
       expect(adaptFormulaToExcel("=ACOT(2)")).toEqual("_xlfn.ACOT(2)");
+      expect(adaptFormulaToExcel("=TRIMRANGE(A1:B2)")).toEqual("_xlfn.TRIMRANGE(A1:B2)");
+    });
+
+    test("trim references are exported as hidden functions", () => {
+      expect(adaptFormulaToExcel("=A.:.A")).toEqual("_xlfn._TRO_ALL(A:A)");
+      expect(adaptFormulaToExcel("=A1.:.B2")).toEqual("_xlfn._TRO_ALL(A1:B2)");
+      expect(adaptFormulaToExcel("=A1.:B2")).toEqual("_xlfn._TRO_LEADING(A1:B2)");
+      expect(adaptFormulaToExcel("=A1:.B2")).toEqual("_xlfn._TRO_TRAILING(A1:B2)");
+      expect(adaptFormulaToExcel("=1.:.3")).toEqual("_xlfn._TRO_ALL(1:3)");
+      expect(adaptFormulaToExcel("=Sheet1!A1.:.B2")).toEqual("_xlfn._TRO_ALL(Sheet1!A1:B2)");
+      expect(adaptFormulaToExcel("=SUM(A1:.B2)+A1:B2")).toEqual(
+        "SUM(_xlfn._TRO_TRAILING(A1:B2))+A1:B2"
+      );
     });
     test("composite functions", () => {
       // simple
