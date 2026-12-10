@@ -1,6 +1,6 @@
 import { signal, usePlugin } from "@odoo/owl";
 
-import { positionToZone } from "../../helpers/zones";
+import { MakePivotDynamicOwlPlugin } from "../../owl_plugins/make_pivot_dynamic_owl_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { _t } from "../../translation";
 import { cssPropertiesToCss } from "../helpers/css";
@@ -14,32 +14,38 @@ export class ToDynamicPivotButton extends OSComponent {
   static template = "o-spreadsheet-ToDynamicPivotButton";
 
   private viewPlugin = usePlugin(ViewportsPlugin);
+  private makePivotDynamicPlugin = usePlugin(MakePivotDynamicOwlPlugin);
   private collapseTimeOut = useTimeOut();
 
   isExpanded = signal(false);
 
-  get title(): string {
-    return _t("Make this pivot dynamic");
-  }
-
-  get description(): string {
-    return _t(
-      "A dynamic pivot expands automatically when new rows or columns are added to its source data."
+  get isDisplayed(): boolean {
+    const pivotZone = this.makePivotDynamicPlugin.staticPivotZone();
+    return (
+      !!pivotZone &&
+      this.viewPlugin.viewports().isZoneVisibleInViewport(pivotZone.sheetId, pivotZone.zone)
     );
   }
 
+  get title(): string {
+    return _t("Create dynamic pivot");
+  }
+
+  get description(): string {
+    return _t("The current pivot will not expand with new data. Do you want to see new data ?");
+  }
+
   get popoverStyle(): string {
-    const col = 2;
-    const row = 2;
-    const sheetId = this.viewPlugin.displayedSheetId();
-    const position = { sheetId, col, row };
-    const visible = this.viewPlugin.viewports().isVisibleInViewport(position);
-    const rect = this.viewPlugin.viewports().getVisibleRect(sheetId, positionToZone(position));
+    const pivotZone = this.makePivotDynamicPlugin.staticPivotZone();
+    if (!pivotZone) {
+      return "";
+    }
+    const { sheetId, zone } = pivotZone;
+    const rect = this.viewPlugin.viewports().getVisibleRect(sheetId, zone);
 
     return cssPropertiesToCss({
-      visibility: visible ? "visible" : "hidden",
       left: `${rect.x + rect.width}px`,
-      top: `${rect.y}px`,
+      top: `${rect.y + rect.height}px`,
     });
   }
 

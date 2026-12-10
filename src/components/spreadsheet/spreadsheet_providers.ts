@@ -17,6 +17,7 @@ import { HoveredIconPlugin } from "../../owl_plugins/hovered_icon_plugin";
 import { ImageProviderPlugin } from "../../owl_plugins/image_provider_owl_plugin";
 import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
 import { MainViewportPlugin } from "../../owl_plugins/main_viewport_plugin";
+import { MakePivotDynamicOwlPlugin } from "../../owl_plugins/make_pivot_dynamic_owl_plugin";
 import { ModelPlugin } from "../../owl_plugins/model_owl_plugin";
 import { NavigatorClipboardPlugin } from "../../owl_plugins/navigator_clipboard_plugin";
 import { NotificationPlugin } from "../../owl_plugins/notification_owl_plugin";
@@ -86,6 +87,7 @@ const plugins: PluginConstructor[] = [
   ClientFocusPlugin,
   CellComposerPlugin,
   ComposerFocusPlugin,
+  MakePivotDynamicOwlPlugin,
 ];
 
 /**

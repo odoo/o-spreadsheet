@@ -4,20 +4,27 @@ import { OwlPluginWithModel } from "./owl_plugin_with_model";
 import { ViewportsPlugin } from "./viewports_owl_plugin";
 
 export class MakePivotDynamicOwlPlugin extends OwlPluginWithModel {
-  pivotZone = signal<{ zone: Zone; sheetId: UID } | undefined>(undefined);
+  staticPivotZone = signal<{ zone: Zone; sheetId: UID } | undefined>({
+    sheetId: "pivot",
+    zone: { left: 0, right: 2, top: 24, bottom: 32 },
+  }); // ADRM TODO go back to undefined
   viewPlugin = usePlugin(ViewportsPlugin);
 
   handle() {
     // Clear on any model change
-    this.pivotZone.set(undefined);
+    this.staticPivotZone.set(undefined);
   }
 
   registerPivotZone(sheetId: UID, zone: Zone) {
-    this.pivotZone.set({ zone, sheetId });
+    this.staticPivotZone.set({ zone, sheetId });
+  }
+
+  clearPivotZone() {
+    this.staticPivotZone.set(undefined);
   }
 
   makePivotDynamic() {
-    const sheetIdAndZone = this.pivotZone();
+    const sheetIdAndZone = this.staticPivotZone();
     if (!sheetIdAndZone) {
       return;
     }
