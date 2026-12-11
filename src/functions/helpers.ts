@@ -13,6 +13,7 @@ import {
   FunctionResultObject,
   Matrix,
   Maybe,
+  MaybeLazyArg,
   SortDirection,
   isMatrix,
 } from "../types/misc";
@@ -1063,4 +1064,8 @@ export function emptyDataErrorMessage(argName: string): string {
     "[[FUNCTION_NAME]] expects the provided values of %(argName)s to be a non-empty matrix.",
     { argName }
   );
+}
+
+export function resolveMaybeLazyArg(arg: MaybeLazyArg) {
+  return typeof arg === "function" ? arg() : arg;
 }

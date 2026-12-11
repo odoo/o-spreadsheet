@@ -1,7 +1,7 @@
 import { CellValue } from "./cells";
 import { EvaluationGetters } from "./getters";
 import { Locale } from "./locale";
-import { Arg, CellPosition, FunctionResultObject, Matrix, UID } from "./misc";
+import { Arg, CellPosition, FunctionResultObject, Matrix, MaybeLazyArg, UID } from "./misc";
 import { Range } from "./range";
 
 export type ArgType =
@@ -11,6 +11,7 @@ export type ArgType =
   | "STRING"
   | "DATE"
   | "ERROR"
+  | "SYMBOL"
   | "RANGE"
   | "RANGE<BOOLEAN>"
   | "RANGE<NUMBER>"
@@ -22,6 +23,7 @@ export interface ArgDefinition {
   acceptMatrix?: boolean;
   acceptMatrixOnly?: boolean;
   acceptErrors?: boolean;
+  lazy?: boolean;
   repeating?: boolean;
   optional?: boolean;
   description: string;
@@ -47,11 +49,11 @@ export type BaseFunctionDescription = {
   hidden?: boolean;
 };
 
-type ScalarComputeFunction = (this: EvalContext, ...args: Arg[]) => FunctionResultObject;
+type ScalarComputeFunction = (this: EvalContext, ...args: MaybeLazyArg[]) => FunctionResultObject;
 
 type ArrayComputeFunction = (
   this: EvalContext,
-  ...args: Arg[]
+  ...args: MaybeLazyArg[]
 ) => FunctionResultObject | Matrix<FunctionResultObject>;
 
 type ComputeVariant =
