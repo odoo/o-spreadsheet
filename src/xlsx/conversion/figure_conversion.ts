@@ -1,7 +1,7 @@
 import { DEFAULT_WINDOW_SIZE, FIGURE_BORDER_WIDTH } from "../../constants";
 import { isDefined } from "../../helpers/misc";
 import { getFullReference, splitReference } from "../../helpers/references";
-import { toUnboundedZone, zoneToXc } from "../../helpers/zones";
+import { isBounded, toUnboundedZone, zoneToXc } from "../../helpers/zones";
 import { chartDataSourceRegistry } from "../../registries/chart_data_source_registry";
 import { chartTypeRegistry } from "../../registries/chart_registry";
 import {
@@ -157,7 +157,7 @@ function convertExcelRangeToSheetXC(
   }
   const { sheetName, xc } = splitReference(range);
   let zone = toUnboundedZone(xc);
-  if (dataSetsHaveTitle && zone.bottom !== undefined && zone.right !== undefined) {
+  if (dataSetsHaveTitle && isBounded(zone)) {
     const height = zone.bottom - zone.top + 1;
     const width = zone.right - zone.left + 1;
     if (height === 1) {
