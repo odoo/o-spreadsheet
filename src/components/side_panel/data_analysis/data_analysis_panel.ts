@@ -5,6 +5,7 @@ import { ChartDefinition } from "../../../types/chart/chart";
 import { useChartDragAndDrop } from "../../helpers/chart_drag_and_drop";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
+import { Checkbox } from "../components/checkbox/checkbox";
 import { SidePanelCollapsible } from "../components/collapsible/side_panel_collapsible";
 import { Section } from "../components/section/section";
 import { ChartSuggestionPreview } from "./chart_suggestion/chart_suggestion_preview";
@@ -23,6 +24,7 @@ export class DataAnalysisPanel extends OSComponent {
     OccurrencesStatistics,
     GeneralStatsSection,
     DateSection,
+    Checkbox,
   };
 
   dataAnalysisPlugin = provideAndUsePlugin(DataAnalysisPlugin);
@@ -50,5 +52,11 @@ export class DataAnalysisPanel extends OSComponent {
     return _t(
       "No suggestions available for the selected data. Note that the order of selected columns can impact suggestions."
     );
+  }
+
+  get checkboxLabel(): string {
+    return _t("Use row %(row)s as header", {
+      row: this.dataAnalysisPlugin.nonEmptyZones()[0].top + 1,
+    });
   }
 }

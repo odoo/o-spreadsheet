@@ -1,5 +1,9 @@
 import { computed, signal } from "@odoo/owl";
-import { analyzeColumns, hasSameRowSpan } from "../../../helpers/data_statistics/data_analysis";
+import {
+  analyzeColumns,
+  hasSameRowSpan,
+  isRowTableHeader,
+} from "../../../helpers/data_statistics/data_analysis";
 import { DateGranularity, StatValue } from "../../../helpers/data_statistics/statistics_items";
 import {
   buildBooleanItems,
@@ -39,17 +43,67 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
     );
   });
 
-  private analyzedColumns = computed(() => {
+  get numberOfEmptyRows() {
+    if (!this.hasData()) {
+      return 0;
+    }
+    const sheetId = this.model().getters.getActiveSheetId();
     const zones = this.model().getters.getSelectedZones();
-    return analyzeColumns(zones, this.model().getters);
+    const { top, bottom } = zones[0];
+    for (let row = top; row <= bottom; row++) {
+      if (isRowTableHeader(sheetId, row, zones, this.model().getters)) {
+        return row - top;
+      }
+      for (const zone of zones) {
+        for (let col = zone.left; col <= zone.right; col++) {
+          const cell = this.model().getters.getEvaluatedCell({ sheetId, row, col });
+          if (cell.type !== CellValueType.empty && cell.formattedValue !== "") {
+            return row - top;
+          }
+        }
+      }
+    }
+    return bottom - top + 1;
+  }
+
+  nonEmptyZones = computed(() => {
+    if (!this.hasData()) {
+      return [];
+    }
+    const zones = this.model().getters.getSelectedZones();
+    const numberOfEmptyRows = this.numberOfEmptyRows;
+    return zones.map((zone) => ({ ...zone, top: zone.top + numberOfEmptyRows }));
   });
 
-  hasHeader = computed(() => {
-    return this.analyzedColumns().some((c) => c.headerInZone);
+  analyzedColumns = computed(() => {
+    return analyzeColumns(this.nonEmptyZones(), this.hasHeader(), this.model().getters);
+  });
+
+  get defaultHeader() {
+    if (!this.hasData()) {
+      return false;
+    }
+    const sheetId = this.model().getters.getActiveSheetId();
+    const top = this.nonEmptyZones()[0].top;
+    return isRowTableHeader(sheetId, top, this.nonEmptyZones(), this.model().getters);
+  }
+
+  hasHeader = signal<boolean>(this.defaultHeader);
+
+  toggleHeader() {
+    this.hasHeader.set(!this.hasHeader());
+  }
+
+  zonesToHighlight = computed(() => {
+    return this.hasHeader()
+      ? this.nonEmptyZones().map((zone) => ({ ...zone, top: zone.top + 1 }))
+      : this.nonEmptyZones();
   });
 
   chartSuggestions = computed(() => {
-    return this.hasData() ? getChartSuggestions(this.analyzedColumns(), this.model().getters) : [];
+    return this.hasData()
+      ? getChartSuggestions(this.analyzedColumns(), this.hasHeader(), this.model().getters)
+      : [];
   });
 
   // ---------------------------------------------------------------------------
@@ -62,6 +116,7 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
       return buildGeneralStatItems(
         this.model().getters,
         col,
+        this.hasHeader(),
         this.model().getters.getActiveSheetId()
       );
     }
@@ -86,9 +141,9 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
       const sheetId = this.model().getters.getActiveSheetId();
       switch (col.type) {
         case "boolean":
-          return buildBooleanItems(this.model().getters, col, sheetId);
+          return buildBooleanItems(this.model().getters, col, this.hasHeader(), sheetId);
         default:
-          return buildOccurrencesItems(this.model().getters, col, sheetId);
+          return buildOccurrencesItems(this.model().getters, col, this.hasHeader(), sheetId);
       }
     }
     return [];
@@ -149,7 +204,7 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
       const sheetId = this.model().getters.getActiveSheetId();
       switch (col.type) {
         case "date":
-          return buildDateStatSections(this.model().getters, col, sheetId);
+          return buildDateStatSections(this.model().getters, col, this.hasHeader(), sheetId);
         default:
           return this.defaultDateSections;
       }

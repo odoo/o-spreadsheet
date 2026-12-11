@@ -19,7 +19,7 @@ export class OccurrencesStatistics extends OSComponent {
   setup() {
     this.onStatHovered = useStatHighlights(
       (cell, stat) => generateItemIdFromValue(cell.value) === generateItemIdFromValue(stat.id),
-      this.dataAnalysisPlugin.hasHeader()
+      this.dataAnalysisPlugin.zonesToHighlight
     );
   }
 }
