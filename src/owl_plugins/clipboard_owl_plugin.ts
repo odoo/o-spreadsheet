@@ -69,6 +69,44 @@ export class ClipboardPlugin extends OwlPluginWithModel {
     return new DispatchResult(this.getCommandResult(cmd));
   }
 
+  canPasteChartsOrUniqueZone(targetFigureId: UID): boolean {
+    const pastedFigures = this.copiedData()?.figureIds;
+    const pastingCharts =
+      pastedFigures &&
+      pastedFigures.every((figureId) => {
+        const figureSheetId = this.model().getters.getFigureSheetId(figureId);
+        return (
+          !!figureSheetId &&
+          this.model().getters.getFigure(figureSheetId, figureId)?.tag === "chart"
+        );
+      });
+    const pastingUniqueZone = !pastedFigures && this.copiedData()?.zones?.length === 1;
+    const sheetStillExists = !!this.model().getters.tryGetSheet(this.copiedData()?.sheetId ?? "");
+    return (
+      (pastingCharts && !pastedFigures?.includes(targetFigureId)) ||
+      (pastingUniqueZone && sheetStillExists && !this._isCutOperation())
+    );
+  }
+
+  private getPasteTargetFigureId(): UID | undefined {
+    const selectedFigures = this.model().getters.getSelectedFigureIds();
+    if (selectedFigures.length !== 1) {
+      return undefined;
+    }
+    const targetFigureId = selectedFigures[0];
+    const targetFigure = this.model().getters.getFigure(
+      this.model().getters.getActiveSheetId(),
+      targetFigureId
+    );
+    if (
+      (targetFigure?.tag === "carousel" || targetFigure?.tag === "chart") &&
+      this.canPasteChartsOrUniqueZone(targetFigureId)
+    ) {
+      return targetFigureId;
+    }
+    return undefined;
+  }
+
   private getCommandResult(cmd: Command): CommandResult {
     switch (cmd.type) {
       case "CUT":
@@ -88,6 +126,7 @@ export class ClipboardPlugin extends OwlPluginWithModel {
         return this.isPasteAllowed(cmd.target, copiedData, {
           pasteOption: pasteOption,
           isCutOperation: this._isCutOperation(),
+          targetFigureId: this.getPasteTargetFigureId(),
         });
       }
       case "COPY_PASTE_CELLS_ABOVE": {
@@ -184,10 +223,12 @@ export class ClipboardPlugin extends OwlPluginWithModel {
           this.copiedData.set(this.convertTextToClipboardData(contentToPaste.text ?? ""));
         }
         const pasteOption = cmd.pasteOption;
+        const targetFigureId = this.getPasteTargetFigureId();
         this.paste(cmd.target, this.copiedData(), {
           pasteOption,
-          selectTarget: true,
+          selectTarget: !targetFigureId,
           isCutOperation: false,
+          targetFigureId,
         });
         this.status.set("invisible");
         this.copiedData.set(undefined);
@@ -195,10 +236,12 @@ export class ClipboardPlugin extends OwlPluginWithModel {
       }
       case "PASTE": {
         const pasteOption = cmd.pasteOption;
+        const targetFigureId = this.getPasteTargetFigureId();
         this.paste(cmd.target, this.copiedData(), {
           pasteOption,
-          selectTarget: true,
+          selectTarget: !targetFigureId,
           isCutOperation: this._isCutOperation(),
+          targetFigureId,
         });
         this.status.set("invisible");
         if (this._isCutOperation()) {
@@ -293,10 +336,12 @@ export class ClipboardPlugin extends OwlPluginWithModel {
         break;
       }
       case "REPEAT_PASTE": {
+        const targetFigureId = this.getPasteTargetFigureId();
         this.paste(cmd.target, this.copiedData(), {
           isCutOperation: false,
           pasteOption: cmd.pasteOption,
-          selectTarget: true,
+          selectTarget: !targetFigureId,
+          targetFigureId,
         });
         break;
       }
@@ -489,7 +534,7 @@ export class ClipboardPlugin extends OwlPluginWithModel {
       expandedData,
       options
     );
-    if (zone !== undefined) {
+    if (zone !== undefined && !options.targetFigureId) {
       this.addMissingDimensions(
         sheetId,
         zone.right - zone.left + 1,
@@ -508,10 +553,9 @@ export class ClipboardPlugin extends OwlPluginWithModel {
       rowsIndexes: copiedData.rowsIndexes,
       columnsIndexes: copiedData.columnsIndexes,
     });
-    if (!options.selectTarget) {
-      return;
+    if (options.selectTarget) {
+      selectPastedZone(this.model().selection, zones, selectedZones);
     }
-    selectPastedZone(this.model().selection, zones, selectedZones);
   }
 
   /**

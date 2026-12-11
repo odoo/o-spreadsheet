@@ -7,6 +7,7 @@ import {
   getPoppedOutChartAnchor,
 } from "../../../helpers/carousel_helpers";
 import { SpreadsheetChart } from "../../../helpers/figures/chart";
+import { addNewDataViewToCarousel } from "../../../helpers/figures/figure/figure";
 import { deepEquals } from "../../../helpers/misc";
 import { UuidGenerator } from "../../../helpers/uuid";
 import { chartDataSourceRegistry } from "../../../registries/chart_data_source_registry";
@@ -133,16 +134,16 @@ export class CarouselPanel extends OSComponent {
   }
 
   addDataViewToCarousel() {
-    const carousel = this.model().getters.getCarousel(this.props.figureId);
-    const selection = this.model().getters.getSelectedZone();
+    const zone = this.model().getters.getSelectedZone();
     const sheetId = this.model().getters.getActiveSheetId();
-    this.updateItems([
-      ...carousel.items,
-      {
-        type: "carouselDataView",
-        range: this.model().getters.getRangeFromZone(sheetId, selection),
-      },
-    ]);
+    const range = this.model().getters.getRangeFromZone(sheetId, zone);
+    addNewDataViewToCarousel(
+      range,
+      this.props.figureId,
+      this.carouselSheetId,
+      this.model().getters,
+      this.model().dispatch
+    );
   }
 
   activateCarouselItem(itemIndex: number) {
