@@ -3,7 +3,7 @@ import { BottomBar } from "../../src/components/bottom_bar/bottom_bar";
 import { toHex } from "../../src/helpers/color";
 import { interactiveRenameSheet } from "../../src/helpers/ui/sheet_interactive";
 import { Model } from "../../src/model";
-import { DOMFocusableElementPlugin } from "../../src/owl_plugins/dom_focusable_element_plugin";
+import { ElementFocusingPlugin } from "../../src/owl_plugins/element_focusing_plugin";
 import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
 import {
   activateSheet,
@@ -300,6 +300,7 @@ describe("BottomBar component", () => {
     let raiseError: jest.Mock;
     let env: SpreadsheetActionEnv;
     let getPlugin: OwlPluginGetter;
+    let elementFocusingSpy: jest.SpyInstance;
 
     beforeEach(async () => {
       raiseError = jest.fn((string, callback) => {
@@ -308,8 +309,7 @@ describe("BottomBar component", () => {
       ({ model, env, getPlugin } = await mountBottomBar(new Model()));
       mockNotificationMethods(getPlugin, { raiseError });
 
-      //@ts-ignore
-      env.getPlugin(DOMFocusableElementPlugin).focus = jest.fn();
+      elementFocusingSpy = jest.spyOn(env.getPlugin(ElementFocusingPlugin), "focus");
     });
 
     test("Double click on the sheet name make it editable and give it the focus", async () => {
@@ -426,8 +426,7 @@ describe("BottomBar component", () => {
         await nextTick();
         sheetName.textContent = "New name";
         await keyDown({ key });
-        const focusableElementPlugin = env.getPlugin(DOMFocusableElementPlugin);
-        expect(focusableElementPlugin.focus).toHaveBeenCalled();
+        expect(elementFocusingSpy).toHaveBeenCalled();
       }
     );
 

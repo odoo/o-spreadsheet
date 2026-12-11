@@ -5,7 +5,7 @@ import { ClientFocusPlugin } from "../../owl_plugins/client_focus_plugin";
 import { ClipboardPlugin } from "../../owl_plugins/clipboard_owl_plugin";
 import { CustomNumberFormatPlugin } from "../../owl_plugins/custom_number_format_plugin";
 import { DevicePixelRatioPlugin } from "../../owl_plugins/device_pixel_ratio_owl_plugin";
-import { DOMFocusableElementPlugin } from "../../owl_plugins/dom_focusable_element_plugin";
+import { ElementFocusingPlugin } from "../../owl_plugins/element_focusing_plugin";
 import { FocusedSelectionInputPlugin } from "../../owl_plugins/focused_selection_input_plugin";
 import { FormulaFingerprintPlugin } from "../../owl_plugins/formula_fingerprints_plugin";
 import { HighlightPlugin } from "../../owl_plugins/highlight_plugin";
@@ -50,7 +50,6 @@ interface SpreadsheetProvidersConfig {
 
 const plugins: PluginConstructor[] = [
   ZoomPlugin,
-  DOMFocusableElementPlugin,
   IsSmallPlugin,
   PopoverContainerPlugin,
   ModelPlugin,
@@ -86,6 +85,7 @@ const plugins: PluginConstructor[] = [
   ClientFocusPlugin,
   CellComposerPlugin,
   ComposerFocusPlugin,
+  ElementFocusingPlugin,
 ];
 
 /**
