@@ -18,6 +18,7 @@ import {
   CategoricalVsPercentageContext,
   DateVsMultipleNumbersContext,
   DateVsSeriesContext,
+  HierarchyVsNumberContext,
   LabelVsMultipleNumbersContext,
   LabelVsNumberContext,
   ManyNumbersContext,
@@ -151,8 +152,8 @@ function calendarChart(
     dataSource: source,
     dataSetStyles: {},
     legendPosition: "none",
-    horizontalGroupBy: "month_number",
-    verticalGroupBy: "day_of_week",
+    horizontalGroupBy: "day_of_week",
+    verticalGroupBy: "month_number",
     humanize: true,
   };
 }
@@ -388,10 +389,23 @@ export const SINGLE_LABEL_COLUMN_SUGGESTIONS: Suggestion<SingleLabelContext>[] =
     build: (ctx) =>
       scorecardChart(ctx.title, `=${ctx.lastCellXC}`, { baselineMode: "text", humanize: false }),
   },
+  {
+    description: _t("Shows the share of each label."),
+    isApplicable: ({ rowCount }) => rowCount > 1,
+    build: (ctx) => pieChart(ctx.title, ctx.source, { aggregated: true, legendPosition: "top" }),
+  },
 ];
 
 /** Pattern F — Categorical + Number */
 export const CATEGORICAL_VS_NUMBER_SUGGESTIONS: Suggestion<CategoricalVsNumberContext>[] = [
+  {
+    description: _t("Proportional area — good for many categories."),
+    build: (ctx) => treemapChart(ctx.title, ctx.treemapSource),
+  },
+  {
+    description: _t("Share of total per category."),
+    build: (ctx) => pieChart(ctx.title, ctx.source, { legendPosition: "top", aggregated: true }),
+  },
   {
     description: _t("Classic category-vs-value comparison."),
     build: (ctx) => barChart(ctx.title, ctx.source, { aggregated: true }),
@@ -399,14 +413,6 @@ export const CATEGORICAL_VS_NUMBER_SUGGESTIONS: Suggestion<CategoricalVsNumberCo
   {
     description: _t("Better when category labels are long."),
     build: (ctx) => barChart(ctx.title, ctx.source, { horizontal: true, aggregated: true }),
-  },
-  {
-    description: _t("Share of total per category."),
-    build: (ctx) => pieChart(ctx.title, ctx.source, { legendPosition: "top", aggregated: true }),
-  },
-  {
-    description: _t("Proportional area — good for many categories."),
-    build: (ctx) => treemapChart(ctx.title, ctx.treemapSource),
   },
 ];
 
@@ -443,13 +449,13 @@ export const NUMBER_VS_NUMBER_SUGGESTIONS: Suggestion<NumberVsNumberContext>[] =
       }),
   },
   {
-    description: _t("Side-by-side comparison of two numeric series."),
-    build: (ctx) => barChart(ctx.title, ctx.sourceBoth, { legendPosition: "top" }),
-  },
-  {
     description: _t("Reveals correlation between two numeric variables."),
     isApplicable: ({ rowCount1 }) => rowCount1 > 2,
     build: (ctx) => scatterChart(ctx.title, ctx.source2),
+  },
+  {
+    description: _t("Side-by-side comparison of two numeric series."),
+    build: (ctx) => barChart(ctx.title, ctx.sourceBoth, { legendPosition: "top" }),
   },
   {
     description: _t("Bar for the first series, line for the second — good for mixed scales."),
@@ -476,14 +482,6 @@ export const NUMBER_VS_NUMBER_SUGGESTIONS: Suggestion<NumberVsNumberContext>[] =
 /** Pattern I — Categorical + Percentage */
 export const CATEGORICAL_VS_PERCENTAGE_SUGGESTIONS: Suggestion<CategoricalVsPercentageContext>[] = [
   {
-    description: _t("Vertical comparison of rates per category."),
-    build: (ctx) => barChart(ctx.title, ctx.source),
-  },
-  {
-    description: _t("Progress-bar style per category."),
-    build: (ctx) => barChart(ctx.title, ctx.source, { horizontal: true }),
-  },
-  {
     description: _t("Share of total percentage across categories."),
     build: (ctx) => pieChart(ctx.title, ctx.source, { legendPosition: "top" }),
   },
@@ -491,6 +489,14 @@ export const CATEGORICAL_VS_PERCENTAGE_SUGGESTIONS: Suggestion<CategoricalVsPerc
     description: _t("Comparison of completion rates across categories."),
     isApplicable: ({ rowCount }) => rowCount > 2 && rowCount <= MAX_ROWS_FOR_SHAPE_CHART,
     build: (ctx) => radarChart(ctx.title, ctx.source),
+  },
+  {
+    description: _t("Vertical comparison of rates per category."),
+    build: (ctx) => barChart(ctx.title, ctx.source),
+  },
+  {
+    description: _t("Progress-bar style per category."),
+    build: (ctx) => barChart(ctx.title, ctx.source, { horizontal: true }),
   },
 ];
 
@@ -581,12 +587,12 @@ export const DATE_VS_MULTIPLE_NUMBERS_SUGGESTIONS: Suggestion<DateVsMultipleNumb
 export const MULTIPLE_CATEGORICALS_VS_NUMBER_SUGGESTIONS: Suggestion<MultipleCategoricalsVsNumberContext>[] =
   [
     {
-      description: _t("Two-level hierarchy weighted by value."),
-      build: (ctx) => sunburstChart(ctx.title, ctx.hierarchySource),
-    },
-    {
       description: _t("Proportional nested area weighted by value."),
       build: (ctx) => treemapChart(ctx.title, ctx.hierarchySource),
+    },
+    {
+      description: _t("Two-level hierarchy weighted by value."),
+      build: (ctx) => sunburstChart(ctx.title, ctx.hierarchySource),
     },
     {
       description: _t("One series per inner category, grouped by outer category."),
@@ -597,6 +603,18 @@ export const MULTIPLE_CATEGORICALS_VS_NUMBER_SUGGESTIONS: Suggestion<MultipleCat
       build: (ctx) => barChart(ctx.title, ctx.barSource, { stacked: true, legendPosition: "top" }),
     },
   ];
+
+/** Pattern O' — Three or more hierarchy levels + Number */
+export const HIERARCHY_VS_NUMBER_SUGGESTIONS: Suggestion<HierarchyVsNumberContext>[] = [
+  {
+    description: _t("Multi-level hierarchy weighted by value."),
+    build: (ctx) => sunburstChart(ctx.title, ctx.hierarchySource),
+  },
+  {
+    description: _t("Proportional nested area weighted by value."),
+    build: (ctx) => treemapChart(ctx.title, ctx.hierarchySource),
+  },
+];
 
 /** Pattern P — Categorical + Date + Number */
 export const CATEGORICAL_DATE_NUMBER_SUGGESTIONS: Suggestion<CategoricalDateNumberContext>[] = [
@@ -695,6 +713,21 @@ export const MANY_NUMBERS_SUGGESTIONS: Suggestion<ManyNumbersContext>[] = [
     isApplicable: ({ colsLength, rowCount }) => colsLength === 3 && rowCount === 1,
     build: (ctx) =>
       gaugeChart(ctx.title, `=${ctx.lastCellXC}`, `=${ctx.firstCellXC}`, `=${ctx.secondCellXC}`),
+  },
+  {
+    description: _t("Three metrics in one view: X position, Y position and bubble size."),
+    isApplicable: ({ colsLength, rowCount }) => colsLength === 3 && rowCount > 1,
+    build: (ctx) => {
+      const bubble = ctx.bubble!;
+      return bubbleChart(
+        ctx.title,
+        bubble.xRange,
+        bubble.yRanges,
+        bubble.sizeRange,
+        undefined,
+        bubble.headerInZone
+      );
+    },
   },
   {
     description: _t("Trend comparison across all metrics."),

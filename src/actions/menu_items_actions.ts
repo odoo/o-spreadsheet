@@ -11,7 +11,11 @@ import {
   parseOSClipboardContent,
 } from "../helpers/clipboard/clipboard_helpers";
 import { numberToLetters } from "../helpers/coordinates";
-import { getSmartChartDefinition } from "../helpers/figures/charts/smart_chart_engine";
+import { analyzeColumns } from "../helpers/data_statistics/data_analysis";
+import {
+  getChartSuggestions,
+  getDefaultChartDefinition,
+} from "../helpers/figures/charts/chart_suggestion_engine";
 import { centerFigurePosition, getMaxFigureSize } from "../helpers/figures/figure/figure";
 import { isConsecutive, largeMax, largeMin } from "../helpers/misc";
 import { DEFAULT_TABLE_CONFIG } from "../helpers/table_presets";
@@ -412,7 +416,10 @@ export const CREATE_CHART = (env: SpreadsheetActionEnv) => {
 
   const size = { width: DEFAULT_FIGURE_WIDTH, height: DEFAULT_FIGURE_HEIGHT };
   const { col, row, offset } = centerFigurePosition(env, size);
-
+  const analyzedColumns = analyzeColumns(zones, getters);
+  const definition =
+    getChartSuggestions(analyzedColumns, getters)[0]?.definition ??
+    getDefaultChartDefinition(zones, getters);
   const result = env.model().dispatch("CREATE_CHART", {
     sheetId,
     figureId,
@@ -421,7 +428,7 @@ export const CREATE_CHART = (env: SpreadsheetActionEnv) => {
     row,
     offset,
     size,
-    definition: getSmartChartDefinition(zones, env.model().getters),
+    definition,
   });
   if (result.isSuccessful) {
     env.model().dispatch("SELECT_FIGURE", { figureId });

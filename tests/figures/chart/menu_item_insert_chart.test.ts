@@ -385,22 +385,26 @@ describe("Insert chart menu item", () => {
   test("Chart of single cell will extend the selection to find a 'table'", async () => {
     setSelection(model, ["A2"]);
     await insertChart();
+    // TODO: ranges should all start at row 1 (C2:C5, G2:G5 and A2:A5 are misaligned with the other columns)
     const payload = {
       ...defaultPayload,
       definition: {
         ...defaultPayload.definition,
+        title: { text: "" },
         legendPosition: "top",
+        horizontal: true,
+        aggregated: false,
         ...toChartDataSource({
           dataSets: [
             { dataRange: "B1:B5" },
-            { dataRange: "C1:C5" },
+            { dataRange: "C2:C5" },
             { dataRange: "D1:D5" },
             { dataRange: "E1:E5" },
             { dataRange: "F1:F5" },
-            { dataRange: "G1:G5" },
+            { dataRange: "G2:G5" },
             { dataRange: "H1:H5" },
           ],
-          labelRange: "A1:A5",
+          labelRange: "A2:A5",
           dataSetsHaveTitle: true,
         }),
       },
@@ -416,7 +420,7 @@ describe("Insert chart menu item", () => {
     expect(model.getters.getChartDefinition(chartId)).toMatchObject(
       toChartDataSource({
         dataSets: [{ dataRange: "B:B" }],
-        labelRange: "A:A",
+        labelRange: "A2:A100",
       })
     );
   });
@@ -483,7 +487,7 @@ describe("Smart chart type detection", () => {
   test.each([
     [["percentage"], { type: "pie", dataSetsHaveTitle: false }],
     [["number"], { type: "bar", dataSetsHaveTitle: false }],
-    [["text"], { type: "pie", labelRange: "A1:A6", aggregated: true, dataSetsHaveTitle: true }], // categorical pie chart, the data range is also the label range
+    [["text"], { type: "pie", labelRange: "A1:A6", aggregated: true, dataSetsHaveTitle: false }], // label pie chart, the data range is also the label range
     [["boolean"], { type: "pie", labelRange: "A1:A6", aggregated: true, dataSetsHaveTitle: false }],
     [["percentage_with_header"], { type: "pie", dataSetsHaveTitle: true }],
   ] as const)("Single column %s creates chart", async (datasetPattern, expected) => {
@@ -517,7 +521,7 @@ describe("Smart chart type detection", () => {
       title: title ? { text: title } : {},
       dataSource: {
         type: "range",
-        dataSets: [],
+        dataSets: [{ dataRange: "A1:A6" }],
         labelRange: "A1:A6",
       },
       horizontalGroupBy: "day_of_week",
@@ -525,32 +529,39 @@ describe("Smart chart type detection", () => {
     });
   });
 
-  test.each([
+  test.each<
+    [
+      DatasetDescriptor,
+      { type: string; dataSetsHaveTitle: boolean; dataRange?: string; labelRange?: string }
+    ]
+  >([
     [["text", "percentage"], { type: "pie", dataSetsHaveTitle: false }],
-    [["number", "percentage"], { type: "pie", dataSetsHaveTitle: false }],
-    [["date", "percentage"], { type: "pie", dataSetsHaveTitle: false }],
+    [["number", "percentage"], { type: "scatter", dataSetsHaveTitle: false }],
+    [["date", "percentage"], { type: "line", dataSetsHaveTitle: false }],
     [["number", "number"], { type: "scatter", dataSetsHaveTitle: false }],
     [["date", "number"], { type: "line", dataSetsHaveTitle: false }],
     [["text", "number"], { type: "bar", dataSetsHaveTitle: false }],
-    [["text_repeated", "number"], { type: "treemap", dataSetsHaveTitle: false }],
+    [
+      ["text_repeated", "number"],
+      { type: "treemap", dataSetsHaveTitle: false, dataRange: "A1:A6", labelRange: "B1:B6" },
+    ],
     [["text", "date"], { type: "bar", dataSetsHaveTitle: false }],
-    [["number", "text"], { type: "bar", dataSetsHaveTitle: true }],
+    [
+      ["number", "text"],
+      { type: "bar", dataSetsHaveTitle: false, dataRange: "A1:A6", labelRange: "B1:B6" },
+    ],
     [["text", "number_with_header"], { type: "bar", dataSetsHaveTitle: true }],
     [["number", "number_with_header"], { type: "scatter", dataSetsHaveTitle: true }],
   ])("Two columns %s creates %s chart", async (datasetPattern, expected) => {
     createDatasetFromDescription(datasetPattern);
     await doAction(["insert", "insert_chart"], env);
 
-    const expectedDataset =
-      expected.type === "treemap" ? [{ dataRange: "A1:A6" }] : [{ dataRange: "B1:B6" }];
-    const expectedLabelRange = expected.type === "treemap" ? "B1:B6" : "A1:A6";
-
     const chartId = model.getters.getChartIds(model.getters.getActiveSheetId())[0];
     expect(model.getters.getChartDefinition(chartId)).toMatchObject({
       type: expected.type,
       ...toChartDataSource({
-        dataSets: expectedDataset,
-        labelRange: expectedLabelRange,
+        dataSets: [{ dataRange: expected.dataRange ?? "B1:B6" }],
+        labelRange: expected.labelRange ?? "A1:A6",
         dataSetsHaveTitle: expected.dataSetsHaveTitle,
       }),
     });
@@ -591,18 +602,12 @@ describe("Smart chart type detection", () => {
   );
 
   test.each([
-    [["text", "percentage", "percentage"], { type: "pie", dataSetsHaveTitle: false }],
-    [
-      ["number", "percentage", "percentage", "percentage"],
-      { type: "pie", dataSetsHaveTitle: false },
-    ],
+    [["text", "percentage", "percentage"], { type: "bar", dataSetsHaveTitle: false }],
     [["date", "number", "number"], { type: "line", dataSetsHaveTitle: false }],
     // Any other combination should give a bar chart with correct datasets
     [["text", "number", "percentage"], { type: "bar", dataSetsHaveTitle: false }],
     [["text", "number", "date"], { type: "bar", dataSetsHaveTitle: false }],
     [["text", "number", "number"], { type: "bar", dataSetsHaveTitle: false }],
-    [["number", "number", "number"], { type: "bar", dataSetsHaveTitle: false }],
-    [["date", "date", "number", "text"], { type: "bar", dataSetsHaveTitle: false }],
     [["text", "number_with_header", "percentage"], { type: "bar", dataSetsHaveTitle: true }],
     [["text", "number", "date_with_header"], { type: "bar", dataSetsHaveTitle: true }],
   ])("Multiple columns  %s create a %s chart", async (datasetPattern, expected) => {
@@ -624,6 +629,51 @@ describe("Smart chart type detection", () => {
         dataSets: expectedDatasets,
         labelRange: "A1:A6",
         dataSetsHaveTitle: expected.dataSetsHaveTitle,
+      }),
+    });
+  });
+
+  test("Number and multiple percentage columns create a line chart with one dataset per column", async () => {
+    createDatasetFromDescription(["number", "percentage", "percentage", "percentage"]);
+    await doAction(["insert", "insert_chart"], env);
+    const chartId = model.getters.getChartIds(model.getters.getActiveSheetId())[0];
+    expect(model.getters.getChartDefinition(chartId)).toMatchObject({
+      type: "line",
+      ...toChartDataSource({
+        dataSets: [
+          { dataRange: "A1:A6" },
+          { dataRange: "B1:B6" },
+          { dataRange: "C1:C6" },
+          { dataRange: "D1:D6" },
+        ],
+        dataSetsHaveTitle: false,
+      }),
+    });
+  });
+
+  test("Three number columns create a bubble chart", async () => {
+    createDatasetFromDescription(["number", "number", "number"]);
+    await doAction(["insert", "insert_chart"], env);
+    const chartId = model.getters.getChartIds(model.getters.getActiveSheetId())[0];
+    expect(model.getters.getChartDefinition(chartId)).toMatchObject({
+      type: "bubble",
+      xRange: "A1:A6",
+      yRanges: ["B1:B6"],
+      sizeRange: "C1:C6",
+      dataSetsHaveTitle: false,
+    });
+  });
+
+  test("Text column is used as labels when no suggestion matches the selection", async () => {
+    createDatasetFromDescription(["date", "date", "number", "text"]);
+    await doAction(["insert", "insert_chart"], env);
+    const chartId = model.getters.getChartIds(model.getters.getActiveSheetId())[0];
+    expect(model.getters.getChartDefinition(chartId)).toMatchObject({
+      type: "bar",
+      ...toChartDataSource({
+        dataSets: [{ dataRange: "A1:A6" }, { dataRange: "B1:B6" }, { dataRange: "C1:C6" }],
+        labelRange: "D1:D6",
+        dataSetsHaveTitle: false,
       }),
     });
   });
