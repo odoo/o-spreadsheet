@@ -10,6 +10,7 @@
       class="'o-popover-grid-index'">
       <t
         t-component="this.cellPopover.Component"
+        t-key="this.cellPopover.key"
         t-props="{...this.cellPopover.props, onClosed : () => this.props.onClosePopover()}"
       />
     </Popover>

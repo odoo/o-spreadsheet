@@ -1,7 +1,7 @@
-import { onWillUpdateProps, useProps } from "@odoo/owl";
-import { deepCopy, deepEquals } from "../../../helpers/misc";
-import { SpreadsheetPivotRuntimeDefinition } from "../../../helpers/pivot/spreadsheet_pivot/runtime_definition_spreadsheet_pivot";
-import { PropsOf } from "../../../types/props_of";
+import { computed, useProps } from "@odoo/owl";
+import { deepCopy } from "../../../helpers/misc";
+import { getPivotFilterValues } from "../../../helpers/pivot/spreadsheet_pivot/pivot_filter_values";
+import { SpreadsheetPivot } from "../../../helpers/pivot/spreadsheet_pivot/spreadsheet_pivot";
 import {
   CriterionFilter,
   DataFilterValue,
@@ -12,6 +12,7 @@ import {
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
 import { SidePanelCollapsible } from "../../side_panel/components/collapsible/side_panel_collapsible";
+import { FilterDraft } from "../filter_draft";
 import { FilterMenuCriterion } from "../filter_menu_criterion/filter_menu_criterion";
 import { FilterMenuValueList } from "../filter_menu_value_list/filter_menu_value_list";
 
@@ -22,55 +23,53 @@ export class PivotFilterMenu extends OSComponent {
 
   static components = { FilterMenuValueList, SidePanelCollapsible, FilterMenuCriterion };
 
-  private criterionCategory: CriterionCategory = "char";
-  private updatedCriterionValue: DataFilterValue | undefined;
-
   protected props = useProps({
-    pivotId: types.UID(),
-    definition: types.instanceOf(SpreadsheetPivotRuntimeDefinition),
-    filter: types.PivotFilter(),
-    values: types.array(
-      types.object({
-        checked: types.boolean(),
-        string: types.string(),
-        scrolledTo: types.or([types.literal("top"), types.literal("bottom")]).optional(),
-      })
-    ),
     onClosed: types.function().optional(),
     onConfirmed: types.function<(updatedCriterionValue: DataFilterValue) => void>(),
   });
 
-  setup() {
-    onWillUpdateProps((nextProps: PropsOf<PivotFilterMenu>) => {
-      if (!deepEquals(nextProps.definition, this.props.definition)) {
-        this.updatedCriterionValue = undefined;
-        this.criterionCategory = this.getCriterionCategory();
-      }
-    });
-    this.criterionCategory = this.getCriterionCategory();
-  }
+  private pivotId = useProps.static("pivotId", types.UID());
+  private filter = useProps.static("filter", types.PivotFilter());
+
+  private criterionCategory = this.getCriterionCategory();
+
+  private source = computed(() => ({
+    values: getPivotFilterValues(this.getPivot(), this.filter),
+    criterion: this.getSavedCriterion(),
+  }));
+
+  private draft = new FilterDraft(this.source);
+
+  values = this.draft.values;
+  criterion = this.draft.criterion;
 
   private getCriterionCategory(): CriterionCategory {
-    const pivot = this.model().getters.getPivot(this.props.pivotId);
-    const fields = pivot.getFields();
-    const criterionCategory = fields[this.props.filter.fieldName]?.type;
+    const fields = this.getPivot().getFields();
+    const criterionCategory = fields[this.filter.fieldName]?.type;
     return (criterionCategory || "char") as CriterionCategory;
   }
 
-  onUpdateHiddenValues(values: string[]) {
-    this.updatedCriterionValue = { filterType: "values", hiddenValues: values };
+  private getPivot(): SpreadsheetPivot {
+    const pivot = this.model().getters.getPivot(this.pivotId);
+    if (pivot.type !== "SPREADSHEET") {
+      throw new Error("Filters are only available on spreadsheet pivot table");
+    }
+    return pivot as SpreadsheetPivot;
+  }
+
+  onCheckValues(strings: string[], checked: boolean) {
+    this.draft.setChecked(strings, checked);
   }
 
   onCriterionChanged(criterion: CriterionFilter) {
-    this.updatedCriterionValue = criterion;
+    this.draft.setCriterion(criterion);
   }
 
   confirm() {
-    if (!this.updatedCriterionValue) {
-      this.props.onClosed?.();
-      return;
+    const pendingFilter = this.draft.pendingFilter();
+    if (pendingFilter) {
+      this.props.onConfirmed(pendingFilter);
     }
-    this.props.onConfirmed(this.updatedCriterionValue);
     this.props.onClosed?.();
   }
 
@@ -87,10 +86,13 @@ export class PivotFilterMenu extends OSComponent {
     this.props.onClosed?.();
   }
 
-  getFilterCriterionValue(): CriterionFilter {
-    const filterValue = this.props.filter;
-    return filterValue.filterType === "criterion"
-      ? deepCopy(filterValue)
+  get isCriterionFilter() {
+    return this.filter.filterType === "criterion";
+  }
+
+  private getSavedCriterion(): CriterionFilter {
+    return this.filter.filterType === "criterion"
+      ? deepCopy(this.filter)
       : { filterType: "criterion", type: "none", values: [] };
   }
 }

@@ -1,17 +1,15 @@
-import { onWillUpdateProps, proxy, usePlugin, useProps } from "@odoo/owl";
+import { computed, useProps } from "@odoo/owl";
 import { isDateTimeFormat } from "../../../helpers/format/format";
-import { deepCopy, deepEquals } from "../../../helpers/misc";
+import { deepCopy } from "../../../helpers/misc";
 import { interactiveSort } from "../../../helpers/sort_interactive";
 import { toTrimmedLowerCase } from "../../../helpers/text_helper";
 import { positions } from "../../../helpers/zones";
-import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
 import { CellPopoverComponent, PopoverBuilders } from "../../../types/cell_popovers";
 import { CellValueType } from "../../../types/cells";
-import { Position, SortDirection } from "../../../types/misc";
-import { PropsOf } from "../../../types/props_of";
+import { SortDirection } from "../../../types/misc";
 import {
   CriterionFilter,
-  DataFilterValue,
+  FilterValue,
   filterDateCriterionOperators,
   filterNumberCriterionOperators,
   filterTextCriterionOperators,
@@ -19,89 +17,120 @@ import {
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
 import { SidePanelCollapsible } from "../../side_panel/components/collapsible/side_panel_collapsible";
+import { FilterDraft } from "../filter_draft";
 import { FilterMenuCriterion } from "../filter_menu_criterion/filter_menu_criterion";
 import { FilterMenuValueList } from "../filter_menu_value_list/filter_menu_value_list";
 
-interface State {
-  values: Value[];
-}
-
-interface Value {
-  checked: boolean;
-  string: string;
-  scrolledTo?: "top" | "bottom" | undefined;
-}
-
 type CriterionCategory = "text" | "number" | "date";
+
+const NO_CRITERION: CriterionFilter = { filterType: "criterion", type: "none", values: [] };
 
 export class FilterMenu extends OSComponent {
   static template = "o-spreadsheet-FilterMenu";
   static components = { FilterMenuValueList, SidePanelCollapsible, FilterMenuCriterion };
 
   private props = useProps({
-    filterPosition: types.Position(),
+    filterPosition: types.CellPosition(),
     onClosed: types.function().optional(),
   });
 
-  private state!: State;
-  private criterionCategory: CriterionCategory = "text";
-  private updatedCriterionValue: DataFilterValue | undefined;
-  private viewPlugin = usePlugin(ViewportsPlugin);
+  private source = computed(() => ({
+    values: this.getFilterValues(),
+    criterion: this.getSavedCriterion(),
+  }));
 
-  setup() {
-    onWillUpdateProps((nextProps: PropsOf<FilterMenu>) => {
-      if (!deepEquals(nextProps.filterPosition, this.props.filterPosition)) {
-        this.updatedCriterionValue = undefined;
-        this.criterionCategory = this.getCriterionCategory(nextProps.filterPosition);
-        this.state.values = this.getFilterHiddenValues(nextProps.filterPosition);
-      }
-    });
-    this.state = proxy({
-      values: this.getFilterHiddenValues(this.props.filterPosition),
-    });
-    this.criterionCategory = this.getCriterionCategory(this.props.filterPosition);
-  }
+  private draft = new FilterDraft(this.source);
 
-  get isSortable() {
-    if (!this.table) {
+  values = this.draft.values;
+  criterion = this.draft.criterion;
+
+  table = computed(() => this.model().getters.getTable(this.props.filterPosition));
+
+  isSortable = computed(() => {
+    const table = this.table();
+    if (!table) {
       return false;
     }
     const coreTable = this.model().getters.getCoreTableMatchingTopLeft(
-      this.table.range.sheetId,
-      this.table.range.zone
+      table.range.sheetId,
+      table.range.zone
     );
     return coreTable?.type !== "dynamic";
+  });
+
+  savedFilterType = computed(
+    () => this.model().getters.getFilterValue(this.props.filterPosition)?.filterType
+  );
+
+  criterionOperators = computed(() => {
+    switch (this.getCriterionCategory()) {
+      case "date":
+        return filterDateCriterionOperators;
+      case "number":
+        return filterNumberCriterionOperators;
+      default:
+        return filterTextCriterionOperators;
+    }
+  });
+
+  onCheckValues(strings: string[], checked: boolean) {
+    this.draft.setChecked(strings, checked);
   }
 
-  get table() {
-    const sheetId = this.viewPlugin.displayedSheetId();
+  onCriterionChanged(criterion: CriterionFilter) {
+    this.draft.setCriterion(criterion);
+  }
+
+  confirm() {
+    const value = this.draft.pendingFilter();
+    if (value) {
+      this.model().dispatch("UPDATE_FILTER", { ...this.props.filterPosition, value });
+    }
+    this.props.onClosed?.();
+  }
+
+  cancel() {
+    this.props.onClosed?.();
+  }
+
+  sortFilterZone(sortDirection: SortDirection) {
+    const table = this.table();
     const position = this.props.filterPosition;
-    return this.model().getters.getTable({ sheetId, ...position });
+    const tableZone = table?.range.zone;
+    if (!tableZone || tableZone.top === tableZone.bottom) {
+      return;
+    }
+    const contentZone = { ...tableZone, top: tableZone.top + table.config.numberOfHeaders };
+    const sortAnchor = { col: position.col, row: contentZone.top };
+    const sortOptions = { emptyCellAsZero: true, sortHeaders: true };
+    interactiveSort(
+      this.spEnv,
+      position.sheetId,
+      sortAnchor,
+      contentZone,
+      sortDirection,
+      sortOptions
+    );
+    this.props.onClosed?.();
   }
 
-  get filterValueType() {
-    const sheetId = this.viewPlugin.displayedSheetId();
+  private getCriterionCategory(): CriterionCategory {
     const position = this.props.filterPosition;
-    const filterValue = this.model().getters.getFilterValue({ sheetId, ...position });
-    return filterValue?.filterType;
-  }
-
-  private getCriterionCategory(position: Position): CriterionCategory {
-    const sheetId = this.viewPlugin.displayedSheetId();
-    const filter = this.model().getters.getFilter({ sheetId, ...position });
+    const filter = this.model().getters.getFilter(position);
     if (!filter || !filter.filteredRange) {
       return "text";
     }
 
     const cellTypesCount: Record<CriterionCategory, number> = { text: 0, number: 0, date: 0 };
     const filteredZone = filter.filteredRange.zone;
+    const { sheetId, col } = position;
 
     for (let row = filteredZone.top; row <= filteredZone.bottom; row++) {
       // 100 rows should be enough to determine the type, let's not loop on 10,000 rows for nothing
       if (row > 100) {
         break;
       }
-      const cell = this.model().getters.getEvaluatedCell({ sheetId, row, col: position.col });
+      const cell = this.model().getters.getEvaluatedCell({ sheetId, row, col });
       if (cell.type === CellValueType.text || cell.type === CellValueType.boolean) {
         cellTypesCount.text++;
       } else if (cell.type === CellValueType.number) {
@@ -118,63 +147,14 @@ export class FilterMenu extends OSComponent {
     return (type || "text") as CriterionCategory;
   }
 
-  onUpdateHiddenValues(values: string[]) {
-    this.updatedCriterionValue = { filterType: "values", hiddenValues: values };
-  }
-
-  onCriterionChanged(criterion: CriterionFilter) {
-    this.updatedCriterionValue = criterion;
-  }
-
-  confirm() {
-    if (!this.updatedCriterionValue) {
-      this.props.onClosed?.();
-      return;
-    }
+  private getFilterValues(): FilterValue[] {
     const position = this.props.filterPosition;
-    this.model().dispatch("UPDATE_FILTER", {
-      ...position,
-      sheetId: this.viewPlugin.displayedSheetId(),
-      value: this.updatedCriterionValue,
-    });
-    this.props.onClosed?.();
-  }
-
-  get criterionOperators() {
-    if (this.criterionCategory === "date") {
-      return filterDateCriterionOperators;
-    } else if (this.criterionCategory === "number") {
-      return filterNumberCriterionOperators;
-    }
-    return filterTextCriterionOperators;
-  }
-
-  cancel() {
-    this.props.onClosed?.();
-  }
-
-  sortFilterZone(sortDirection: SortDirection) {
-    const filterPosition = this.props.filterPosition;
-    const table = this.table;
-    const tableZone = table?.range.zone;
-    if (!filterPosition || !tableZone || tableZone.top === tableZone.bottom) {
-      return;
-    }
-    const sheetId = this.viewPlugin.displayedSheetId();
-    const contentZone = { ...tableZone, top: tableZone.top + table.config.numberOfHeaders };
-    const sortAnchor = { col: filterPosition.col, row: contentZone.top };
-    const sortOptions = { emptyCellAsZero: true, sortHeaders: true };
-    interactiveSort(this.spEnv, sheetId, sortAnchor, contentZone, sortDirection, sortOptions);
-    this.props.onClosed?.();
-  }
-
-  private getFilterHiddenValues(position: Position): Value[] {
-    const sheetId = this.viewPlugin.displayedSheetId();
-    const filter = this.model().getters.getFilter({ sheetId, ...position });
+    const { sheetId } = position;
+    const filter = this.model().getters.getFilter(position);
     if (!filter?.filteredRange) {
       return [];
     }
-    const filterValue = this.model().getters.getFilterValue({ sheetId, ...position });
+    const filterValue = this.model().getters.getFilterValue(position);
     let cellPositions = positions(filter.filteredRange.zone);
     if (filterValue?.filterType !== "criterion") {
       cellPositions = cellPositions.filter(
@@ -190,7 +170,7 @@ export class FilterMenu extends OSComponent {
     const normalizedFilteredValues = new Set(filterValues.map(toTrimmedLowerCase));
 
     const normalizedValues = new Set<string>();
-    const allValues: (Value & { normalizedValue: string })[] = [];
+    const allValues: (FilterValue & { normalizedValue: string })[] = [];
     const addValue = (value: string) => {
       const normalizedValue = toTrimmedLowerCase(value);
       if (!normalizedValues.has(normalizedValue)) {
@@ -208,27 +188,28 @@ export class FilterMenu extends OSComponent {
     cellValues.forEach(addValue);
     filterValues.forEach(addValue);
 
-    return allValues.sort((val1, val2) =>
-      val1.normalizedValue.localeCompare(val2.normalizedValue, undefined, {
-        numeric: true,
-        sensitivity: "base",
-      })
-    );
+    return allValues
+      .sort((val1, val2) =>
+        val1.normalizedValue.localeCompare(val2.normalizedValue, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        })
+      )
+      .map(({ string, checked }) => ({ string, checked }));
   }
 
-  getFilterCriterionValue(position: Position): CriterionFilter {
-    const sheetId = this.viewPlugin.displayedSheetId();
-    const filterValue = this.model().getters.getFilterCriterionValue({ sheetId, ...position });
-    return filterValue?.filterType === "criterion"
-      ? deepCopy(filterValue)
-      : { filterType: "criterion", type: "none", values: [] };
+  private getSavedCriterion(): CriterionFilter {
+    const position = this.props.filterPosition;
+    const filterValue = this.model().getters.getFilterCriterionValue(position);
+    return filterValue?.filterType === "criterion" ? deepCopy(filterValue) : NO_CRITERION;
   }
 }
 
 export const FilterMenuPopoverBuilder: PopoverBuilders = {
-  onOpen: (position, getters): CellPopoverComponent<typeof FilterMenu> => {
+  onOpen: (position): CellPopoverComponent<typeof FilterMenu> => {
     return {
       isOpen: true,
+      key: `${position.sheetId}-${position.col}-${position.row}`,
       props: { filterPosition: position },
       Component: FilterMenu,
       cellCorner: "bottom-left",

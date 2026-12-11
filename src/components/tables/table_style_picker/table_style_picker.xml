@@ -7,11 +7,11 @@
         <t t-foreach="this.getDisplayedTableStyles()" t-as="styleId" t-key="styleId">
           <TableStylePreview
             selected="styleId === this.props.tableConfig.styleId"
-            tableConfig="this.props.tableConfig"
-            tableStyle="this.props.tableStyles[styleId]"
+            tableConfig.signal="this.props.tableConfig"
+            tableStyle.signal="this.props.tableStyles[styleId]"
             styleId="styleId"
             onClick="() => this.onStylePicked(styleId)"
-            type="this.props.type"
+            type.signal="this.props.type"
           />
         </t>
       </div>

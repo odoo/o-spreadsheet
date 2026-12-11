@@ -1,6 +1,5 @@
 import {
   onWillUnmount,
-  onWillUpdateProps,
   proxy,
   signal,
   useEffect,
@@ -48,6 +47,14 @@ interface State {
   hoveredMenu?: Action;
 }
 
+interface SubMenuState {
+  parentMenu?: Action;
+  anchorRect: null | Rect;
+  scrollOffset: Pixel;
+  isHoveringChild: boolean;
+  autoSelectFirstItem: boolean;
+}
+
 export class MenuPopover extends OSComponent {
   static template = "o-spreadsheet-Menu-Popover";
   static components = { MenuPopover, Menu, Popover };
@@ -69,12 +76,11 @@ export class MenuPopover extends OSComponent {
     disableKeyboardNavigation: types.boolean().optional(),
     onKeyboardNavigation: types.function<(ev: KeyboardEvent) => void>().optional(),
   });
-  private subMenu: MenuState = proxy({
-    isOpen: false,
+  private subMenu: SubMenuState = proxy({
     anchorRect: null,
     scrollOffset: 0,
-    menuItems: [],
     isHoveringChild: false,
+    autoSelectFirstItem: false,
   });
   private state: State = proxy({
     hoveredMenu: this.props.autoSelectFirstItem ? this.getNextEnabledMenuItem() : undefined,
@@ -86,22 +92,13 @@ export class MenuPopover extends OSComponent {
   setup() {
     const domFocusableElementPlugin = usePlugin(DOMFocusableElementPlugin);
     useEffect(() => {
-      if (
-        !this.props.disableKeyboardNavigation &&
-        !this.state.hoveredMenu &&
-        !this.subMenu.isOpen
-      ) {
+      if (!this.props.disableKeyboardNavigation && !this.state.hoveredMenu && !this.subMenuParent) {
         this.menuRef()?.focus();
       }
     });
 
     useListener(window, "click", this.onExternalClick.bind(this), { capture: true });
     useListener(window, "contextmenu", this.onExternalClick.bind(this), { capture: true });
-    onWillUpdateProps((nextProps: PropsOf<MenuPopover>) => {
-      if (nextProps.menuItems !== this.props.menuItems) {
-        this.closeSubMenu();
-      }
-    });
     onWillUnmount(() => {
       this.state.hoveredMenu?.onStopHover?.(this.spEnv);
       if (this.menuRef()?.contains(document.activeElement)) {
@@ -125,9 +122,21 @@ export class MenuPopover extends OSComponent {
       onScroll: this.onScroll.bind(this),
       onKeyDown: this.onKeydown.bind(this),
       hoveredMenuId,
-      isHoveredMenuFocused: !this.subMenu.isOpen,
+      isHoveredMenuFocused: !this.subMenuParent,
       disableKeyboardNavigation: this.props.disableKeyboardNavigation,
     };
+  }
+
+  /**
+   * The sub menu is only open as long as the menu item it was opened from is still displayed.
+   */
+  get subMenuParent(): Action | undefined {
+    const parentMenu = this.subMenu.parentMenu;
+    return parentMenu && this.props.menuItems.find((item) => item.id === parentMenu.id);
+  }
+
+  get subMenuItems(): Action[] {
+    return this.subMenuParent?.children(this.spEnv) || [];
   }
 
   get subMenuAnchorRect(): Rect {
@@ -211,7 +220,7 @@ export class MenuPopover extends OSComponent {
 
   isMenuHovered(menuItem: Action): boolean {
     return (
-      ((this.subMenu?.isHoveringChild || false) && this.isParentMenu(this.subMenu, menuItem)) ||
+      (this.subMenu.isHoveringChild && this.isParentMenu(menuItem)) ||
       this.state.hoveredMenu?.id === menuItem.id
     );
   }
@@ -231,18 +240,15 @@ export class MenuPopover extends OSComponent {
       width: this.props.width || MENU_WIDTH,
       height: DESKTOP_MENU_ITEM_HEIGHT,
     };
-    this.subMenu.menuItems = menu.children(this.spEnv);
-    this.subMenu.isOpen = true;
     this.subMenu.parentMenu = menu;
     this.subMenu.autoSelectFirstItem = autoSelectFirstItem;
   }
 
-  private isParentMenu(subMenu: MenuState, menuItem: Action) {
-    return subMenu.parentMenu?.id === menuItem.id;
+  private isParentMenu(menuItem: Action) {
+    return this.subMenuParent?.id === menuItem.id;
   }
 
   private closeSubMenu() {
-    this.subMenu.isOpen = false;
     this.subMenu.parentMenu = undefined;
   }
 
@@ -258,7 +264,7 @@ export class MenuPopover extends OSComponent {
     this.state.hoveredMenu = menu;
     menu.onStartHover?.(this.spEnv);
 
-    if (this.isParentMenu(this.subMenu, menu)) {
+    if (this.isParentMenu(menu)) {
       this.openingTimeOut.clear();
       return;
     }
@@ -315,7 +321,7 @@ export class MenuPopover extends OSComponent {
         }
         return "notHandled";
       case "Escape":
-        if (this.subMenu.isOpen) {
+        if (this.subMenuParent) {
           this.closeSubMenu();
           return "eventHandled";
         } else if (this.props.depth === 0) {
@@ -324,8 +330,8 @@ export class MenuPopover extends OSComponent {
         }
         return "notHandled";
       case "ArrowLeft":
-        if (this.subMenu.isOpen) {
-          this.state.hoveredMenu = this.subMenu.parentMenu;
+        if (this.subMenuParent) {
+          this.state.hoveredMenu = this.subMenuParent;
           this.closeSubMenu();
           return "eventHandled";
         }
@@ -342,7 +348,7 @@ export class MenuPopover extends OSComponent {
         if (
           selectedMenuItem &&
           this.isRoot(selectedMenuItem) &&
-          this.subMenu.parentMenu?.id !== selectedMenuItem.id
+          this.subMenuParent?.id !== selectedMenuItem.id
         ) {
           const rect = this.getMenuItemRect(selectedMenuItem.id);
           if (rect) {

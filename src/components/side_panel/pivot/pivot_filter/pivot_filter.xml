@@ -5,9 +5,7 @@
         <Popover t-if="this.popover.isOpen" t-props="this.popoverProps">
           <PivotFilterMenu
             pivotId="this.props.pivotId"
-            definition="this.props.definition"
             filter="this.props.filter"
-            values="this.state.values"
             onClosed.bind="this.closeMenuFilter"
             onConfirmed.bind="this.updateFilterData"
           />
