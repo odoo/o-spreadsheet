@@ -1,5 +1,5 @@
 import { XLSXImportFile, XLSXXmlDocuments } from "../../types/xlsx";
-import { CONTENT_TYPES_FILE, XLSX_RELATION_TYPE } from "../constants";
+import { CONTENT_TYPES, CONTENT_TYPES_FILE, XLSX_RELATION_TYPE } from "../constants";
 import { XLSXExportFile, XLSXExportXMLFile } from "./../../types/xlsx";
 import { resolveRelationshipTarget } from "./misc";
 
@@ -13,6 +13,13 @@ export function getXLSXFilesOfType(contentType: string, xmls: XLSXXmlDocuments):
 
 export function getWorkbookFile(xmls: XLSXXmlDocuments): XLSXImportFile {
   const xml = xmls["_rels/.rels"];
+  if (!xml) {
+    const files = getXLSXFilesOfType(CONTENT_TYPES.workbook, xmls);
+    if (files.length === 0) {
+      throw new Error("Workbook file not found. The XLSX file might be corrupted or incomplete.");
+    }
+    return files[0];
+  }
   const workbookRel = xml.querySelector(`Relationship[Type="${XLSX_RELATION_TYPE.document}"]`);
   if (!workbookRel) {
     throw new Error(

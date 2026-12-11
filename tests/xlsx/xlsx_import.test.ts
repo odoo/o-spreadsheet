@@ -1067,6 +1067,20 @@ test("Can import a file with absolute relationship targets", () => {
   expect(sheet.tables).toMatchObject([{ range: "A1:A2" }]);
 });
 
+test("Can import a file without root relationships file", () => {
+  const reader = new XlsxReader({
+    "[Content_Types].xml": `
+      <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+        <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml" />
+        <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml" />
+      </Types>`,
+    "xl/workbook.xml": `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" />`,
+    "xl/styles.xml": `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" />`,
+    "xl/_rels/workbook.xml.rels": `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships" />`,
+  });
+  expect(() => reader.convertXlsx()).not.toThrow();
+});
+
 test("Can import inline strings", () => {
   const ns = `xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"`;
   const relsNs = `xmlns="http://schemas.openxmlformats.org/package/2006/relationships"`;
