@@ -1,7 +1,7 @@
 import { ChartConfiguration } from "chart.js";
 import { UID } from "../misc";
 import { Range } from "../range";
-import { CustomizedDataSet } from "./chart";
+import { AxesDesign, CustomizedDataSet } from "./chart";
 import { DataSourceChartDefinition } from "./common_chart";
 
 export interface ComboChartDefinition<T extends string | Range = Range>
@@ -10,6 +10,8 @@ export interface ComboChartDefinition<T extends string | Range = Range>
   readonly type: "combo";
   readonly hideDataMarkers?: boolean;
   readonly zoomable?: boolean;
+  readonly axesDesign?: AxesDesign;
+  readonly aggregated?: boolean;
 }
 
 export type ComboChartDataSetStyle = Record<UID, CustomizedDataSet & { type?: "bar" | "line" }>;

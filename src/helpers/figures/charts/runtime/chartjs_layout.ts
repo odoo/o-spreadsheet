@@ -8,9 +8,9 @@ import {
 import {
   ChartDefinitionWithDataSource,
   ChartRuntimeGenerationArgs,
+  ColorGridChartDefinition,
   GenericDefinition,
 } from "../../../../types/chart/chart";
-import { ColorGridChartDefinition } from "../../../../types/chart/common_chart";
 import { getColorGridLegendCorner } from "../chart_common";
 
 type ChartLayout = ChartOptions["layout"];

@@ -26,6 +26,7 @@ export class TextStyler extends OSComponent {
     hasVerticalAlign: types.boolean().optional(),
     hasHorizontalAlign: types.boolean().optional(),
     hasFontSelector: types.boolean().optional(),
+    hasForegroundColor: types.boolean().optional(true),
     hasBackgroundColor: types.boolean().optional(),
     class: types.string().optional(),
   });
