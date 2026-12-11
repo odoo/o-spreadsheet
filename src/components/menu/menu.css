@@ -41,6 +41,10 @@
   &.o-spreadsheet-mobile {
     .o-menu-item {
       height: var(--os-mobile-menu-item-height);
+      .o-menu-item-description,
+      .o-menu-item-root {
+        padding-left: var(--os-menu-item-padding-horizontal);
+      }
     }
   }
 }
