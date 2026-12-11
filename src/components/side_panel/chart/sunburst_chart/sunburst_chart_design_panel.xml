@@ -25,11 +25,12 @@
             </div>
           </t>
         </Section>
-        <Section title.translate="Labels" class="'pt-0 pb-0'">
+        <Section title.translate="Labels" class="'pt-0'">
           <ChartShowValuesComponent
             t-props="this.props"
             showLabelCheckbox="true"
             showPercentageCheckbox="true"
+            canChangeColor="true"
             default="this.defaults.showData"
           />
         </Section>

@@ -63,8 +63,12 @@
         onFontSizeChanged.bind="this.updateFontSize"
         class="'o-hoverable-button'"
       />
-      <div class="o-divider border-start"/>
+      <div
+        t-if="this.props.hasForegroundColor || this.props.hasBackgroundColor"
+        class="o-divider border-start"
+      />
       <ColorPickerWidget
+        t-if="this.props.hasForegroundColor"
         currentColor="this.props.style.color ?? this.props.defaultStyle?.color"
         toggleColorPicker="(ev) => this.toggleDropdownTool('fillChartColorTool', ev)"
         showColorPicker="this.state.activeTool === 'fillChartColorTool'"

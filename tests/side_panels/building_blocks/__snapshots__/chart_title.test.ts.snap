@@ -178,6 +178,7 @@ exports[`Chart title Can render a chart title component 1`] = `
         <div
           class="o-divider border-start"
         />
+        
         <div
           class="o-color-picker-widget"
         >

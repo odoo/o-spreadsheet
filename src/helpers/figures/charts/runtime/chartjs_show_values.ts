@@ -9,9 +9,7 @@ import {
   ChartShowValues,
   ColorGridChartDefinition,
 } from "../../../../types/chart/chart";
-import {
-  ColorGridChartDefaults,
-} from "../../../../types/chart/common_chart";
+import { ColorGridChartDefaults } from "../../../../types/chart/common_chart";
 import { LineChartDefinition } from "../../../../types/chart/line_chart";
 import { PyramidChartDefinition } from "../../../../types/chart/pyramid_chart";
 import {

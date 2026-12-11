@@ -9,14 +9,12 @@ import { UID } from "../../../../../types/misc";
 import { OSComponent } from "../../../../os_component";
 import { types } from "../../../../props_validation";
 import { Checkbox } from "../../../components/checkbox/checkbox";
-import { Section } from "../../../components/section/section";
 import { TextStyler } from "../text_styler/text_styler";
 
 export class ChartShowValuesComponent extends OSComponent {
   static template = "o-spreadsheet-ChartShowValuesComponent";
   static components = {
     Checkbox,
-    Section,
     TextStyler,
   };
 
@@ -34,6 +32,7 @@ export class ChartShowValuesComponent extends OSComponent {
     hasVerticalAlign: types.boolean().optional(),
     showLabelCheckbox: types.boolean().optional(),
     showPercentageCheckbox: types.boolean().optional(),
+    canChangeColor: types.boolean().optional(false),
     default: types.object<ChartShowValues>().optional(),
   });
 

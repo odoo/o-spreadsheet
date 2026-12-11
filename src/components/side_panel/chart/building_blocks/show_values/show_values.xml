@@ -20,14 +20,14 @@
       value="this.showLabels"
       onChange="showLabels => this.updateShowData('labels', showLabels)"
     />
-    <Section class="'pt-0'" t-if="this.showStyleEditor">
-      <TextStyler
-        class="'o-values-style'"
-        updateStyle.bind="this.updateValuesDesign"
-        style="this.props.definition.showData?.valuesDesign || {}"
-        defaultStyle="this.props.default?.valuesDesign ?? {}"
-        hasVerticalAlign="this.props.hasVerticalAlign"
-      />
-    </Section>
+    <TextStyler
+      t-if="this.showStyleEditor"
+      class="'o-values-style'"
+      updateStyle.bind="this.updateValuesDesign"
+      style="this.props.definition.showData?.valuesDesign || {}"
+      defaultStyle="this.props.default?.valuesDesign ?? {}"
+      hasVerticalAlign="this.props.hasVerticalAlign"
+      hasForegroundColor="this.props.canChangeColor"
+    />
   </t>
 </templates>
