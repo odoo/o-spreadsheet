@@ -1,3 +1,4 @@
+import { RANGE_SEPARATOR } from "../formulas/tokenizer";
 import { CellPosition, Position, UID, UnboundedZone, Zone, ZoneDimension } from "../types/misc";
 import {
   MAX_COL,
@@ -56,8 +57,13 @@ function toZoneWithoutBoundaryChanges(xc: string): UnboundedZone {
     hasHeader = true;
   }
   consumeSpaces(chars);
-  if (chars.current === ":") {
-    chars.advanceBy(1);
+  if (chars.current === ":" || chars.current === ".") {
+    for (const op of RANGE_SEPARATOR) {
+      if (chars.currentStartsWith(op)) {
+        chars.advanceBy(op.length);
+        break;
+      }
+    }
     consumeSpaces(chars);
     const rightLetters = consumeLetters(chars);
     const rightNumbers = consumeDigits(chars);

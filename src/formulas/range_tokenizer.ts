@@ -6,7 +6,7 @@ import {
   isSingleCellReference,
 } from "../helpers/references";
 import { DEFAULT_LOCALE } from "../types/locale";
-import { Token, tokenize } from "./tokenizer";
+import { RANGE_SEPARATOR, Token, tokenize } from "./tokenizer";
 
 enum State {
   /**
@@ -80,15 +80,15 @@ const machine: Machine = {
   },
   [State.FullColumnSeparator]: {
     SPACE: goTo(State.FullColumnSeparator),
-    OPERATOR: goTo(State.RightColumnRef, (token) => token.value === ":"),
+    OPERATOR: goTo(State.RightColumnRef, (token) => RANGE_SEPARATOR.includes(token.value)),
   },
   [State.FullRowSeparator]: {
     SPACE: goTo(State.FullRowSeparator),
-    OPERATOR: goTo(State.RightRowRef, (token) => token.value === ":"),
+    OPERATOR: goTo(State.RightRowRef, (token) => RANGE_SEPARATOR.includes(token.value)),
   },
   [State.Separator]: {
     SPACE: goTo(State.Separator),
-    OPERATOR: goTo(State.RightRef, (token) => token.value === ":"),
+    OPERATOR: goTo(State.RightRef, (token) => RANGE_SEPARATOR.includes(token.value)),
   },
   [State.RightRef]: {
     SPACE: goTo(State.RightRef),

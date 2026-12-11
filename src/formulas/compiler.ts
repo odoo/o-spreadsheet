@@ -27,7 +27,7 @@ import {
 } from "./code_builder";
 import { AST, ASTFuncall, iterateAstNodes, parseTokens } from "./parser";
 import { rangeTokenize } from "./range_tokenizer";
-import { Token } from "./tokenizer";
+import { getRangeSeparator, getTrimMode, Token } from "./tokenizer";
 
 const functions = functionRegistry.content;
 
@@ -522,8 +522,9 @@ function compileTokensOrThrow(tokens: Token[]): ICompiledFormula {
           return code.return(jsStr`this.literalValues.strings[${stringCount++}]`);
         case "REFERENCE":
           const isRange = ast.value.includes(":") || acceptMatrix;
+          const trimMode = getTrimMode(ast.value);
           return code.return(
-            jsStr`${isRange ? jsStr`range` : jsStr`ref`}(deps[${dependencyCount++}])`,
+            jsStr`${isRange ? jsStr`range` : jsStr`ref`}(deps[${dependencyCount++}], ${trimMode})`,
             isRange
           );
         case "FUNCALL":
@@ -615,7 +616,8 @@ function compilationCacheKey(tokens: Token[]): string {
       case "REFERENCE":
       case "INVALID_REFERENCE":
         if (token.value.includes(":")) {
-          cacheKey += "|R|";
+          const rangeSeparator = getRangeSeparator(token.value);
+          cacheKey += "|R" + rangeSeparator + "|"; //temporaire, trouver autre chose
         } else {
           cacheKey += "|C|";
         }

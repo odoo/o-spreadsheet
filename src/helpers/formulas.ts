@@ -1,8 +1,15 @@
 import { isFuncallToken } from "../formulas/parser";
 import { rangeTokenize } from "../formulas/range_tokenizer";
-import { Token, tokenize } from "../formulas/tokenizer";
+import { Token, tokenize, TrimMode } from "../formulas/tokenizer";
 import { CellErrorType } from "../types/errors";
-import { ApplyRangeChangeResult, ApplyRenameNamedRange, RangeAdapter, UID } from "../types/misc";
+import {
+  ApplyRangeChangeResult,
+  ApplyRenameNamedRange,
+  FunctionResultObject,
+  Matrix,
+  RangeAdapter,
+  UID,
+} from "../types/misc";
 import { Range } from "../types/range";
 import { concat, getCanonicalSymbolName } from "./misc";
 import { createInvalidRange, createRangeFromXc, getRangeString } from "./range";
@@ -119,4 +126,46 @@ export function replaceSymbolInFormula(
         : token.value
     )
     .join("");
+}
+
+export function trimMatrix(
+  matrix: Matrix<FunctionResultObject>,
+  trim_rows: TrimMode,
+  trim_cols: TrimMode
+): Matrix<FunctionResultObject> {
+  if (matrix.length === 0 || matrix[0].length === 0) {
+    return [];
+  }
+
+  let top = 0;
+  let bottom = matrix[0].length - 1;
+  if ([1, 3].includes(trim_rows)) {
+    while (top <= bottom && matrix.every((col) => col[top].value === null)) {
+      top++;
+    }
+  }
+  if ([2, 3].includes(trim_rows)) {
+    while (top <= bottom && matrix.every((col) => col[bottom].value === null)) {
+      bottom--;
+    }
+  }
+  if (top > bottom) {
+    return [];
+  }
+  matrix = matrix.map((col) => col.slice(top, bottom + 1));
+
+  let left = 0;
+  let right = matrix.length - 1;
+  if ([1, 3].includes(trim_cols)) {
+    while (left <= right && matrix[left].every((col) => col.value === null)) {
+      left++;
+    }
+  }
+  if ([2, 3].includes(trim_cols)) {
+    while (left <= right && matrix[right].every((col) => col.value === null)) {
+      right--;
+    }
+  }
+
+  return matrix.slice(left, right + 1);
 }

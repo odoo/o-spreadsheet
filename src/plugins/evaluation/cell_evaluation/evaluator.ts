@@ -313,7 +313,7 @@ export class Evaluator {
         this.compilationParams.evalContext.__originCellPosition
       );
       if (isMatrix(result)) {
-        return matrixMap(result, nullValueToZeroValue);
+        return matrixMap(result, nullValueToZeroValue); // !!!!!!!!!!!!!!!!!!
       }
       return nullValueToZeroValue(result);
     } catch (error) {
