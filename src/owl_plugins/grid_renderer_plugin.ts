@@ -741,7 +741,7 @@ export class GridRenderer extends Plugin {
     if (cell?.isFormula && this.getters.shouldShowFormulas()) {
       return "left";
     }
-    const { align } = this.getters.getCellStyle(position);
+    const { align } = this.getters.getCellComputedStyle(position);
     const evaluatedCell = this.getters.getEvaluatedCell(position);
     if (!align && formatHasRepeatedChar(evaluatedCell.value, evaluatedCell.format)) {
       return "left";
