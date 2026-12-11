@@ -1,3 +1,4 @@
+import { TrimMode } from "../formulas/tokenizer";
 import { trimMatrix } from "../helpers/formulas";
 import { evaluationResultToDisplayString } from "../helpers/matrix";
 import { _t } from "../translation";
@@ -318,7 +319,7 @@ export const TRIMRANGE = {
         _t("The trim_rows and trim_cols arguments must be between 0 and 3.")
       );
     }
-    return trimMatrix(_array, _trim_rows, _trim_cols);
+    return trimMatrix(_array, _trim_rows as TrimMode, _trim_cols as TrimMode);
   },
   isExported: true,
 } satisfies AddFunctionDescription;

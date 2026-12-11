@@ -28,6 +28,31 @@ export const DEBUGGER_CHAR = "?";
 const OPERATORS = "+,-,*,/,.:.,.:,:.,:,=,<>,>=,>,<=,<,^,&,#"
   .split(",")
   .concat(POSTFIX_UNARY_OPERATORS);
+export const RANGE_SEPARATOR = [".:.", ".:", ":.", ":"]; //order is important
+
+type RangeSeparator = ".:." | ".:" | ":." | ":" | "none";
+export type TrimMode = 0 | 1 | 2 | 3;
+
+const trimModeByOperator = {
+  ":": 0,
+  ".:": 1,
+  ":.": 2,
+  ".:.": 3,
+};
+
+export function getRangeSeparator(value: string): RangeSeparator {
+  for (const op of RANGE_SEPARATOR) {
+    if (value.includes(op)) {
+      return op as RangeSeparator;
+    }
+  }
+  return "none";
+}
+
+export function getTrimMode(value: string): TrimMode {
+  const operator = getRangeSeparator(value);
+  return trimModeByOperator[operator] || 0;
+}
 
 type TokenType =
   | "OPERATOR"

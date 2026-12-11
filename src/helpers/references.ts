@@ -10,7 +10,7 @@ const rowReference = new RegExp(/^\s*('.+'!|[^']+!)?\$?([0-9]{1,7})$/, "i");
 const fullRowXc = /(\$?[A-Z]{1,3})?\$?[0-9]{1,7}\s*\.?:\.?\s*(\$?[A-Z]{1,3})?\$?[0-9]{1,7}\s*/i;
 const fullColXc = /\$?[A-Z]{1,3}(\$?[0-9]{1,7})?\s*\.?:\.?\s*\$?[A-Z]{1,3}(\$?[0-9]{1,7})?\s*/i;
 
-export const rangeReference = new RegExp( //il faut changer cette regex
+export const rangeReference = new RegExp(
   /^\s*('.+'!|[^']+!)?/.source +
     "(" +
     [cellReference.source, fullRowXc.source, fullColXc.source].join("|") +
@@ -167,12 +167,4 @@ function isRowFixed(xc: string) {
 
 function isColAndRowFixed(xc: string) {
   return xc.startsWith("$") && xc.length > 1 && xc.slice(1).includes("$");
-}
-
-export function isTrimmedBefore(xc: string) {
-  return xc.includes(".:");
-}
-
-export function isTrimmedAfter(xc: string) {
-  return xc.includes(":.");
 }

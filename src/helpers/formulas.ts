@@ -1,6 +1,6 @@
 import { isFuncallToken } from "../formulas/parser";
 import { rangeTokenize } from "../formulas/range_tokenizer";
-import { Token, tokenize } from "../formulas/tokenizer";
+import { Token, tokenize, TrimMode } from "../formulas/tokenizer";
 import { CellErrorType } from "../types/errors";
 import {
   ApplyRangeChangeResult,
@@ -130,22 +130,15 @@ export function replaceSymbolInFormula(
 
 export function trimMatrix(
   matrix: Matrix<FunctionResultObject>,
-  trim_rows: number,
-  trim_cols: number
+  trim_rows: TrimMode,
+  trim_cols: TrimMode
 ): Matrix<FunctionResultObject> {
-  if (![0, 1, 2, 3].includes(trim_rows) || ![0, 1, 2, 3].includes(trim_cols)) {
-    return matrix;
-  }
-
   if (matrix.length === 0 || matrix[0].length === 0) {
     return [];
   }
 
   let top = 0;
   let bottom = matrix[0].length - 1;
-  let left = 0;
-  let right = matrix.length - 1;
-
   if ([1, 3].includes(trim_rows)) {
     while (top <= bottom && matrix.every((col) => col[top].value === null)) {
       top++;
@@ -156,12 +149,13 @@ export function trimMatrix(
       bottom--;
     }
   }
-
   if (top > bottom) {
     return [];
   }
   matrix = matrix.map((col) => col.slice(top, bottom + 1));
 
+  let left = 0;
+  let right = matrix.length - 1;
   if ([1, 3].includes(trim_cols)) {
     while (left <= right && matrix[left].every((col) => col.value === null)) {
       left++;

@@ -27,7 +27,7 @@ import {
 } from "./code_builder";
 import { AST, ASTFuncall, iterateAstNodes, parseTokens } from "./parser";
 import { rangeTokenize } from "./range_tokenizer";
-import { Token } from "./tokenizer";
+import { getRangeSeparator, getTrimMode, Token } from "./tokenizer";
 
 const functions = functionRegistry.content;
 
@@ -502,19 +502,6 @@ function compileTokensOrThrow(tokens: Token[]): ICompiledFormula {
       return compiledArgs;
     }
 
-    function trimModeByOperator(value: string): number {
-      if (value.includes(".:.")) {
-        return 3;
-      }
-      if (value.includes(":.")) {
-        return 2;
-      }
-      if (value.includes(".:")) {
-        return 1;
-      }
-      return 0;
-    }
-
     /**
      * This function compiles all the information extracted by the parser into an
      * executable code for the evaluation of the cells content. It uses a cache to
@@ -535,7 +522,7 @@ function compileTokensOrThrow(tokens: Token[]): ICompiledFormula {
           return code.return(jsStr`this.literalValues.strings[${stringCount++}]`);
         case "REFERENCE":
           const isRange = ast.value.includes(":") || acceptMatrix;
-          const trimMode = trimModeByOperator(ast.value);
+          const trimMode = getTrimMode(ast.value);
           return code.return(
             jsStr`${isRange ? jsStr`range` : jsStr`ref`}(deps[${dependencyCount++}], ${trimMode})`,
             isRange
@@ -629,7 +616,8 @@ function compilationCacheKey(tokens: Token[]): string {
       case "REFERENCE":
       case "INVALID_REFERENCE":
         if (token.value.includes(":")) {
-          cacheKey += "|R|";
+          const rangeSeparator = getRangeSeparator(token.value);
+          cacheKey += "|R" + rangeSeparator + "|"; //temporaire, trouver autre chose
         } else {
           cacheKey += "|C|";
         }
