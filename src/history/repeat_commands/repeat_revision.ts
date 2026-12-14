@@ -10,6 +10,9 @@ import { Command, CoreCommand } from "../../types/commands";
 import { Getters } from "../../types/getters";
 
 export function canRepeatRevision(revision: Revision | undefined): boolean {
+  if (revision?.repeat) {
+    return true;
+  }
   if (!revision || !revision.rootCommand || typeof revision.rootCommand !== "object") {
     return false;
   }

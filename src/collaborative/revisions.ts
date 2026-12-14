@@ -4,6 +4,8 @@ import { Command, CoreCommand } from "../types/commands";
 import { HistoryChange } from "../types/history";
 import { UID } from "../types/misc";
 
+export type RepeatCallback = () => void;
+
 export class Revision implements RevisionData {
   public readonly id: UID;
   public readonly clientId: ClientId;
@@ -25,7 +27,8 @@ export class Revision implements RevisionData {
     commands: readonly CoreCommand[],
     readonly rootCommand?: Command,
     changes?: readonly HistoryChange[],
-    readonly timestamp?: number
+    readonly timestamp?: number,
+    readonly repeat?: RepeatCallback
   ) {
     this.id = id;
     this.clientId = clientId;

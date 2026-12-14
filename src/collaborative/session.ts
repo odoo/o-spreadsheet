@@ -29,7 +29,7 @@ import { Lazy, UID } from "../types/misc";
 import { WorkbookData } from "../types/workbook_data";
 import { ICommandSquisher } from "./command_squisher";
 import { transformAll } from "./ot/ot";
-import { Revision } from "./revisions";
+import { RepeatCallback, Revision } from "./revisions";
 
 export class ClientDisconnectedError extends Error {}
 
@@ -101,7 +101,8 @@ export class Session extends EventBus<CollaborativeEvent> {
   save(
     rootCommand: Command | undefined,
     commands: readonly CoreCommand[],
-    changes: HistoryChange[]
+    changes: HistoryChange[],
+    repeat?: RepeatCallback
   ) {
     if (!commands.length || !changes.length || !this.canApplyOptimisticUpdate()) {
       return;
@@ -112,7 +113,8 @@ export class Session extends EventBus<CollaborativeEvent> {
       commands,
       rootCommand,
       changes,
-      Date.now()
+      Date.now(),
+      repeat
     );
     this.revisions.append(revision.id, revision);
     // REQUEST_REDO just repeats the last operation, the

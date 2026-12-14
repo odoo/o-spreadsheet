@@ -631,22 +631,36 @@ export class Model extends EventBus<any> implements CommandDispatcher {
     return DispatchResult.Success;
   };
 
-  scopedDispatch = (f: () => DispatchResult) => {
+  /**
+   * Run `f(args)` as a single history step: every command dispatched inside it
+   * ends up in the same revision. Since that revision has no root command, it can
+   * only be repeated if `adaptArgs` is given: repeating calls `f` again (inside the
+   * REQUEST_REDO handler) with the original arguments adapted to the current state.
+   */
+  scopedDispatch: CommandDispatcher["scopedDispatch"] = <Args>(
+    f: (args: Args) => DispatchResult,
+    args: Args,
+    adaptArgs?: (args: Args) => Args
+  ) => {
+    if (!this.session.canApplyOptimisticUpdate()) {
+      return new DispatchResult(CommandResult.WaitingSessionConfirmation);
+    }
     const status = this.status;
     switch (status) {
       case Status.Ready:
         this.status = Status.Running;
-        let result;
+        let result: DispatchResult = DispatchResult.Success;
         const { changes, commands } = this.state.recordChanges(() => {
-          result = f();
+          result = f(args);
           this.finalize();
         });
-        this.session.save(undefined, commands, changes);
+        const repeat = adaptArgs && (() => f(adaptArgs(args)));
+        this.session.save(undefined, commands, changes, repeat);
         this.status = Status.Ready;
         this.trigger("update");
         return result;
       default:
-        return f();
+        return f(args);
     }
   };
 

@@ -74,6 +74,10 @@ export class HistoryPlugin extends UIPlugin {
       if (!lastNonRedoRevision) {
         return;
       }
+      if (lastNonRedoRevision.repeat) {
+        lastNonRedoRevision.repeat();
+        return;
+      }
 
       const repeatedCommands = repeatRevision(lastNonRedoRevision, this.getters);
       if (!repeatedCommands) {

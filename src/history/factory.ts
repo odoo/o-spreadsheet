@@ -33,7 +33,8 @@ export function buildRevisionLog(args: {
           transformAll(toTransform.commands, revision.commands),
           toTransform.rootCommand,
           undefined,
-          toTransform.timestamp
+          toTransform.timestamp,
+          toTransform.repeat
         );
       },
       without: (revision: Revision) => (toTransform: Revision) => {
@@ -43,7 +44,8 @@ export function buildRevisionLog(args: {
           transformAll(toTransform.commands, revision.commands.map(inverseCommand).flat()),
           toTransform.rootCommand,
           undefined,
-          toTransform.timestamp
+          toTransform.timestamp,
+          toTransform.repeat
         );
       },
     },

@@ -221,14 +221,15 @@ export class CellComposerPlugin extends AbstractComposerPlugin {
         }
       }
 
-      result = this.model().scopedDispatch(() => {
-        this.addHeadersForSpreadingFormula(content);
-        return this.model().dispatch("UPDATE_CELL", {
-          ...this.currentEditedCell,
-          content,
-          format: afterFormat,
-        });
-      });
+      result = this.model().scopedDispatch(
+        (args): DispatchResult => {
+          const { position, content, format } = args;
+          this.addHeadersForSpreadingFormula(position, content);
+          return this.model().dispatch("UPDATE_CELL", { ...position, content, format });
+        },
+        { position: this.currentEditedCell, content, format: afterFormat },
+        (args) => ({ ...args, position: this.model().getters.getActivePosition() })
+      );
     } else {
       result = this.model().dispatch("UPDATE_CELL", {
         ...this.currentEditedCell,
@@ -327,10 +328,11 @@ export class CellComposerPlugin extends AbstractComposerPlugin {
   }
 
   /** Add headers at the end of the sheet so the formula in the composer has enough space to spread */
-  private addHeadersForSpreadingFormula(content: string) {
+  private addHeadersForSpreadingFormula(position: CellPosition, content: string) {
+    const { sheetId } = position;
     const missingHeaders = getMissingHeadersForSpreadResult(
       this.model().getters,
-      this.currentEditedCell,
+      position,
       content
     );
     if (!missingHeaders) {
@@ -339,20 +341,20 @@ export class CellComposerPlugin extends AbstractComposerPlugin {
 
     if (missingHeaders.missingCols > 0) {
       this.model().dispatch("ADD_COLUMNS_ROWS", {
-        sheetId: this.sheetId(),
-        sheetName: this.model().getters.getSheetName(this.sheetId()),
+        sheetId: sheetId,
+        sheetName: this.model().getters.getSheetName(sheetId),
         dimension: "COL",
-        base: this.model().getters.getNumberCols(this.sheetId()) - 1,
+        base: this.model().getters.getNumberCols(sheetId) - 1,
         position: "after",
         quantity: missingHeaders.missingCols + 20,
       });
     }
     if (missingHeaders.missingRows > 0) {
       this.model().dispatch("ADD_COLUMNS_ROWS", {
-        sheetId: this.sheetId(),
-        sheetName: this.model().getters.getSheetName(this.sheetId()),
+        sheetId: sheetId,
+        sheetName: this.model().getters.getSheetName(sheetId),
         dimension: "ROW",
-        base: this.model().getters.getNumberRows(this.sheetId()) - 1,
+        base: this.model().getters.getNumberRows(sheetId) - 1,
         position: "after",
         quantity: missingHeaders.missingRows + 50,
       });
