@@ -55,7 +55,11 @@ export class ClickableCellsStore extends SpreadsheetStore {
     const getters = this.getters;
     for (const item of this._registryItems) {
       if (item.condition(position, getters)) {
-        return item.execute;
+        return (pos: CellPosition, env: SpreadsheetChildEnv) => {
+          if (item.condition(pos, env.model.getters)) {
+            item.execute(pos, env);
+          }
+        };
       }
     }
     return false;
