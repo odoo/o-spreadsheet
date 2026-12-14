@@ -74,10 +74,19 @@ export class ClickableCellsStore extends SpreadsheetStore {
       if (!rect) {
         continue;
       }
+      const action = (
+        position: CellPosition,
+        env: SpreadsheetChildEnv,
+        isMiddleClick?: boolean
+      ) => {
+        if (item.condition(position, env.model.getters)) {
+          item.execute(position, env, isMiddleClick);
+        }
+      };
       cells.push({
         coordinates: rect,
         position,
-        action: item.execute,
+        action,
         title: title || "",
         component: item.component,
         componentProps: item.componentProps?.(position, getters) ?? {},
