@@ -1410,6 +1410,7 @@ export interface CommandDispatcher {
     type: T,
     r: Omit<C, "type">
   ): DispatchResult;
+  scopedDispatch(f: () => DispatchResult): DispatchResult;
 }
 
 export interface CoreCommandDispatcher {

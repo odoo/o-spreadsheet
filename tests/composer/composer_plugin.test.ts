@@ -1208,15 +1208,7 @@ describe("edition", () => {
 
     // A current unavoidable limitation is that we have multiple history steps (add cols + update cell)
     undo(model);
-    expect(model.getters.getNumberCols(sheetId)).toBe(numberOfCols + 4 + 20);
-    expect(getCellContent(model, cellOnLastCol)).toBe("");
-
-    undo(model);
     expect(model.getters.getNumberCols(sheetId)).toBe(numberOfCols);
-    expect(getCellContent(model, cellOnLastCol)).toBe("");
-
-    redo(model);
-    expect(model.getters.getNumberCols(sheetId)).toBe(numberOfCols + 4 + 20);
     expect(getCellContent(model, cellOnLastCol)).toBe("");
 
     redo(model);

@@ -221,11 +221,13 @@ export class CellComposerPlugin extends AbstractComposerPlugin {
         }
       }
 
-      this.addHeadersForSpreadingFormula(content);
-      result = this.model().dispatch("UPDATE_CELL", {
-        ...this.currentEditedCell,
-        content,
-        format: afterFormat,
+      result = this.model().scopedDispatch(() => {
+        this.addHeadersForSpreadingFormula(content);
+        return this.model().dispatch("UPDATE_CELL", {
+          ...this.currentEditedCell,
+          content,
+          format: afterFormat,
+        });
       });
     } else {
       result = this.model().dispatch("UPDATE_CELL", {

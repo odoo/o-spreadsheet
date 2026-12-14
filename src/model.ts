@@ -471,6 +471,7 @@ export class Model extends EventBus<any> implements CommandDispatcher {
       getters: this.getters,
       stateObserver: this.state,
       dispatch: this.dispatch,
+      scopedDispatch: this.scopedDispatch,
       canDispatch: this.canDispatch,
       selection: this.selection,
       moveClient: this.session.move.bind(this.session),
@@ -628,6 +629,25 @@ export class Model extends EventBus<any> implements CommandDispatcher {
         break;
     }
     return DispatchResult.Success;
+  };
+
+  scopedDispatch = (f: () => DispatchResult) => {
+    const status = this.status;
+    switch (status) {
+      case Status.Ready:
+        this.status = Status.Running;
+        let result;
+        const { changes, commands } = this.state.recordChanges(() => {
+          result = f();
+          this.finalize();
+        });
+        this.session.save(undefined, commands, changes);
+        this.status = Status.Ready;
+        this.trigger("update");
+        return result;
+      default:
+        return f();
+    }
   };
 
   /**

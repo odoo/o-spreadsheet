@@ -14,6 +14,7 @@ export interface UIPluginConfig {
   readonly getters: Getters;
   readonly stateObserver: StateObserver;
   readonly dispatch: CommandDispatcher["dispatch"];
+  readonly scopedDispatch: CommandDispatcher["scopedDispatch"];
   readonly canDispatch: CommandDispatcher["dispatch"];
   readonly selection: SelectionStreamProcessor;
   readonly moveClient: (position: ClientPosition) => void;
@@ -42,13 +43,22 @@ export class UIPlugin<State = any> extends BasePlugin<State, Command> {
   protected selection: SelectionStreamProcessor;
   protected dispatch: CommandDispatcher["dispatch"];
   protected canDispatch: CommandDispatcher["dispatch"];
+  protected scopedDispatch: CommandDispatcher["scopedDispatch"];
 
-  constructor({ getters, stateObserver, dispatch, canDispatch, selection }: UIPluginConfig) {
+  constructor({
+    getters,
+    stateObserver,
+    dispatch,
+    canDispatch,
+    selection,
+    scopedDispatch,
+  }: UIPluginConfig) {
     super(stateObserver);
     this.getters = getters;
     this.selection = selection;
     this.dispatch = dispatch;
     this.canDispatch = canDispatch;
+    this.scopedDispatch = scopedDispatch;
   }
 
   // ---------------------------------------------------------------------------
