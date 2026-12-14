@@ -348,7 +348,7 @@ export class ConditionalFormatPlugin
     if (toAdd.length === 0 && toRemove.length === 0) {
       return;
     }
-    const rules = this.getters.getConditionalFormats(sheetId);
+    const rules = this.getConditionalFormats(sheetId);
     const replaceIndex = rules.findIndex((c) => c.id === cf.id);
     let currentRanges: UnboundedZone[] = [];
     if (replaceIndex > -1) {

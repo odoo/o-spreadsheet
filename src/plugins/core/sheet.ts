@@ -385,7 +385,7 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
         id: sheet.id,
         name: sheet.name,
         colNumber: sheet.numberOfCols,
-        rowNumber: this.getters.getNumberRows(sheet.id),
+        rowNumber: this.getNumberRows(sheet.id),
         rows: {},
         cols: {},
         merges: [],
@@ -608,9 +608,9 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
     dimension: Dimension,
     elements: HeaderIndex[]
   ): boolean {
-    const paneDivisions = this.getters.getPaneDivisions(sheetId);
+    const paneDivisions = this.getPaneDivisions(sheetId);
     const startIndex = dimension === "ROW" ? paneDivisions.ySplit : paneDivisions.xSplit;
-    const endIndex = this.getters.getNumberHeaders(sheetId, dimension);
+    const endIndex = this.getNumberHeaders(sheetId, dimension);
 
     if (!startIndex) {
       return false;
@@ -785,7 +785,7 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
   }
 
   private checkSheetName(cmd: RenameSheetCommand | CreateSheetCommand): CommandResult {
-    const originalSheetName = this.getters.tryGetSheetName(cmd.sheetId);
+    const originalSheetName = this.tryGetSheetName(cmd.sheetId);
     const sheetName = cmd.type === "RENAME_SHEET" ? cmd.newName : cmd.name;
     if (originalSheetName !== undefined && sheetName === originalSheetName) {
       return CommandResult.UnchangedSheetName;
@@ -1061,7 +1061,7 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
         {
           left: 0,
           top: deleteFromRow,
-          right: this.getters.getNumberCols(sheet.id),
+          right: this.getNumberCols(sheet.id),
           bottom: deleteToRow,
         },
       ],
@@ -1156,7 +1156,7 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
     if (
       "ranges" in cmd &&
       cmd.ranges.some(
-        (rangeData) => rangeData._sheetId !== "" && !this.getters.tryGetSheet(rangeData._sheetId)
+        (rangeData) => rangeData._sheetId !== "" && !this.tryGetSheet(rangeData._sheetId)
       )
     ) {
       return CommandResult.InvalidSheetId;
@@ -1164,6 +1164,6 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
     if (isTargetDependent(cmd) && cmd.target.length === 0) {
       return CommandResult.EmptyTarget;
     }
-    return this.checkRangesExistInSheet(this.getters.getCommandBoundedRange(cmd.sheetId, cmd));
+    return this.checkRangesExistInSheet(this.getCommandBoundedRange(cmd.sheetId, cmd));
   }
 }

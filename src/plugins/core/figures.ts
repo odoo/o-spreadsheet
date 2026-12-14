@@ -54,7 +54,7 @@ export class FigurePlugin
   }
 
   private onDeleteSheet(cmd: { sheetId: UID }) {
-    for (const figure of this.getters.getFigures(cmd.sheetId)) {
+    for (const figure of this.getFigures(cmd.sheetId)) {
       this.dispatch("DELETE_FIGURE", { figureId: figure.id, sheetId: cmd.sheetId });
     }
     this.deleteSheet(cmd.sheetId);

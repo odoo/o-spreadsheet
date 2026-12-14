@@ -182,7 +182,7 @@ export class PivotCorePlugin
       }
       const newDefinition = pivotRegistry
         .get(definition.type)
-        ?.adaptRanges?.(this.getters, definition, applyChange);
+        ?.adaptRanges?.(this.gettersWithSelf, definition, applyChange);
       if (newDefinition && !deepEquals(definition, newDefinition)) {
         this.history.update("pivots", pivotId, "definition", newDefinition);
       }

@@ -48,6 +48,9 @@ type DistGetters<T extends CorePluginConstructor> = T extends CorePluginConstruc
  * Automatically includes the getters of every plugin declared in `Class.dependencies`, transitively.
  */
 export type DepsGetters<Plugin extends CorePluginConstructor> = RangeAdapterGetters &
+  UnionToIntersection<DistGetters<Exclude<Reach<Plugin>, Plugin>>>;
+
+export type DepsAndSelfGetters<Plugin extends CorePluginConstructor> = RangeAdapterGetters &
   UnionToIntersection<DistGetters<Reach<Plugin>>>;
 
 export interface CorePluginConfig {
@@ -69,7 +72,7 @@ export interface CorePluginConstructor {
 
 type MissingDependency = { readonly brand: unique symbol };
 
-type ScopedGetters<Plugin extends CorePluginConstructor> = DepsGetters<Plugin> & {
+export type ScopedGetters<Plugin extends CorePluginConstructor> = DepsGetters<Plugin> & {
   [key in Exclude<keyof CoreGetters, keyof DepsGetters<Plugin>>]: MissingDependency;
 };
 
@@ -102,6 +105,14 @@ export class CorePlugin<Self extends CorePluginConstructor, State = any>
     this.getters = getters as unknown as ScopedGetters<Self>;
     this.dispatch = dispatch;
     this.canDispatch = canDispatch;
+  }
+
+  /**
+   * `this.getters` deliberately hides the plugin's own getters, to force `this.getX()` inside
+   * the plugin. Use this to hand the full getters (deps + self) to an external helper.
+   */
+  protected get gettersWithSelf(): DepsAndSelfGetters<Self> {
+    return this.getters as unknown as DepsAndSelfGetters<Self>;
   }
 
   // ---------------------------------------------------------------------------

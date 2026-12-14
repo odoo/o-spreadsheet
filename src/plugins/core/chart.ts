@@ -126,7 +126,7 @@ export class ChartPlugin extends CorePlugin<typeof ChartPlugin, ChartState> impl
         continue;
       }
       const newChart = SpreadsheetChart.fromDefinition(
-        this.getters,
+        this.gettersWithSelf,
         chart.chart.sheetId,
         chart.chart.updateRanges(rangeAdapters)
       );
@@ -228,13 +228,17 @@ export class ChartPlugin extends CorePlugin<typeof ChartPlugin, ChartState> impl
             const chartId = figure.data.chartId;
             const definition = { ...figure.data };
             delete definition.chartId;
-            const chart = SpreadsheetChart.fromStrDefinition(this.getters, sheet.id, definition);
+            const chart = SpreadsheetChart.fromStrDefinition(
+              this.gettersWithSelf,
+              sheet.id,
+              definition
+            );
             this.charts[chartId] = { chart, figureId: figure.id };
           } else if (figure.tag === "carousel") {
             for (const chartId in figure.data.chartDefinitions || {}) {
               const chartDefinition = figure.data.chartDefinitions[chartId];
               const chart = SpreadsheetChart.fromStrDefinition(
-                this.getters,
+                this.gettersWithSelf,
                 sheet.id,
                 chartDefinition
               );
@@ -311,7 +315,7 @@ export class ChartPlugin extends CorePlugin<typeof ChartPlugin, ChartState> impl
   private addChart(figureId: UID, chartId: UID, definition: ChartDefinition) {
     const sheetId = this.getters.getFigureSheetId(figureId);
     if (sheetId) {
-      const chart = SpreadsheetChart.fromStrDefinition(this.getters, sheetId, definition);
+      const chart = SpreadsheetChart.fromStrDefinition(this.gettersWithSelf, sheetId, definition);
       this.history.update("charts", chartId, { figureId, chart });
     }
   }
@@ -357,6 +361,6 @@ export class ChartPlugin extends CorePlugin<typeof ChartPlugin, ChartState> impl
   getFormulas(): CompiledFormula[] {
     return Object.values(this.charts)
       .filter(isDefined)
-      .flatMap(({ chart }) => chart.getFormulas(this.getters));
+      .flatMap(({ chart }) => chart.getFormulas(this.gettersWithSelf));
   }
 }
