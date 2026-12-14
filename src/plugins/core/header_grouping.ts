@@ -119,14 +119,14 @@ export class HeaderGroupingPlugin extends CorePlugin<typeof HeaderGroupingPlugin
   }
 
   private onUnfoldAllHeaderGroups(cmd: UnfoldAllHeaderGroupsCommand) {
-    const groups = this.getters.getHeaderGroups(cmd.sheetId, cmd.dimension);
+    const groups = this.getHeaderGroups(cmd.sheetId, cmd.dimension);
     for (const group of groups) {
       this.unfoldHeaderGroup(cmd.sheetId, cmd.dimension, group);
     }
   }
 
   private onFoldAllHeaderGroups(cmd: FoldAllHeaderGroupsCommand) {
-    const groups = this.getters.getHeaderGroups(cmd.sheetId, cmd.dimension);
+    const groups = this.getHeaderGroups(cmd.sheetId, cmd.dimension);
     for (const group of groups) {
       this.foldHeaderGroup(cmd.sheetId, cmd.dimension, group);
     }
@@ -220,12 +220,12 @@ export class HeaderGroupingPlugin extends CorePlugin<typeof HeaderGroupingPlugin
   }
 
   isRowFolded(sheetId: UID, row: HeaderIndex) {
-    const groups = this.getters.getHeaderGroups(sheetId, "ROW");
+    const groups = this.getHeaderGroups(sheetId, "ROW");
     return groups.some((group) => group.start <= row && row <= group.end && group.isFolded);
   }
 
   isColFolded(sheetId: UID, col: HeaderIndex) {
-    const groups = this.getters.getHeaderGroups(sheetId, "COL");
+    const groups = this.getHeaderGroups(sheetId, "COL");
     // might become a performance issue if there are a lot of groups (this is called by isColHidden).
     return groups.some((group) => group.start <= col && col <= group.end && group.isFolded);
   }
@@ -402,7 +402,7 @@ export class HeaderGroupingPlugin extends CorePlugin<typeof HeaderGroupingPlugin
     }
     this.history.update("groups", sheetId, dim, index, "isFolded", true);
 
-    const groups = this.getters.getHeaderGroups(sheetId, dim);
+    const groups = this.getHeaderGroups(sheetId, dim);
     for (let i = 0; i < groups.length; i++) {
       const group = groups[i];
       if (group.start === groupToFold.start && group.end <= groupToFold.end) {
@@ -421,7 +421,7 @@ export class HeaderGroupingPlugin extends CorePlugin<typeof HeaderGroupingPlugin
     }
     this.history.update("groups", sheetId, dim, index, "isFolded", false);
 
-    const groups = this.getters.getHeaderGroups(sheetId, dim);
+    const groups = this.getHeaderGroups(sheetId, dim);
     for (let i = 0; i < groups.length; i++) {
       const group = groups[i];
       if (group.start === groupToUnfold.start && group.end >= groupToUnfold.end) {

@@ -311,19 +311,19 @@ export class MergePlugin extends CorePlugin<typeof MergePlugin, MergeState> impl
     zone: Zone,
     fixedParts: RangePart[] = [{ colFixed: false, rowFixed: false }]
   ): string {
-    zone = this.getters.expandZone(sheetId, zone);
+    zone = this.expandZone(sheetId, zone);
     const topLeft = toXC(zone.left, zone.top, fixedParts[0]);
     const botRight = toXC(
       zone.right,
       zone.bottom,
       fixedParts.length > 1 ? fixedParts[1] : fixedParts[0]
     );
-    const cellTopLeft = this.getters.getMainCellPosition({
+    const cellTopLeft = this.getMainCellPosition({
       sheetId,
       col: zone.left,
       row: zone.top,
     });
-    const cellBotRight = this.getters.getMainCellPosition({
+    const cellBotRight = this.getMainCellPosition({
       sheetId,
       col: zone.right,
       row: zone.bottom,
@@ -400,7 +400,7 @@ export class MergePlugin extends CorePlugin<typeof MergePlugin, MergeState> impl
   }
 
   private checkColFreezeOverlapMerge(cmd: FreezeColumnsCommand): CommandResult {
-    const merges = this.getters.getMerges(cmd.sheetId);
+    const merges = this.getMerges(cmd.sheetId);
     for (const merge of merges) {
       if (merge.left < cmd.quantity && cmd.quantity <= merge.right) {
         return CommandResult.MergeOverlap;
@@ -410,7 +410,7 @@ export class MergePlugin extends CorePlugin<typeof MergePlugin, MergeState> impl
   }
 
   private checkRowFreezeOverlapMerge(cmd: FreezeRowsCommand): CommandResult {
-    const merges = this.getters.getMerges(cmd.sheetId);
+    const merges = this.getMerges(cmd.sheetId);
     for (const merge of merges) {
       if (merge.top < cmd.quantity && cmd.quantity <= merge.bottom) {
         return CommandResult.MergeOverlap;

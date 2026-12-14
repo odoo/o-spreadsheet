@@ -217,7 +217,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
     for (const zone of recomputeZones(cmd.target)) {
       for (let col = zone.left; col <= zone.right; col++) {
         for (let row = zone.top; row <= zone.bottom; row++) {
-          const cell = this.getters.getCell({ sheetId, col, row });
+          const cell = this.getCell({ sheetId, col, row });
           if (cell?.isFormula || cell?.content) {
             this.dispatch("UPDATE_CELL", {
               sheetId: sheetId,
@@ -273,7 +273,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
   }
 
   private duplicateSheet(sheetIdFrom: UID, sheetIdTo: UID) {
-    for (const cell of this.getters.getCells(sheetIdFrom)) {
+    for (const cell of this.getCells(sheetIdFrom)) {
       const { col, row } = this.getters.getCellPosition(cell.id);
       this.dispatch("UPDATE_CELL", {
         sheetId: sheetIdTo,
@@ -359,7 +359,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
     const styles = data.styles;
     const formats = data.formats;
     for (const _sheet of data.sheets) {
-      const squisher = new Squisher(this.getters);
+      const squisher = new Squisher(this.gettersWithSelf);
       const positionsByStyle: Record<number, CellPosition[]> = [];
       const positionsByFormat: Record<number, CellPosition[]> = [];
       const cells: { [key: string]: SquishedContent } = {};
@@ -367,7 +367,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
         .map((cell) => this.getters.getCellPosition(cell.id))
         .sort((a, b) => (a.col === b.col ? a.row - b.row : a.col - b.col));
       for (const position of positions) {
-        const cell = this.getters.getCell(position)!;
+        const cell = this.getCell(position)!;
         const xc = toXC(position.col, position.row);
         if (cell.style && Object.keys(cell.style).length) {
           const styleId = getItemId<Style>(cell.style, styles);
@@ -535,7 +535,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
     row: HeaderIndex
   ): { style?: Style; format?: Format } {
     const format: { style?: Style; format?: string } = {};
-    const cell = this.getters.getCell({ sheetId, col, row });
+    const cell = this.getCell({ sheetId, col, row });
     if (cell) {
       if (cell.style) {
         format["style"] = cell.style;
@@ -557,7 +557,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
     const { sheetId, col, row } = cmd;
     const after: UpdateCellData = cmd;
     const position = { sheetId, col, row };
-    const before = this.getters.getCell(position);
+    const before = this.getCell(position);
     const hasContent = after.content !== undefined || "formula" in after;
 
     // Compute the new cell properties
@@ -643,18 +643,18 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
     if (cellId === undefined) {
       return undefined;
     }
-    return this.getters.getCellById(cellId);
+    return this.getCellById(cellId);
   }
 
   getCellStyle(position: CellPosition): Style {
     return {
       ...this.getters.getCellDefaultStyle(position),
-      ...this.getters.getCell(position)?.style,
+      ...this.getCell(position)?.style,
     };
   }
 
   getCellFormat(position: CellPosition): Format | undefined {
-    const cell = this.getters.getCell(position);
+    const cell = this.getCell(position);
     if (cell?.format !== undefined) {
       return cell?.format;
     }
@@ -801,7 +801,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
     const defaults: [CellPosition, Format][] = [];
     const formatSheet = this.previousDefaultFormat;
     for (const position of zones.flatMap((zone) => cellPositions(sheetId, zone))) {
-      const cellFormat = this.getters.getCell(position)?.format;
+      const cellFormat = this.getCell(position)?.format;
       if (cellFormat !== undefined) {
         continue;
       }
@@ -941,7 +941,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
   }
 
   private updateCellStyle(position: CellPosition, style: Style) {
-    const cell = this.getters.getCell(position);
+    const cell = this.getCell(position);
     const cellStyle = { ...cell?.style, ...style };
     this.dispatch("UPDATE_CELL", {
       sheetId: position.sheetId,
@@ -958,7 +958,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
         if (col < zone.left || zone.right < col) {
           continue;
         }
-        let cellStyle = this.getters.getCellById(cellId)?.style;
+        let cellStyle = this.getCellById(cellId)?.style;
         if (!cellStyle) {
           continue;
         }
@@ -995,7 +995,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
     const partialDefaults: [CellPosition, Style][] = [];
     const styleSheet = this.previousDefaultStyle;
     for (const position of zones.flatMap((zone) => cellPositions(sheetId, zone))) {
-      const cellStyle = this.getters.getCell(position)?.style ?? {};
+      const cellStyle = this.getCell(position)?.style ?? {};
       const deltaStyle: Style = {};
       let hasDelta = false;
       for (const key in newDefaultStyle) {
@@ -1041,7 +1041,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
 
   private changeCellsDateFormatWithLocale(oldLocale: Locale, newLocale: Locale) {
     for (const sheetId of this.getters.getSheetIds()) {
-      for (const cell of this.getters.getCells(sheetId)) {
+      for (const cell of this.getCells(sheetId)) {
         let formatToApply: Format | undefined;
         if (cell.format === oldLocale.dateFormat) {
           formatToApply = newLocale.dateFormat;
@@ -1089,7 +1089,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
   }
 
   private checkUselessClearCell(cmd: ClearCellCommand): CommandResult {
-    const cell = this.getters.getCell(cmd);
+    const cell = this.getCell(cmd);
     if (!cell) {
       return CommandResult.NoChanges;
     }
@@ -1100,7 +1100,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
   }
 
   private checkUselessUpdateCell(cmd: UpdateCellCommand): CommandResult {
-    const cell = this.getters.getCell(cmd);
+    const cell = this.getCell(cmd);
     const hasContent = "content" in cmd || "formula" in cmd;
     const hasStyle = "style" in cmd;
     const hasFormat = "format" in cmd;

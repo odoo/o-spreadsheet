@@ -77,7 +77,7 @@ export class CarouselPlugin
   }
 
   private onUpdateCarousel(cmd: UpdateCarouselCommand) {
-    this.removeDeletedCharts(cmd, this.getters.getCarousel(cmd.figureId).items);
+    this.removeDeletedCharts(cmd, this.getCarousel(cmd.figureId).items);
     const carousel = this.carouselDataToCarousel(cmd.definition);
     this.history.update("carousels", cmd.sheetId, cmd.figureId, carousel);
   }
