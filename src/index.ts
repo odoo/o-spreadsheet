@@ -392,6 +392,7 @@ import { NavigatorClipboardPlugin } from "./owl_plugins/navigator_clipboard_plug
 import { NotificationPlugin } from "./owl_plugins/notification_owl_plugin";
 import { OwlPluginWithModel } from "./owl_plugins/owl_plugin_with_model";
 import { RendererPlugin } from "./owl_plugins/renderer_plugin";
+import { SelectionRendererPlugin } from "./owl_plugins/selection_renderer_owl_plugin";
 import { SpreadsheetRectPlugin } from "./owl_plugins/spreadsheet_rect_plugin";
 import { SpreadsheetScopePlugin } from "./owl_plugins/spreadsheet_scope_plugin";
 import { chartDataSourceSidePanelComponentRegistry } from "./registries/chart_data_source_component_registry";
@@ -617,6 +618,7 @@ export const owlPlugins = {
   SelectionInputPlugin,
   GridRenderer,
   SidePanelPlugin,
+  SelectionRendererPlugin,
 };
 
 export { getCaretDownSvg, getCaretUpSvg } from "./components/icons/icons";
