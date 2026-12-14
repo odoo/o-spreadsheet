@@ -1,7 +1,7 @@
 import "./dom_mock"; // for node.js environment
 
 import { createAction, createActions } from "./actions/action";
-import { transformRangeData } from "./collaborative/ot/ot_helpers";
+import { transformRangeData, transformZone } from "./collaborative/ot/ot_helpers";
 import { ComposerFocusPlugin } from "./components/composer/composer_focus_owl_plugin";
 import { ChartJsComponent } from "./components/figures/chart/chartJs/chartjs";
 import { ScorecardChart } from "./components/figures/chart/scorecard/chart_scorecard";
@@ -11,6 +11,7 @@ import { Grid } from "./components/grid/grid";
 import { GridOverlay } from "./components/grid_overlay/grid_overlay";
 import { useDragAndDropListItems } from "./components/helpers/drag_and_drop_dom_items_hook";
 import { useHighlights, useHighlightsOnHover } from "./components/helpers/highlight_hook";
+import { useTimeOut } from "./components/helpers/time_hooks";
 import { MenuPopover } from "./components/menu_popover/menu_popover";
 import { Popover } from "./components/popover/popover";
 import { SelectionInput } from "./components/selection_input/selection_input";
@@ -93,7 +94,9 @@ import { isSingleCellReference, splitReference } from "./helpers/references";
 import { computeCachedTextDimension, computeTextWidth } from "./helpers/text_helper";
 import { UuidGenerator } from "./helpers/uuid";
 import {
+  cellPositions,
   expandZoneOnInsertion,
+  getZoneArea,
   isInside,
   mergeContiguousZones,
   overlap,
@@ -489,6 +492,9 @@ export const helpers = {
   drawHighlight,
   getBoundingRectWithMargins,
   hasInteractiveElementInEventTree,
+  transformZone,
+  getZoneArea,
+  cellPositions,
 };
 
 export const links = {
@@ -576,6 +582,7 @@ export const hooks = {
   provideSpreadsheetRect,
   useSpreadsheetProviders,
   useEffectAfterPatch,
+  useTimeOut,
 };
 
 export const compatibility: {
