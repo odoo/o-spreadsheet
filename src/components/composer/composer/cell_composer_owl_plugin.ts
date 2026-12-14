@@ -21,6 +21,7 @@ import {
   updateSelectionOnDeletion,
   updateSelectionOnInsertion,
 } from "../../../helpers/zones";
+import { Model } from "../../../model";
 import { criterionEvaluatorRegistry } from "../../../registries/criterion_registry";
 import { _t } from "../../../translation";
 import { CellValueType, FormulaCell } from "../../../types/cells";
@@ -221,11 +222,14 @@ export class CellComposerPlugin extends AbstractComposerPlugin {
         }
       }
 
-      this.addHeadersForSpreadingFormula(content);
-      result = this.model().dispatch("UPDATE_CELL", {
-        ...this.currentEditedCell,
-        content,
-        format: afterFormat,
+      result = this.model().dispatchScope({
+        execute: (model, args): DispatchResult => {
+          const { position, content, format } = args;
+          addHeadersForSpreadingFormula(model, position, content);
+          return model.dispatch("UPDATE_CELL", { ...position, content, format });
+        },
+        initialArgs: { position: this.currentEditedCell, content, format: afterFormat },
+        updateArgs: (model, args) => ({ ...args, position: model.getters.getActivePosition() }),
       });
     } else {
       result = this.model().dispatch("UPDATE_CELL", {
@@ -324,39 +328,6 @@ export class CellComposerPlugin extends AbstractComposerPlugin {
     return numberToString(value, locale.decimalSeparator);
   }
 
-  /** Add headers at the end of the sheet so the formula in the composer has enough space to spread */
-  private addHeadersForSpreadingFormula(content: string) {
-    const missingHeaders = getMissingHeadersForSpreadResult(
-      this.model().getters,
-      this.currentEditedCell,
-      content
-    );
-    if (!missingHeaders) {
-      return;
-    }
-
-    if (missingHeaders.missingCols > 0) {
-      this.model().dispatch("ADD_COLUMNS_ROWS", {
-        sheetId: this.sheetId(),
-        sheetName: this.model().getters.getSheetName(this.sheetId()),
-        dimension: "COL",
-        base: this.model().getters.getNumberCols(this.sheetId()) - 1,
-        position: "after",
-        quantity: missingHeaders.missingCols + 20,
-      });
-    }
-    if (missingHeaders.missingRows > 0) {
-      this.model().dispatch("ADD_COLUMNS_ROWS", {
-        sheetId: this.sheetId(),
-        sheetName: this.model().getters.getSheetName(this.sheetId()),
-        dimension: "ROW",
-        base: this.model().getters.getNumberRows(this.sheetId()) - 1,
-        position: "after",
-        quantity: missingHeaders.missingRows + 50,
-      });
-    }
-  }
-
   private checkDataValidation(): boolean {
     const cellPosition = { sheetId: this.sheetId(), col: this.col(), row: this.row() };
     const content = this.getCurrentCanonicalContent();
@@ -399,5 +370,35 @@ export class CellComposerPlugin extends AbstractComposerPlugin {
 
   protected getCurrentCanonicalContent(): string {
     return canonicalizeNumberContent(this._currentContent(), this.model().getters.getLocale());
+  }
+}
+
+/** Add headers at the end of the sheet so the formula in the composer has enough space to spread */
+function addHeadersForSpreadingFormula(model: Model, position: CellPosition, content: string) {
+  const { sheetId } = position;
+  const missingHeaders = getMissingHeadersForSpreadResult(model.getters, position, content);
+  if (!missingHeaders) {
+    return;
+  }
+
+  if (missingHeaders.missingCols > 0) {
+    model.dispatch("ADD_COLUMNS_ROWS", {
+      sheetId,
+      sheetName: model.getters.getSheetName(sheetId),
+      dimension: "COL",
+      base: model.getters.getNumberCols(sheetId) - 1,
+      position: "after",
+      quantity: missingHeaders.missingCols + 20,
+    });
+  }
+  if (missingHeaders.missingRows > 0) {
+    model.dispatch("ADD_COLUMNS_ROWS", {
+      sheetId: sheetId,
+      sheetName: model.getters.getSheetName(sheetId),
+      dimension: "ROW",
+      base: model.getters.getNumberRows(sheetId) - 1,
+      position: "after",
+      quantity: missingHeaders.missingRows + 50,
+    });
   }
 }

@@ -29,7 +29,7 @@ import { Lazy, UID } from "../types/misc";
 import { WorkbookData } from "../types/workbook_data";
 import { ICommandSquisher } from "./command_squisher";
 import { transformAll } from "./ot/ot";
-import { Revision } from "./revisions";
+import { RepeatCallback, Revision } from "./revisions";
 
 export class ClientDisconnectedError extends Error {}
 
@@ -98,7 +98,12 @@ export class Session extends EventBus<CollaborativeEvent> {
    * Add a new revision to the collaborative session.
    * It will be transmitted to all other connected clients.
    */
-  save(rootCommand: Command, commands: readonly CoreCommand[], changes: HistoryChange[]) {
+  save(
+    rootCommand: Command | undefined,
+    commands: readonly CoreCommand[],
+    changes: HistoryChange[],
+    repeat?: RepeatCallback
+  ) {
     if (!commands.length || !changes.length || !this.canApplyOptimisticUpdate()) {
       return;
     }
@@ -108,12 +113,13 @@ export class Session extends EventBus<CollaborativeEvent> {
       commands,
       rootCommand,
       changes,
-      Date.now()
+      Date.now(),
+      repeat
     );
     this.revisions.append(revision.id, revision);
     // REQUEST_REDO just repeats the last operation, the
     // last operation is still the same and should not change.
-    if (rootCommand.type !== "REQUEST_REDO") {
+    if (rootCommand?.type !== "REQUEST_REDO") {
       this.lastLocalOperation = revision;
     }
     this.trigger("new-local-state-update", { id: revision.id });
@@ -124,7 +130,7 @@ export class Session extends EventBus<CollaborativeEvent> {
       nextRevisionId: revision.id,
       clientId: revision.clientId,
       commands: revision.commands,
-      rootCommandType: rootCommand.type,
+      rootCommandType: rootCommand?.type,
     });
   }
 

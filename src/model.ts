@@ -62,6 +62,7 @@ const enum Status {
   RunningCore,
   RunningEvaluation,
   Finalizing,
+  Scoped,
 }
 
 /**
@@ -471,6 +472,7 @@ export class Model extends EventBus<any> implements CommandDispatcher {
       getters: this.getters,
       stateObserver: this.state,
       dispatch: this.dispatch,
+      dispatchScope: this.dispatchScope,
       canDispatch: this.canDispatch,
       selection: this.selection,
       moveClient: this.session.move.bind(this.session),
@@ -564,7 +566,7 @@ export class Model extends EventBus<any> implements CommandDispatcher {
       return new DispatchResult(CommandResult.WaitingSessionConfirmation);
     }
     switch (status) {
-      case Status.Ready:
+      case Status.Ready: {
         const result = this.checkDispatchAllowed(command);
         if (!result.isSuccessful) {
           this.trigger("update");
@@ -601,6 +603,43 @@ export class Model extends EventBus<any> implements CommandDispatcher {
         this.status = Status.Ready;
         this.trigger("update");
         break;
+      }
+      case Status.Scoped: {
+        const result = this.checkDispatchAllowed(command);
+        if (!result.isSuccessful) {
+          this.trigger("update");
+          this.trigger("command-rejected", { command, result });
+          return result;
+        }
+        if (isDispatcheableEvaluationCommand(command)) {
+          this.status = Status.RunningEvaluation;
+          const start = performance.now();
+          this.dispatchToHandlers(this.commandHandlers, command);
+          this.finalize();
+          const time = performance.now() - start;
+          if (time > 5) {
+            console.debug(type, time, "ms");
+          }
+          this.status = Status.Scoped;
+          this.trigger("update");
+          break;
+        } else {
+          this.status = Status.Running;
+          const start = performance.now();
+          if (isCoreCommand(command)) {
+            this.state.addCommand(command);
+          }
+          this.dispatchToHandlers(this.commandHandlers, command);
+          this.finalize();
+          const time = performance.now() - start;
+          if (time > 5) {
+            console.debug(type, time, "ms");
+          }
+          this.status = Status.Scoped;
+          this.trigger("update");
+        }
+        break;
+      }
       case Status.Running:
         if (isCoreCommand(command)) {
           const dispatchResult = this.checkDispatchAllowed(command);
@@ -628,6 +667,35 @@ export class Model extends EventBus<any> implements CommandDispatcher {
         break;
     }
     return DispatchResult.Success;
+  };
+
+  /**
+   * Run `execute(initialArgs)` as a single history step: every command dispatched inside it
+   * ends up in the same revision. Since that revision has no root command, it can
+   * only be repeated if `updateArgs` is given: repeating calls `execute` again (inside the
+   * REQUEST_REDO handler) with the original arguments adapted to the current state.
+   */
+  dispatchScope: CommandDispatcher["dispatchScope"] = ({ execute, initialArgs, updateArgs }) => {
+    if (!this.session.canApplyOptimisticUpdate()) {
+      return new DispatchResult(CommandResult.WaitingSessionConfirmation);
+    }
+    const status = this.status;
+    switch (status) {
+      case Status.Ready:
+        this.status = Status.Scoped;
+        let result: DispatchResult = DispatchResult.Success;
+        const { changes, commands } = this.state.recordChanges(() => {
+          result = execute(this, initialArgs);
+          this.finalize();
+        });
+        const repeat = updateArgs && (() => execute(this, updateArgs(this, initialArgs)));
+        this.session.save(undefined, commands, changes, repeat);
+        this.status = Status.Ready;
+        this.trigger("update");
+        return result;
+      default:
+        return execute(this, initialArgs);
+    }
   };
 
   /**

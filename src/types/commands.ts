@@ -21,6 +21,7 @@ import { ChartDefinition } from "./chart/chart";
 
 import { ConditionalFormat } from "./conditional_formatting";
 
+import { Model } from "../model";
 import { ClipboardPasteOptions, ParsedOsClipboardContentWithImageData } from "./clipboard";
 import { DataValidationRule } from "./data_validation";
 import { AnchorOffset, CarouselData, Figure, FigureSize } from "./figure";
@@ -1410,6 +1411,11 @@ export interface CommandDispatcher {
     type: T,
     r: Omit<C, "type">
   ): DispatchResult;
+  dispatchScope<Args>(d: {
+    execute: (model: Model, args: Args) => DispatchResult;
+    initialArgs: Args;
+    updateArgs?: (model: Model, args: Args) => Args;
+  }): DispatchResult;
 }
 
 export interface CoreCommandDispatcher {

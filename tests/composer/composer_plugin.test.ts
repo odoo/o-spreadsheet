@@ -1206,22 +1206,43 @@ describe("edition", () => {
     expect(model.getters.getNumberCols(sheetId)).toBe(numberOfCols + 4 + 20);
     expect(getCellRawContent(model, cellOnLastCol)).toBe("=TRANSPOSE(A1:A5)");
 
-    // A current unavoidable limitation is that we have multiple history steps (add cols + update cell)
-    undo(model);
-    expect(model.getters.getNumberCols(sheetId)).toBe(numberOfCols + 4 + 20);
-    expect(getCellContent(model, cellOnLastCol)).toBe("");
-
     undo(model);
     expect(model.getters.getNumberCols(sheetId)).toBe(numberOfCols);
     expect(getCellContent(model, cellOnLastCol)).toBe("");
 
     redo(model);
     expect(model.getters.getNumberCols(sheetId)).toBe(numberOfCols + 4 + 20);
-    expect(getCellContent(model, cellOnLastCol)).toBe("");
-
-    redo(model);
-    expect(model.getters.getNumberCols(sheetId)).toBe(numberOfCols + 4 + 20);
     expect(getCellRawContent(model, cellOnLastCol)).toBe("=TRANSPOSE(A1:A5)");
+  });
+
+  test("Can repeat a spreading formula at the end of the sheet", () => {
+    const sheetId = model.getters.getActiveSheetId();
+    const numberOfCols = model.getters.getNumberCols(sheetId);
+    editCell(model, toXC(numberOfCols - 1, 0), "=TRANSPOSE(A1:A5)");
+    const numberOfColsAfterEdit = numberOfCols + 4 + 20;
+    expect(model.getters.getNumberCols(sheetId)).toBe(numberOfColsAfterEdit);
+
+    const newLastCell = toXC(numberOfColsAfterEdit - 1, 0);
+    selectCell(model, newLastCell);
+    redo(model);
+    expect(model.getters.getNumberCols(sheetId)).toBe(numberOfColsAfterEdit + 4 + 20);
+    expect(getCellRawContent(model, newLastCell)).toBe("=TRANSPOSE(A1:A5)");
+
+    undo(model);
+    expect(model.getters.getNumberCols(sheetId)).toBe(numberOfColsAfterEdit);
+    expect(getCellContent(model, newLastCell)).toBe("");
+  });
+
+  test("Repeating a spreading formula without missing headers only updates the cell", () => {
+    const sheetId = model.getters.getActiveSheetId();
+    const numberOfCols = model.getters.getNumberCols(sheetId);
+    editCell(model, toXC(numberOfCols - 1, 0), "=TRANSPOSE(A1:A5)");
+    const numberOfColsAfterEdit = model.getters.getNumberCols(sheetId);
+
+    selectCell(model, "C10");
+    redo(model);
+    expect(getCellRawContent(model, "C10")).toBe("=TRANSPOSE(A1:A5)");
+    expect(model.getters.getNumberCols(sheetId)).toBe(numberOfColsAfterEdit);
   });
 
   test("Invalid references are filtered out from the highlights", () => {

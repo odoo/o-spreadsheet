@@ -1,6 +1,7 @@
 // @ts-check
 
 import tseslint from "typescript-eslint";
+import selfContainedClosure from "./tools/eslint_rules/self_contained_closure.js";
 
 const fastMode = !!process.env.ESLINT_FAST;
 
@@ -28,7 +29,12 @@ export default tseslint.config(
           : { allowDefaultProject: ["global.d.ts", "packages/o-spreadsheet-engine/tests/*.ts"] },
       },
     },
+    plugins: {
+      ...tseslint.configs.base.plugins,
+      "o-spreadsheet": { rules: { "self-contained-closure": selfContainedClosure } },
+    },
     rules: {
+      "o-spreadsheet/self-contained-closure": "error", // functions given to dispatchScope must not capture their scope
       "no-debugger": "error", // ban debugger
       "prefer-const": ["error", { destructuring: "all" }], // prefer const to let if no reassignment
       "no-unsafe-optional-chaining": "error", // ban unsafe optional chaining
