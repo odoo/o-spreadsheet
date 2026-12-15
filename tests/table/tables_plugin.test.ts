@@ -247,6 +247,14 @@ describe("Table plugin", () => {
       ]);
     });
 
+    test("table is not extended when duplicating a sheet", () => {
+      setCellContent(model, "A6", "test");
+      createTable(model, "A1:A5");
+      const sheet2Id = "42";
+      duplicateSheet(model, sheetId, sheet2Id);
+      expect(getTable(model, "A1", sheet2Id)?.range.zone).toEqual(toZone("A1:A5"));
+    });
+
     test("Can update a table zone", () => {
       createTable(model, "A1:A5");
       updateTableZone(model, "A1", "A1:A6");
