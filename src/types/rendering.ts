@@ -123,8 +123,7 @@ export interface GridRenderingTheme {
   headerBorderColor: string;
   frozenPaneBorderColor: string;
   frozenPaneHeaderBorderColor: string;
-  singleCellSelectionBackgroundColor: string;
-  multipleCellsSelectionBackgroundColor: string;
+  selectionBackgroundColor: string;
 }
 
 export type GridRenderingContext = {

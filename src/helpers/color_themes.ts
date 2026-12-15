@@ -28,10 +28,9 @@ const LIGHT_COLORS: ThemeColors = {
   headerBorderColor: HEADER_BORDER_COLOR,
   frozenPaneBorderColor: FROZEN_PANE_BORDER_COLOR,
   frozenPaneHeaderBorderColor: FROZEN_PANE_HEADER_BORDER_COLOR,
-  // Translucent so they composite over whatever is behind the cell, including the transparent
-  // canvas. These composite over white to #F3F7FE and #E9F0FF, the opaque colours they replace.
-  singleCellSelectionBackgroundColor: "#D2E1FB44",
-  multipleCellsSelectionBackgroundColor: "#ACC7FF44",
+  // Translucent so it composites over whatever is behind the cell, including the transparent
+  // canvas. Same hue as SELECTION_BORDER_COLOR, composites over white to #E6F2F3.
+  selectionBackgroundColor: "#017E841A",
 };
 
 /** Every color defined explicitely in the dark theme is expected to be subject to color-inverter mask applied
@@ -49,8 +48,7 @@ const DARK_DISPLAYED_COLORS: ThemeColors = {
   headerBorderColor: "#7A7F91",
   frozenPaneBorderColor: "#7A7F91",
   frozenPaneHeaderBorderColor: "#9FA5BD",
-  singleCellSelectionBackgroundColor: "#696E8044",
-  multipleCellsSelectionBackgroundColor: "#828AA044",
+  selectionBackgroundColor: "#017E8444",
 };
 
 export const COLOR_THEMES: Record<ColorThemeName, GridRenderingTheme> = {

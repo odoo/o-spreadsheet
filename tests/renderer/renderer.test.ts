@@ -588,7 +588,7 @@ describe("renderer", () => {
     drawGridRenderer(ctx);
 
     const selectionFills = fillStyles.filter((color) =>
-      isSameColor(color, COLOR_THEMES.light.singleCellSelectionBackgroundColor)
+      isSameColor(color, COLOR_THEMES.light.selectionBackgroundColor)
     );
     expect(selectionFills).not.toHaveLength(0);
     for (const color of selectionFills) {

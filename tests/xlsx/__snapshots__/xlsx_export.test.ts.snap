@@ -34898,7 +34898,7 @@ exports[`Test XLSX export formulas All exportable formulas 1`] = `
         </font>
         <font>
             <sz val="10"/>
-            <color rgb="017E84"/>
+            <color rgb="714B67"/>
             <name val="Arial"/>
         </font>
     </fonts>
@@ -38346,7 +38346,7 @@ exports[`Test XLSX export formulas Multi-Sheets exportable functions 1`] = `
         </font>
         <font>
             <sz val="10"/>
-            <color rgb="017E84"/>
+            <color rgb="714B67"/>
             <name val="Arial"/>
         </font>
     </fonts>
@@ -38998,7 +38998,7 @@ exports[`Test XLSX export link cells 1`] = `
         </font>
         <font>
             <sz val="10"/>
-            <color rgb="017E84"/>
+            <color rgb="714B67"/>
             <name val="Arial"/>
         </font>
     </fonts>
@@ -39566,7 +39566,7 @@ exports[`Test XLSX export multiple elements are exported in the correct order 1`
         </font>
         <font>
             <sz val="10"/>
-            <color rgb="017E84"/>
+            <color rgb="714B67"/>
             <name val="Arial"/>
         </font>
     </fonts>
