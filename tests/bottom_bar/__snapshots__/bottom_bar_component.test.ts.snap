@@ -264,7 +264,7 @@ exports[`BottomBar component simple rendering 1`] = `
   </div>
   
   <div
-    class="ms-auto d-flex o-bottom-bar-statistic"
+    class="d-flex o-bottom-bar-statistic"
   >
     
     <span

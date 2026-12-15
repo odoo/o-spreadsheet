@@ -1167,7 +1167,7 @@ exports[`Simple Spreadsheet Component simple rendering snapshot 1`] = `
       </div>
       
       <div
-        class="ms-auto d-flex o-bottom-bar-statistic"
+        class="d-flex o-bottom-bar-statistic"
       >
         
         <span
