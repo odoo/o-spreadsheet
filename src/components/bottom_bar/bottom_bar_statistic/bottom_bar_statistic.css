@@ -1,5 +1,6 @@
 .o-spreadsheet {
   .o-bottom-bar-statistic {
+    margin-left: 60px;
     .o-selection-statistic {
       margin-right: 10px;
       padding: 4px 4px 4px 8px;

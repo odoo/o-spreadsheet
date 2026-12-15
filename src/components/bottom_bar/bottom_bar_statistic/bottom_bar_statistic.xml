@@ -1,7 +1,7 @@
 <templates>
   <t t-name="o-spreadsheet-BottomBarStatistic">
     <t t-set="selectedStatistic" t-value="this.getSelectedStatistic()"/>
-    <div class="ms-auto d-flex o-bottom-bar-statistic">
+    <div class="d-flex o-bottom-bar-statistic">
       <Ripple t-if="selectedStatistic !== undefined">
         <div
           class="o-selection-statistic text-truncate user-select-none me-4 bg-white rounded shadow d-flex align-items-center"
