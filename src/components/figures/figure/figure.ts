@@ -1,5 +1,5 @@
 import { computed, proxy, shallowEqual, signal, useEffect, usePlugin, useProps } from "@odoo/owl";
-import { deleteFigures } from "../../../helpers/figures/figure/figure";
+import { deleteFigures, updateFigures } from "../../../helpers/figures/figure/figure";
 import { ClipboardPlugin } from "../../../owl_plugins/clipboard_owl_plugin";
 import { figureRegistry } from "../../../registries/figures_registry";
 import { UpdateFiguresPayload } from "../../../types/commands";
@@ -219,7 +219,7 @@ export class FigureComponent extends OSComponent {
             ),
           });
         }
-        this.model().dispatch("UPDATE_FIGURES", { figures });
+        updateFigures(this.model(), figures);
         ev.preventDefault();
         ev.stopPropagation();
         break;

@@ -1,7 +1,7 @@
 import { Position, UID } from "../../..";
 import type { Model } from "../../../model";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
-import { DispatchResult } from "../../../types/commands";
+import { DispatchResult, UpdateFiguresPayload } from "../../../types/commands";
 import { AnchorOffset, Figure, FigureSize } from "../../../types/figure";
 import { Getters } from "../../../types/getters";
 import { SpreadsheetActionEnv } from "../../../types/spreadsheet_env";
@@ -94,5 +94,26 @@ export function deleteFigures(model: Model, args: { sheetId: UID; figureIds: UID
       return DispatchResult.Success;
     },
     initialArgs: args,
+  });
+}
+
+/**
+ * Update the given figures in a single history step.
+ */
+export function updateFigures(model: Model, figures: UpdateFiguresPayload[]) {
+  return model.dispatchScope({
+    execute: (model, figures) => {
+      for (const figure of figures) {
+        const result = model.canDispatch("UPDATE_FIGURE", figure);
+        if (!result.isSuccessful) {
+          return result;
+        }
+      }
+      for (const figure of figures) {
+        model.dispatch("UPDATE_FIGURE", figure);
+      }
+      return DispatchResult.Success;
+    },
+    initialArgs: figures,
   });
 }

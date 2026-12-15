@@ -1,4 +1,5 @@
 import { onMounted, usePlugin } from "@odoo/owl";
+import { updateFigures } from "../../../helpers/figures/figure/figure";
 import { isDefined } from "../../../helpers/misc";
 import { render } from "../../../helpers/owl3_helpers";
 import { UuidGenerator } from "../../../helpers/uuid";
@@ -246,7 +247,7 @@ export class FiguresContainer extends OSComponent {
           droppedFigures?.map((f) => {
             return { sheetId, figureId: f.id, ...f };
           }) || [];
-        this.model().dispatch("UPDATE_FIGURES", { figures: payloads });
+        updateFigures(this.model(), payloads);
       } else {
         const overlappingFigureId = overlappingFigure.id;
         const chartFigureIds = droppedFigures?.map((f) => f.id) || [];
@@ -310,7 +311,7 @@ export class FiguresContainer extends OSComponent {
           ...update,
         };
       });
-      this.model().dispatch("UPDATE_FIGURES", { figures: dispatchPayload });
+      updateFigures(this.model(), dispatchPayload);
     };
 
     const sheetId = this.model().getters.getActiveSheetId();

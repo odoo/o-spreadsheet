@@ -350,11 +350,6 @@ export interface UpdateFiguresPayload
   figureId: UID;
 }
 
-export interface UpdateFiguresCommand {
-  type: "UPDATE_FIGURES";
-  figures: UpdateFiguresPayload[];
-}
-
 export interface MoveFiguresToSheetCommand extends SheetDependentCommand {
   type: "MOVE_FIGURES_TO_SHEET";
   sheetIdTo: UID;
@@ -1138,7 +1133,6 @@ export type LocalCommand =
   | DeleteDataSourcesCommand
   | UpdateChartRegionCommand
   | UpdateColorSchemeCommand
-  | UpdateFiguresCommand
   | MoveFiguresToSheetCommand
   | MergeIntoCarouselCommand
   | CreateChartAndMergeIntoCarouselCommand

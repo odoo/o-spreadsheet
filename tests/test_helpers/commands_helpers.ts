@@ -43,7 +43,10 @@ import {
   DEFAULT_SCORECARD_BASELINE_COLOR_DOWN,
   DEFAULT_SCORECARD_BASELINE_COLOR_UP,
 } from "../../src/constants";
-import { deleteFigures as deleteFiguresHelper } from "../../src/helpers/figures/figure/figure";
+import {
+  deleteFigures as deleteFiguresHelper,
+  updateFigures,
+} from "../../src/helpers/figures/figure/figure";
 import { setDecimal as setDecimalHelper } from "../../src/helpers/format/contextual_format";
 import { DEFAULT_TABLE_CONFIG } from "../../src/helpers/table_presets";
 import { Model } from "../../src/model";
@@ -2065,7 +2068,7 @@ export function deleteFigures(model: Model, sheetId: UID, figureIds: UID[]) {
 }
 
 export function moveFigures(model: Model, payloads: UpdateFiguresPayload[]) {
-  return model.dispatch("UPDATE_FIGURES", { figures: payloads });
+  return updateFigures(model, payloads);
 }
 
 export function shiftViewportDown(env: SpreadsheetActionEnv) {

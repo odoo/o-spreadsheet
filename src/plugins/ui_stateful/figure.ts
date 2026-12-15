@@ -13,7 +13,6 @@ import {
   CreateChartAndMergeIntoCarouselCommand,
   MergeIntoCarouselCommand,
   MoveFiguresToSheetCommand,
-  UpdateFiguresCommand,
 } from "../../types/commands";
 import { Figure, FigureUI } from "../../types/figure";
 import { UID } from "../../types/misc";
@@ -23,14 +22,12 @@ export class FigureUIPlugin extends UIPlugin {
   static getters = ["getFigureUI"] as const;
 
   validators = {
-    UPDATE_FIGURES: this.checkUpdateFigures,
     MERGE_CHART_FIGURES_INTO_CAROUSEL: this.checkMergedFiguresAreCharts,
     CREATE_CHART_AND_MERGE_INTO_CAROUSEL: this.checkCreateChartAndMerge,
     MOVE_FIGURES_TO_SHEET: this.checkCanMoveFiguresToSheet,
   };
 
   handlers = {
-    UPDATE_FIGURES: this.onUpdateFigures,
     MERGE_CHART_FIGURES_INTO_CAROUSEL: this.onMergeChartFiguresIntoCarousel,
     CREATE_CHART_AND_MERGE_INTO_CAROUSEL: this.onCreateChartAndMergeIntoCarousel,
     MOVE_FIGURES_TO_SHEET: this.onMoveFiguresToSheet,
@@ -83,22 +80,6 @@ export class FigureUIPlugin extends UIPlugin {
       carouselId: cmd.newCarouselId,
       chartFigureIds: cmd.chartFigureIds,
     });
-  }
-
-  private onUpdateFigures(cmd: UpdateFiguresCommand) {
-    for (const updateFigurePayload of cmd.figures) {
-      this.dispatch("UPDATE_FIGURE", updateFigurePayload);
-    }
-  }
-
-  private checkUpdateFigures(cmd: UpdateFiguresCommand) {
-    for (const updateFigurePayload of cmd.figures) {
-      const result = this.canDispatch("UPDATE_FIGURE", updateFigurePayload);
-      if (!result.isSuccessful) {
-        return result.reasons;
-      }
-    }
-    return CommandResult.Success;
   }
 
   private checkMergedFiguresAreCharts(cmd: MergeIntoCarouselCommand) {
@@ -177,20 +158,18 @@ export class FigureUIPlugin extends UIPlugin {
       : undefined;
     if (!overlappingFigure) {
       // Move figures to correct position
-      this.dispatch("UPDATE_FIGURES", {
-        figures: figures.map((figure) => {
-          const figureId = movedFigureIds[figure.id];
-          const movedFigure = { ...this.getters.getFigure(sheetIdTo, figureId)!, ...figure };
-          const { col, row } = movedFigure;
-          return {
-            sheetId: sheetIdTo,
-            figureId,
-            width: movedFigure.width,
-            height: movedFigure.height,
-            ...boundColRowOffsetInSheet(this.getters, sheetIdTo, { col, row }, movedFigure),
-          };
-        }),
-      });
+      for (const figure of figures) {
+        const figureId = movedFigureIds[figure.id];
+        const movedFigure = { ...this.getters.getFigure(sheetIdTo, figureId)!, ...figure };
+        const { col, row } = movedFigure;
+        this.dispatch("UPDATE_FIGURE", {
+          sheetId: sheetIdTo,
+          figureId,
+          width: movedFigure.width,
+          height: movedFigure.height,
+          ...boundColRowOffsetInSheet(this.getters, sheetIdTo, { col, row }, movedFigure),
+        });
+      }
     } else if (overlappingFigure.tag === "carousel") {
       this.dispatch("ADD_FIGURES_CHART_TO_CAROUSEL", {
         sheetId: sheetIdTo,
