@@ -1,4 +1,5 @@
 import { computed, proxy, shallowEqual, signal, useEffect, usePlugin, useProps } from "@odoo/owl";
+import { deleteFigures } from "../../../helpers/figures/figure/figure";
 import { ClipboardPlugin } from "../../../owl_plugins/clipboard_owl_plugin";
 import { figureRegistry } from "../../../registries/figures_registry";
 import { UpdateFiguresPayload } from "../../../types/commands";
@@ -184,7 +185,7 @@ export class FigureComponent extends OSComponent {
     switch (keyDownShortcut) {
       case "Delete":
       case "Backspace":
-        this.model().dispatch("DELETE_FIGURES", {
+        deleteFigures(this.model(), {
           sheetId: this.model().getters.getActiveSheetId(),
           figureIds: this.model().getters.getSelectedFigureIds(),
         });

@@ -1,5 +1,7 @@
 import { Position, UID } from "../../..";
+import type { Model } from "../../../model";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
+import { DispatchResult } from "../../../types/commands";
 import { AnchorOffset, Figure, FigureSize } from "../../../types/figure";
 import { Getters } from "../../../types/getters";
 import { SpreadsheetActionEnv } from "../../../types/spreadsheet_env";
@@ -72,4 +74,25 @@ export function boundColRowOffsetInSheet(
     offset.y = maxPosition.offset.y;
   }
   return { col, row, offset };
+}
+
+/**
+ * Delete the given figures in a single history step.
+ */
+export function deleteFigures(model: Model, args: { sheetId: UID; figureIds: UID[] }) {
+  return model.dispatchScope({
+    execute: (model, { sheetId, figureIds }) => {
+      for (const figureId of figureIds) {
+        const result = model.canDispatch("DELETE_FIGURE", { sheetId, figureId });
+        if (!result.isSuccessful) {
+          return result;
+        }
+      }
+      for (const figureId of figureIds) {
+        model.dispatch("DELETE_FIGURE", { sheetId, figureId });
+      }
+      return DispatchResult.Success;
+    },
+    initialArgs: args,
+  });
 }

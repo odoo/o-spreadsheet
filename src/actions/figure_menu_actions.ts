@@ -3,7 +3,7 @@ import { downloadFile } from "../components/helpers/dom_helpers";
 import { SidePanelPlugin } from "../components/side_panel/side_panel/side_panel_plugin";
 import { getPoppedOutChartAnchor } from "../helpers/carousel_helpers";
 import { chartToImageFile, chartToImageUrl } from "../helpers/figures/charts/chart_ui_common";
-import { getMaxFigureSize } from "../helpers/figures/figure/figure";
+import { deleteFigures, getMaxFigureSize } from "../helpers/figures/figure/figure";
 import { UuidGenerator } from "../helpers/uuid";
 import { ClipboardPlugin } from "../owl_plugins/clipboard_owl_plugin";
 import { ImageProviderPlugin } from "../owl_plugins/image_provider_owl_plugin";
@@ -324,7 +324,7 @@ function getDeleteMenuItem(figureId: UID, env: SpreadsheetActionEnv): ActionSpec
     execute: () => {
       const selectedFiguresIds = env.model().getters.getSelectedFigureIds();
       if (selectedFiguresIds.includes(figureId)) {
-        env.model().dispatch("DELETE_FIGURES", {
+        deleteFigures(env.model(), {
           sheetId: env.model().getters.getActiveSheetId(),
           figureIds: selectedFiguresIds,
         });

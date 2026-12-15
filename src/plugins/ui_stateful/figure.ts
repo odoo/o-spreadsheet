@@ -11,7 +11,6 @@ import { ClipboardOptions, MinimalClipboardData } from "../../types/clipboard";
 import {
   CommandResult,
   CreateChartAndMergeIntoCarouselCommand,
-  DeleteFiguresCommand,
   MergeIntoCarouselCommand,
   MoveFiguresToSheetCommand,
   UpdateFiguresCommand,
@@ -25,7 +24,6 @@ export class FigureUIPlugin extends UIPlugin {
 
   validators = {
     UPDATE_FIGURES: this.checkUpdateFigures,
-    DELETE_FIGURES: this.checkFiguresExist,
     MERGE_CHART_FIGURES_INTO_CAROUSEL: this.checkMergedFiguresAreCharts,
     CREATE_CHART_AND_MERGE_INTO_CAROUSEL: this.checkCreateChartAndMerge,
     MOVE_FIGURES_TO_SHEET: this.checkCanMoveFiguresToSheet,
@@ -33,7 +31,6 @@ export class FigureUIPlugin extends UIPlugin {
 
   handlers = {
     UPDATE_FIGURES: this.onUpdateFigures,
-    DELETE_FIGURES: this.onDeleteFigures,
     MERGE_CHART_FIGURES_INTO_CAROUSEL: this.onMergeChartFiguresIntoCarousel,
     CREATE_CHART_AND_MERGE_INTO_CAROUSEL: this.onCreateChartAndMergeIntoCarousel,
     MOVE_FIGURES_TO_SHEET: this.onMoveFiguresToSheet,
@@ -88,12 +85,6 @@ export class FigureUIPlugin extends UIPlugin {
     });
   }
 
-  private onDeleteFigures(cmd: DeleteFiguresCommand) {
-    for (const figureId of cmd.figureIds) {
-      this.dispatch("DELETE_FIGURE", { figureId, sheetId: cmd.sheetId });
-    }
-  }
-
   private onUpdateFigures(cmd: UpdateFiguresCommand) {
     for (const updateFigurePayload of cmd.figures) {
       this.dispatch("UPDATE_FIGURE", updateFigurePayload);
@@ -105,15 +96,6 @@ export class FigureUIPlugin extends UIPlugin {
       const result = this.canDispatch("UPDATE_FIGURE", updateFigurePayload);
       if (!result.isSuccessful) {
         return result.reasons;
-      }
-    }
-    return CommandResult.Success;
-  }
-
-  private checkFiguresExist(cmd: DeleteFiguresCommand) {
-    for (const figureId of cmd.figureIds) {
-      if (!this.getters.getFigure(cmd.sheetId, figureId)) {
-        return CommandResult.FigureDoesNotExist;
       }
     }
     return CommandResult.Success;

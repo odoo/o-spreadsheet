@@ -368,11 +368,6 @@ export interface DeleteFigureCommand extends SheetDependentCommand {
   figureId: UID;
 }
 
-export interface DeleteFiguresCommand extends SheetDependentCommand {
-  type: "DELETE_FIGURES";
-  figureIds: UID[];
-}
-
 interface BaseFigureCommand extends PositionDependentCommand {
   figureId: UID;
   offset: PixelPosition;
@@ -1145,7 +1140,6 @@ export type LocalCommand =
   | UpdateColorSchemeCommand
   | UpdateFiguresCommand
   | MoveFiguresToSheetCommand
-  | DeleteFiguresCommand
   | MergeIntoCarouselCommand
   | CreateChartAndMergeIntoCarouselCommand
   | ClearAllStylingCommand;
