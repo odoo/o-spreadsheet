@@ -7,6 +7,7 @@ build/
 /coverage/
 logs/
 .claude/settings.local.json
+CLAUDE.local.md
 
 debug.log
 .git.cache
