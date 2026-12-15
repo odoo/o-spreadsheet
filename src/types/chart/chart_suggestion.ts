@@ -7,7 +7,9 @@ export interface Suggestion<T> {
   build: (ctx: T) => ChartDefinition;
 }
 
-/** Pattern A — Single numeric column */
+// ---------------------------------------------------------------------------
+//  One column
+// ---------------------------------------------------------------------------
 export interface SingleNumberContext {
   title: string;
   source: ChartRangeDataSource<string>;
@@ -17,7 +19,6 @@ export interface SingleNumberContext {
   prevCellXC?: string;
 }
 
-/** Pattern B — Single percentage column */
 export interface SinglePercentageContext {
   title: string;
   source: ChartRangeDataSource<string>;
@@ -28,7 +29,6 @@ export interface SinglePercentageContext {
   isAboveOne: boolean;
 }
 
-/** Pattern C — Single date column */
 export interface SingleDateContext {
   title: string;
   lastCellXC: string;
@@ -36,41 +36,38 @@ export interface SingleDateContext {
   source: ChartRangeDataSource<string>;
 }
 
-/** Pattern D — Single categorical column */
 export interface SingleCategoricalContext {
   title: string;
   source: ChartRangeDataSource<string>;
   range: string;
 }
 
-/** Pattern E — Single label column */
 export interface SingleLabelContext {
   title: string;
   lastCellXC: string;
   rowCount: number;
 }
 
-/** Pattern F — Categorical + Number */
+// ---------------------------------------------------------------------------
+//  Two columns
+// ---------------------------------------------------------------------------
 export interface CategoricalVsNumberContext {
   title: string;
   source: ChartRangeDataSource<string>;
   treemapSource: ChartRangeDataSource<string>;
 }
 
-/** Patterns G & J — Date + Number or Date + Percentage */
-export interface DateVsSeriesContext {
+export interface DateVsNumberOrPercentageContext {
   title: string;
   source: ChartRangeDataSource<string>;
   isPercentage: boolean;
 }
 
-/** Pattern J' - Date + Label */
 export interface DateVsLabelContext {
   title: string;
   source: ChartRangeDataSource<string>;
 }
 
-/** Pattern H — Number + Number */
 export interface NumberVsNumberOrPercentageContext {
   title: string;
   source2: ChartRangeDataSource<string>;
@@ -81,14 +78,12 @@ export interface NumberVsNumberOrPercentageContext {
   prevCellXC?: string;
 }
 
-/** Pattern I — Categorical + Percentage */
 export interface CategoricalVsPercentageContext {
   title: string;
   source: ChartRangeDataSource<string>;
   rowCount: number;
 }
 
-/** Pattern K — Label + Number */
 export interface LabelVsNumberContext {
   title: string;
   source: ChartRangeDataSource<string>;
@@ -97,20 +92,20 @@ export interface LabelVsNumberContext {
   prevCellXC?: string;
 }
 
-/** Pattern M — Categorical + Multiple Numbers */
+// ---------------------------------------------------------------------------
+//  Three or more columns
+// ---------------------------------------------------------------------------
 export interface CategoricalVsMultipleNumbersContext {
   title: string;
   source: ChartRangeDataSource<string>;
   rowCount: number;
 }
 
-/** Pattern N — Date + Multiple Numbers */
 export interface DateVsMultipleNumbersContext {
   title: string;
   source: ChartRangeDataSource<string>;
 }
 
-/** Pattern O — Categorical + Categorical + Number */
 export interface MultipleCategoricalsVsNumberContext {
   categoryCount: number;
   title: string;
@@ -118,14 +113,12 @@ export interface MultipleCategoricalsVsNumberContext {
   barSource: ChartRangeDataSource<string>;
 }
 
-/** Pattern P — Categorical + Date + Number */
 export interface CategoricalDateNumberContext {
   title: string;
   sourceByDate: ChartRangeDataSource<string>;
   sourceByCat: ChartRangeDataSource<string>;
 }
 
-/** Pattern Q — Label + Multiple Numbers */
 export interface LabelVsMultipleNumbersContext {
   title: string;
   source: ChartRangeDataSource<string>;
@@ -143,14 +136,12 @@ export interface LabelVsMultipleNumbersContext {
   };
 }
 
-/** Pattern R — Categorical + Two Numbers (Population Pyramid or Grouped) */
 export interface CategoricalTwoNumbersContext {
   title: string;
   sourceBoth: ChartRangeDataSource<string>;
   isPyramid: boolean;
 }
 
-/** Pattern S — Many Numbers (3+ numeric columns, no categorical/date) */
 export interface ManyNumbersContext {
   title: string;
   source: ChartRangeDataSource<string>;

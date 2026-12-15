@@ -18,7 +18,7 @@ import {
   CategoricalVsPercentageContext,
   DateVsLabelContext,
   DateVsMultipleNumbersContext,
-  DateVsSeriesContext,
+  DateVsNumberOrPercentageContext,
   LabelVsMultipleNumbersContext,
   LabelVsNumberContext,
   ManyNumbersContext,
@@ -272,7 +272,9 @@ export function gaugeChart(
   };
 }
 
-/** Pattern A — Single numeric column */
+// ---------------------------------------------------------------------------
+//  One column suggestions
+// ---------------------------------------------------------------------------
 export const SINGLE_NUMBER_COLUMN_SUGGESTIONS: Suggestion<SingleNumberContext>[] = [
   {
     description: _t("Highlights the most recent value compared to the previous one."),
@@ -306,7 +308,6 @@ export const SINGLE_NUMBER_COLUMN_SUGGESTIONS: Suggestion<SingleNumberContext>[]
   },
 ];
 
-/** Pattern B — Single percentage column */
 export const SINGLE_PERCENTAGE_COLUMN_SUGGESTIONS: Suggestion<SinglePercentageContext>[] = [
   {
     description: _t("Shows the last percentage value with its baseline."),
@@ -340,7 +341,6 @@ export const SINGLE_PERCENTAGE_COLUMN_SUGGESTIONS: Suggestion<SinglePercentageCo
   },
 ];
 
-/** Pattern C — Single date column */
 // TODO(ANHE): add line/bar suggestions once date-bucketing is supported.
 export const SINGLE_DATE_COLUMN_SUGGESTIONS: Suggestion<SingleDateContext>[] = [
   {
@@ -355,7 +355,6 @@ export const SINGLE_DATE_COLUMN_SUGGESTIONS: Suggestion<SingleDateContext>[] = [
   },
 ];
 
-/** Pattern D — Single categorical column */
 export const SINGLE_CATEGORICAL_COLUMN_SUGGESTIONS: Suggestion<SingleCategoricalContext>[] = [
   {
     description: _t("Shows the share of each category."),
@@ -381,7 +380,6 @@ export const SINGLE_CATEGORICAL_COLUMN_SUGGESTIONS: Suggestion<SingleCategorical
   },
 ];
 
-/** Pattern E — Single label column */
 export const SINGLE_LABEL_COLUMN_SUGGESTIONS: Suggestion<SingleLabelContext>[] = [
   {
     description: _t("Displays a key performance indicator."),
@@ -391,7 +389,9 @@ export const SINGLE_LABEL_COLUMN_SUGGESTIONS: Suggestion<SingleLabelContext>[] =
   },
 ];
 
-/** Pattern F — Categorical + Number */
+// ---------------------------------------------------------------------------
+//  Two columns suggestions
+// ---------------------------------------------------------------------------
 export const CATEGORICAL_VS_NUMBER_SUGGESTIONS: Suggestion<CategoricalVsNumberContext>[] = [
   {
     description: _t("Proportional area — good for many categories."),
@@ -411,28 +411,27 @@ export const CATEGORICAL_VS_NUMBER_SUGGESTIONS: Suggestion<CategoricalVsNumberCo
   },
 ];
 
-/** Patterns G & J — Date + Number or Date + Percentage */
-export const DATE_VS_SERIES_SUGGESTIONS: Suggestion<DateVsSeriesContext>[] = [
-  {
-    description: _t("Best for visualizing time-series trends."),
-    build: (ctx) => lineChart(ctx.title, ctx.source),
-  },
-  {
-    description: _t("Emphasizes total volume over time."),
-    build: (ctx) => lineChart(ctx.title, ctx.source, { fillArea: true, cumulative: true }),
-  },
-  {
-    description: _t("Period-by-period comparison."),
-    build: (ctx) => barChart(ctx.title, ctx.source),
-  },
-  {
-    description: _t("Shows intensity variation across days of the year."),
-    isApplicable: ({ isPercentage }) => !isPercentage,
-    build: (ctx) => calendarChart(ctx.title, ctx.source),
-  },
-];
+export const DATE_VS_NUMBER_OR_PERCENTAGE_SUGGESTIONS: Suggestion<DateVsNumberOrPercentageContext>[] =
+  [
+    {
+      description: _t("Best for visualizing time-series trends."),
+      build: (ctx) => lineChart(ctx.title, ctx.source),
+    },
+    {
+      description: _t("Emphasizes total volume over time."),
+      build: (ctx) => lineChart(ctx.title, ctx.source, { fillArea: true, cumulative: true }),
+    },
+    {
+      description: _t("Period-by-period comparison."),
+      build: (ctx) => barChart(ctx.title, ctx.source),
+    },
+    {
+      description: _t("Shows intensity variation across days of the year."),
+      isApplicable: ({ isPercentage }) => !isPercentage,
+      build: (ctx) => calendarChart(ctx.title, ctx.source),
+    },
+  ];
 
-/** Patterns J' — Date + Label */
 export const DATE_VS_LABEL_SUGGESTIONS: Suggestion<DateVsLabelContext>[] = [
   {
     description: _t("Best for visualizing time-series trends."),
@@ -440,7 +439,6 @@ export const DATE_VS_LABEL_SUGGESTIONS: Suggestion<DateVsLabelContext>[] = [
   },
 ];
 
-/** Pattern H — Number + Number */
 export const NUMBER_VS_NUMBER_SUGGESTIONS: Suggestion<NumberVsNumberOrPercentageContext>[] = [
   {
     description: _t("Highlights the second metric compared to the first one."),
@@ -482,7 +480,6 @@ export const NUMBER_VS_NUMBER_SUGGESTIONS: Suggestion<NumberVsNumberOrPercentage
   },
 ];
 
-/** Pattern H' — Number + Percentage */
 export const NUMBER_VS_PERCENTAGE_SUGGESTIONS: Suggestion<NumberVsNumberOrPercentageContext>[] = [
   {
     description: _t("Highlights the second metric compared to the first one."),
@@ -500,7 +497,6 @@ export const NUMBER_VS_PERCENTAGE_SUGGESTIONS: Suggestion<NumberVsNumberOrPercen
   },
 ];
 
-/** Pattern I — Categorical + Percentage */
 export const CATEGORICAL_VS_PERCENTAGE_SUGGESTIONS: Suggestion<CategoricalVsPercentageContext>[] = [
   {
     description: _t("Share of total percentage across categories."),
@@ -521,7 +517,6 @@ export const CATEGORICAL_VS_PERCENTAGE_SUGGESTIONS: Suggestion<CategoricalVsPerc
   },
 ];
 
-/** Pattern K — Label + Number */
 export const LABEL_VS_NUMBER_SUGGESTIONS: Suggestion<LabelVsNumberContext>[] = [
   {
     description: _t("Highlights the most recent value for the named entity."),
@@ -556,7 +551,9 @@ export const LABEL_VS_NUMBER_SUGGESTIONS: Suggestion<LabelVsNumberContext>[] = [
   },
 ];
 
-/** Pattern M — Categorical + Multiple Numbers */
+// ---------------------------------------------------------------------------
+//  Three or more columns suggestions
+// ---------------------------------------------------------------------------
 export const CATEGORICAL_VS_MULTIPLE_NUMBERS_SUGGESTIONS: Suggestion<CategoricalVsMultipleNumbersContext>[] =
   [
     {
@@ -583,7 +580,6 @@ export const CATEGORICAL_VS_MULTIPLE_NUMBERS_SUGGESTIONS: Suggestion<Categorical
     },
   ];
 
-/** Pattern N — Date + Multiple Numbers */
 export const DATE_VS_MULTIPLE_NUMBERS_SUGGESTIONS: Suggestion<DateVsMultipleNumbersContext>[] = [
   {
     description: _t("Trend comparison across multiple metrics over time."),
@@ -604,7 +600,6 @@ export const DATE_VS_MULTIPLE_NUMBERS_SUGGESTIONS: Suggestion<DateVsMultipleNumb
   },
 ];
 
-/** Pattern O — Categorical + Categorical + Number */
 export const MULTIPLE_CATEGORICALS_VS_NUMBER_SUGGESTIONS: Suggestion<MultipleCategoricalsVsNumberContext>[] =
   [
     {
@@ -626,7 +621,6 @@ export const MULTIPLE_CATEGORICALS_VS_NUMBER_SUGGESTIONS: Suggestion<MultipleCat
     },
   ];
 
-/** Pattern P — Categorical + Date + Number */
 export const CATEGORICAL_DATE_NUMBER_SUGGESTIONS: Suggestion<CategoricalDateNumberContext>[] = [
   {
     description: _t("Trend of values over time."),
@@ -651,7 +645,6 @@ export const CATEGORICAL_DATE_NUMBER_SUGGESTIONS: Suggestion<CategoricalDateNumb
   },
 ];
 
-/** Pattern Q — Label + Multiple Numbers */
 export const LABEL_VS_MULTIPLE_NUMBERS_SUGGESTIONS: Suggestion<LabelVsMultipleNumbersContext>[] = [
   {
     description: _t("Grouped bars per entity for direct metric comparison."),
@@ -689,7 +682,6 @@ export const LABEL_VS_MULTIPLE_NUMBERS_SUGGESTIONS: Suggestion<LabelVsMultipleNu
   },
 ];
 
-/** Pattern R — Categorical + Two Numbers (Population Pyramid or Grouped) */
 export const CATEGORICAL_TWO_NUMBERS_SUGGESTIONS: Suggestion<CategoricalTwoNumbersContext>[] = [
   {
     description: _t("Natural fit for symmetric or opposing values per category."),
@@ -717,7 +709,6 @@ export const CATEGORICAL_TWO_NUMBERS_SUGGESTIONS: Suggestion<CategoricalTwoNumbe
   },
 ];
 
-/** Pattern S — Many Numbers (3+ numeric columns, no categorical/date) */
 export const MANY_NUMBERS_SUGGESTIONS: Suggestion<ManyNumbersContext>[] = [
   {
     description: _t("Shows the position of the last value within the data's min-max range."),
