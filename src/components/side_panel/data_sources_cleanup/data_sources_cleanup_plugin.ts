@@ -4,7 +4,13 @@ import {
   UnusedDataSource,
   unusedDataSourceRegistry,
 } from "../../../registries/data_source_registry";
-import { Command } from "../../../types/commands";
+import { DispatchResult } from "../../../types/commands";
+import { UID } from "../../../types/misc";
+
+interface DataSourceToDelete {
+  type: string;
+  id: UID;
+}
 
 interface UnusedDataSourceCategory {
   type: string;
@@ -13,14 +19,16 @@ interface UnusedDataSourceCategory {
 }
 
 export class DataSourcesCleanupPlugin extends OwlPluginWithModel {
-  protected handle(cmd: Command): void {
-    switch (cmd.type) {
-      case "DELETE_DATA_SOURCES":
-        for (const item of cmd.dataSources) {
-          const dataSourceType = unusedDataSourceRegistry.get(item.type);
-          dataSourceType.deleteDataSource(this.model().dispatch, item.id);
+  deleteDataSources(dataSources: DataSourceToDelete[]) {
+    return this.model().dispatchScope({
+      execute: (model, dataSources) => {
+        for (const { type, id } of dataSources) {
+          unusedDataSourceRegistry.get(type).deleteDataSource(model.dispatch, id);
         }
-    }
+        return DispatchResult.Success;
+      },
+      initialArgs: dataSources,
+    });
   }
 
   unusedDataSourcesCategories = computed<UnusedDataSourceCategory[]>(() => {

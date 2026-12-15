@@ -42,6 +42,6 @@ export class DataSourcesCleanup extends OSComponent {
   }
 
   onRemoveUnusedDataSources() {
-    this.model().dispatch("DELETE_DATA_SOURCES", { dataSources: this.dataSourcesToDelete });
+    this.datasourceCleanupPlugin.deleteDataSources(this.dataSourcesToDelete);
   }
 }

@@ -571,7 +571,6 @@ registerCommand("SPLIT_TEXT_INTO_COLUMNS", { category: "local" });
 registerCommand("REMOVE_DUPLICATES", { category: "local" });
 registerCommand("TRIM_WHITESPACE", { category: "local" });
 registerCommand("TOGGLE_CHECKBOX", { category: "local" });
-registerCommand("DELETE_DATA_SOURCES", { category: "local" });
 registerCommand("UPDATE_COLOR_SCHEME", {
   category: "local",
 });
