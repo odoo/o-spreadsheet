@@ -2,20 +2,31 @@ import { demoData } from "./data.js";
 import { currenciesData } from "./currencies.js";
 import { geoJsonService } from "./geo_json/geo_json_service.js";
 
-const { xml, Component, whenReady, useSubEnv, useState } = owl;
+const { xml, whenReady, proxy, markRaw } = owl;
 
 const { Spreadsheet, Model } = o_spreadsheet;
 const { topbarMenuRegistry } = o_spreadsheet.registries;
+const { useStoreProvider } = o_spreadsheet.stores;
+const { Component, App } = o_spreadsheet.compatibility;
 
-const tags = new Set();
+/**
+ * There is no server on GitHub Pages: uploaded images are kept in memory
+ * as object URLs for the lifetime of the page.
+ */
+class LocalFileStore {
+  async upload(file) {
+    return URL.createObjectURL(file);
+  }
 
-const NOTIFICATION_STYLE =
-  "position:absolute;\
-  border:2px solid black;\
-  background:#F5F5DCD5;\
-  padding:20px;\
-  z-index:10000;\
-  width:140px;";
+  async delete(path) {
+    URL.revokeObjectURL(path);
+  }
+
+  async getFile(path) {
+    const response = await fetch(path);
+    return await response.blob();
+  }
+}
 
 topbarMenuRegistry.addChild("xlsx", ["file"], {
   name: "Save as XLSX",
@@ -36,11 +47,15 @@ topbarMenuRegistry.addChild("xlsx", ["file"], {
     });
   },
   icon: "o-spreadsheet-Icon.EXPORT_XLSX",
+  isEnabledOnLockedSheet: true,
 });
 
 class Demo extends Component {
   setup() {
-    this.state = useState({ key: 0 });
+    this.state = proxy({ key: 0 });
+    this.fileStore = new LocalFileStore();
+    this.notifyUser = this.notifyUser.bind(this);
+    const stores = useStoreProvider();
 
     topbarMenuRegistry.addChild("readonly", ["file"], {
       name: "Open in read-only",
@@ -48,6 +63,7 @@ class Demo extends Component {
       isVisible: () => this.model.config.mode !== "readonly",
       execute: () => this.model.updateMode("readonly"),
       icon: "o-spreadsheet-Icon.OPEN_READ_ONLY",
+      isEnabledOnLockedSheet: true,
     });
 
     topbarMenuRegistry.addChild("dashboard", ["file"], {
@@ -57,6 +73,20 @@ class Demo extends Component {
       isVisible: () => this.model.config.mode !== "dashboard",
       execute: () => this.model.updateMode("dashboard"),
       icon: "o-spreadsheet-Icon.OPEN_DASHBOARD",
+      isEnabledOnLockedSheet: true,
+    });
+
+    topbarMenuRegistry.addChild("dark_mode", ["file"], {
+      name: "Toggle dark mode",
+      sequence: 12.5,
+      isReadonlyAllowed: true,
+      execute: () => {
+        this.model.dispatch("UPDATE_COLOR_SCHEME", {
+          colorScheme: this.model.getters.isDarkMode() ? "light" : "dark",
+        });
+      },
+      icon: "o-spreadsheet-Icon.DARK_MODE",
+      isEnabledOnLockedSheet: true,
     });
 
     topbarMenuRegistry.addChild("read_write", ["file"], {
@@ -66,12 +96,13 @@ class Demo extends Component {
       isVisible: () => this.model.config.mode !== "normal",
       execute: () => this.model.updateMode("normal"),
       icon: "o-spreadsheet-Icon.OPEN_READ_WRITE",
+      isEnabledOnLockedSheet: true,
     });
 
     topbarMenuRegistry.addChild("xlsxImport", ["file"], {
       name: "Import XLSX",
       sequence: 25,
-      execute: async (env) => {
+      execute: async () => {
         const input = document.createElement("input");
         input.setAttribute("type", "file");
         input.setAttribute("style", "display: none");
@@ -97,18 +128,14 @@ class Demo extends Component {
           for (let i = 0; i < contents.length; i++) {
             inputFiles[files[i]] = contents[i];
           }
-
           for (let i = 0; i < images.length; i++) {
             const blob = inputFiles[images[i]];
             const file = new File([blob], images[i].split("/").at(-1));
             const imageSrc = await this.fileStore.upload(file);
             inputFiles[images[i]] = { imageSrc };
           }
-          // await this.initiateConnection(inputFiles);
-          this.model = new Model(inputFiles, {
-            evalContext: { env: this.env },
-            mode: "normal",
-          });
+          this.createModel(inputFiles);
+          stores.resetStores();
           this.state.key = this.state.key + 1;
 
           // note : the onchange won't be called if we cancel the dialog w/o selecting a file, so this won't be called.
@@ -118,79 +145,117 @@ class Demo extends Component {
         input.click();
       },
       icon: "o-spreadsheet-Icon.IMPORT_XLSX",
+      isEnabledOnLockedSheet: true,
     });
 
-    useSubEnv({
-      notifyUser: this.notifyUser,
-      raiseError: this.raiseError,
-      askConfirmation: this.askConfirmation,
-      editText: this.editText,
-      loadCurrencies: async () => {
-        return currenciesData;
+    topbarMenuRegistry.addChild("osheetExport", ["file"], {
+      name: "Download as OSHEET",
+      sequence: 28,
+      execute: async (env) => {
+        const date = new Date();
+        const num2date = (num) => num.toString().padStart(2, "0");
+        const name = `${date.getFullYear()}${num2date(date.getMonth() + 1)}${num2date(
+          date.getDate()
+        )}${num2date(date.getHours())}${num2date(date.getMinutes())}.osheet.json`;
+
+        const data = await env.model.exportData();
+        saveAs(
+          new Blob([JSON.stringify(data)], {
+            type: "application/json",
+          }),
+          name
+        );
       },
+      icon: "o-spreadsheet-Icon.EXPORT_XLSX",
+      isEnabledOnLockedSheet: true,
     });
 
-    this.model = new Model(demoData, {
+    topbarMenuRegistry.addChild("osheetImport", ["file"], {
+      name: "Import OSHEET",
+      sequence: 30,
+      execute: async () => {
+        const input = document.createElement("input");
+        input.setAttribute("type", "file");
+        input.setAttribute("style", "display: none");
+        input.setAttribute("accept", ".json");
+        document.body.appendChild(input);
+        input.addEventListener("change", async () => {
+          if (input.files.length <= 0) {
+            return false;
+          }
+          const file = await input.files[0].text();
+          this.createModel(JSON.parse(file));
+          stores.resetStores();
+          this.state.key = this.state.key + 1;
+          input.remove();
+        });
+        input.click();
+      },
+      icon: "o-spreadsheet-Icon.IMPORT_XLSX",
+      isEnabledOnLockedSheet: true,
+    });
+
+    this.createModel(demoData);
+  }
+
+  createModel(data) {
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    this.model = new Model(data, {
       external: {
         loadCurrencies: async () => currenciesData,
+        fileStore: this.fileStore,
         geoJsonService: geoJsonService,
       },
       custom: {},
       mode: "normal",
-    },);
+      colorScheme: prefersDark ? "dark" : "light",
+    });
+    markRaw(this.model);
     o_spreadsheet.__DEBUG__ = o_spreadsheet.__DEBUG__ || {};
     o_spreadsheet.__DEBUG__.model = this.model;
   }
 
-  askConfirmation(content, confirm, cancel) {
-    if (window.confirm(content)) {
-      confirm();
-    } else {
-      cancel();
-    }
-  }
-
   notifyUser(notification) {
-    if (tags.has(notification.tag)) return;
-    var div = document.createElement("div");
-    var text = document.createTextNode(notification.text);
+    const div = document.createElement("div");
+    const text = document.createTextNode(notification.text);
     div.appendChild(text);
-    div.style = NOTIFICATION_STYLE;
-    const element = document.querySelector(".o-spreadsheet");
+    div.classList.add(
+      "o-test-notification",
+      "bg-white",
+      "p-3",
+      "shadow",
+      "rounded",
+      notification.type
+    );
+    const element = document.querySelector(".o-spreadsheet") || document.body;
     div.onclick = () => {
-      tags.delete(notification.tag);
       element.removeChild(div);
     };
     element.appendChild(div);
-    tags.add(notification.tag);
-  }
 
-  raiseError(content) {
-    window.alert(content);
-  }
-
-  editText(title, callback, options = {}) {
-    let text;
-    if (!options.error) {
-      text = window.prompt(title, options.placeholder);
-    } else {
-      text = window.prompt(options.error, options.placeholder);
+    if (!notification.sticky) {
+      setTimeout(() => {
+        if (document.body.contains(div)) {
+          element.removeChild(div);
+        }
+      }, 5000);
     }
-    callback(text);
   }
 }
 
 Demo.template = xml/* xml */ `
-  <div>
-    <Spreadsheet model="model" t-key="state.key"/>
+  <div class="w-100 h-100">
+    <Spreadsheet model="this.model" t-key="this.state.key" notifyUser="this.notifyUser"/>
   </div>`;
 Demo.components = { Spreadsheet };
+Demo.props = {};
 
 // Setup code
 async function setup() {
   const templates = await (await fetch("o_spreadsheet.xml")).text();
-  const rootApp = new owl.App(Demo);
-  rootApp.addTemplates(templates);
-  rootApp.mount(document.body, { dev: true });
+  const app = new App({ dev: true, templates });
+  const root = app.createRoot(Demo);
+  root.mount(document.body);
 }
+
 whenReady(setup);

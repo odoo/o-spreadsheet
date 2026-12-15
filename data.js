@@ -6,7 +6,7 @@
  */
 
 export const demoData = {
-  version: 25,
+  version: "18.5.1",
   sheets: [
     {
       id: "sh1",
@@ -48,8 +48,8 @@ export const demoData = {
         C5: "42",
         C7: "3",
         C9: "= SUM( C4:C5 )",
-        C10: "=SUM(C4:C7)",
-        C11: "=-(3 + C7 *SUM(C4:C7))",
+        C10: "=SUM(MyNamedRange)",
+        C11: "=-(3 + C7 *SUM(MyNamedRange))",
         C12: "=SUM(C9:C11)",
         C14: "=C14",
         C15: "=(+",
@@ -71,6 +71,8 @@ export const demoData = {
         C35: "=floor(RAND()*50)",
         D10: "note that C7 is empty",
         D12: "this is a sum of sums",
+        D26: "third dataset",
+        D27: "=floor(RANDARRAY(9,1)*50)",
         F2: "italic blablah",
         F3: "strikethrough",
         F4: "underline",
@@ -128,7 +130,7 @@ export const demoData = {
           ranges: ["C1:C100"],
           rule: {
             values: ["42"],
-            operator: "Equal",
+            operator: "isEqual",
             type: "CellIsRule",
             style: {
               fillColor: "#FF9900",
@@ -226,7 +228,11 @@ export const demoData = {
       colNumber: 26,
       rowNumber: 174,
       rows: {},
-      cols: { 22: { size: 166 } },
+      cols: {
+        22: {
+          size: 166,
+        },
+      },
       merges: [],
       cells: {
         B2: "42",
@@ -406,18 +412,6 @@ export const demoData = {
         R174: "Zimbabwe",
         S1: "Value",
         S2: "=ROUND(RANDARRAY(ROWS(R2:R174) -1)*1000)",
-        V27: "Stage",
-        V28: "Lead",
-        V29: "Opportunity",
-        V30: "Qualified",
-        V31: "Proposition",
-        V32: "Won",
-        W27: "Count",
-        W28: "=RANDBETWEEN(10, 40)",
-        W29: "=RANDBETWEEN(10, 40)",
-        W30: "=RANDBETWEEN(10, 40)",
-        W31: "=RANDBETWEEN(10, 40)",
-        W32: "=RANDBETWEEN(10, 40)",
         V1: "Movie Genre",
         V2: "Action",
         V3: "Action",
@@ -441,6 +435,14 @@ export const demoData = {
         V21: "Animation",
         V22: "Misc",
         V23: "Misc",
+        V27: "Stage",
+        V28: "Lead",
+        V29: "Opportunity",
+        V30: "Qualified",
+        V31: "Proposition",
+        V32: "Won",
+        V36: "Date of sale",
+        V37: "=TODAY() + ROUND(RANDARRAY(50)*30)",
         W1: "Movie Name",
         W2: "Avengers: Endgame",
         W3: "The Dark Knight",
@@ -462,6 +464,14 @@ export const demoData = {
         W19: "Interstellar",
         W20: "Iron Man 3",
         W21: "Coco",
+        W27: "Count",
+        W28: "=RANDBETWEEN(10, 40)",
+        W29: "=RANDBETWEEN(10, 40)",
+        W30: "=RANDBETWEEN(10, 40)",
+        W31: "=RANDBETWEEN(10, 40)",
+        W32: "=RANDBETWEEN(10, 40)",
+        W36: "Sale Amount",
+        W37: "=ROUND(RANDARRAY(50)*10000)",
         X1: "Revenue",
         X2: "2798000000",
         X3: "1006000000",
@@ -488,77 +498,21 @@ export const demoData = {
       },
       styles: {},
       formats: {
-        "X1:X23": 7,
+        "X1:X23": 3,
+        "W37:W86": 7,
       },
       borders: {},
       conditionalFormats: [],
       dataValidationRules: [],
       figures: [
         {
-          id: "1",
-          tag: "chart",
-          width: 400,
-          height: 300,
-          x: 100,
-          y: 100,
-          data: {
-            type: "line",
-            dataSetsHaveTitle: true,
-            background: "#FFFFFF",
-            dataSets: [
-              {
-                dataRange: "Sheet1!B26:B35",
-              },
-              {
-                dataRange: "Sheet1!C26:C35",
-              },
-            ],
-            legendPosition: "top",
-            labelRange: "Sheet1!A27:A35",
-            title: {
-              text: "Line",
-            },
-            stacked: false,
-          },
-        },
-        {
-          id: "2",
-          tag: "chart",
-          width: 400,
-          height: 300,
-          x: 600,
-          y: 100,
-          data: {
-            type: "bar",
-            dataSetsHaveTitle: false,
-            background: "#FFFFFF",
-            dataSets: [
-              {
-                dataRange: "Sheet1!B27:B35",
-              },
-              {
-                dataRange: "Sheet1!C27:C35",
-              },
-            ],
-            legendPosition: "top",
-            labelRange: "Sheet1!A27:A35",
-            title: {
-              text: "Bar",
-            },
-            stacked: false,
-          },
-        },
-        {
           id: "3",
           tag: "chart",
           width: 900,
           height: 400,
-          x: 100,
-          y: 420,
           data: {
             type: "pie",
             dataSetsHaveTitle: true,
-            background: "#FFFFFF",
             dataSets: [
               {
                 dataRange: "Sheet1!B26:B35",
@@ -572,12 +526,20 @@ export const demoData = {
             title: {
               text: "Pie",
             },
+            humanize: true,
+            annotationText: "This is an annotation text for the demo pie chart.",
+            annotationLink: "https://odoo.com",
+            chartId: "3",
           },
+          offset: {
+            x: 100,
+            y: 420,
+          },
+          col: 0,
+          row: 0,
         },
         {
           id: "4",
-          x: 1015,
-          y: 102,
           height: 296,
           width: 465,
           tag: "chart",
@@ -589,22 +551,28 @@ export const demoData = {
               text: "Scorecard",
             },
             type: "scorecard",
-            background: "#FFFFFF",
             baseline: "Sheet1!B28",
-            baselineDescr: "Descr",
+            baselineDescr: {
+              text: "Descr",
+            },
+            baselineMode: "difference",
             keyValue: "Sheet1!B29",
             humanize: false,
+            chartId: "4",
           },
+          offset: {
+            x: 1015,
+            y: 102,
+          },
+          col: 0,
+          row: 0,
         },
         {
           id: "5",
-          x: 1015,
-          y: 420,
           height: 400,
           width: 465,
           tag: "chart",
           data: {
-            background: "#FFFFFF",
             sectionRule: {
               colors: {
                 lowerColor: "#cc0000",
@@ -629,19 +597,24 @@ export const demoData = {
             },
             type: "gauge",
             dataRange: "Sheet1!B29",
+            humanize: true,
+            chartId: "5",
           },
+          offset: {
+            x: 1015,
+            y: 420,
+          },
+          col: 0,
+          row: 0,
         },
         {
           id: "6",
           tag: "chart",
           width: 500,
           height: 300,
-          x: 100,
-          y: 850,
           data: {
             type: "scatter",
             dataSetsHaveTitle: true,
-            background: "#FFFFFF",
             dataSets: [
               {
                 dataRange: "Sheet1!C26:C35",
@@ -652,19 +625,24 @@ export const demoData = {
             title: {
               text: "Scatter",
             },
+            humanize: true,
+            chartId: "6",
           },
+          offset: {
+            x: 100,
+            y: 850,
+          },
+          col: 0,
+          row: 0,
         },
         {
           id: "7",
-          x: 619,
-          y: 850,
           width: 500,
           height: 300,
           tag: "chart",
           data: {
             type: "combo",
             dataSetsHaveTitle: true,
-            background: "#FFFFFF",
             dataSets: [
               {
                 dataRange: "Sheet1!B26:B35",
@@ -681,49 +659,24 @@ export const demoData = {
               text: "Combo",
             },
             aggregated: false,
+            humanize: true,
+            chartId: "7",
           },
-        },
-        {
-          id: "8",
-          x: 1138,
-          y: 850,
-          width: 500,
-          height: 300,
-          tag: "chart",
-          data: {
-            type: "waterfall",
-            dataSetsHaveTitle: true,
-            background: "#FFFFFF",
-            dataSets: [
-              {
-                dataRange: "Sheet1!B26:B29",
-              },
-              {
-                dataRange: "Sheet1!C26:C29",
-              },
-            ],
-            legendPosition: "top",
-            verticalAxisPosition: "left",
-            labelRange: "Sheet1!A26:A29",
-            title: {
-              text: "Waterfall",
-            },
-            aggregated: false,
-            showSubTotals: true,
-            showConnectorLines: true,
+          offset: {
+            x: 619,
+            y: 850,
           },
+          col: 0,
+          row: 0,
         },
         {
           id: "9",
-          x: 950,
-          y: 1175,
           height: 300,
           width: 500,
           tag: "chart",
           data: {
             type: "radar",
             dataSetsHaveTitle: true,
-            background: "#FFFFFF",
             dataSets: [
               {
                 dataRange: "Sheet1!B26:B35",
@@ -738,19 +691,24 @@ export const demoData = {
               text: "Radar",
             },
             aggregated: false,
+            humanize: true,
+            chartId: "9",
           },
+          offset: {
+            x: 950,
+            y: 1175,
+          },
+          col: 0,
+          row: 0,
         },
         {
           id: "10",
-          x: 100,
-          y: 1175,
           width: 800,
           height: 600,
           tag: "chart",
           data: {
             type: "geo",
             dataSetsHaveTitle: true,
-            background: "#FFFFFF",
             dataSets: [
               {
                 dataRange: "S:S",
@@ -762,12 +720,19 @@ export const demoData = {
               text: "Geo",
             },
             region: "world",
+            humanize: true,
+            annotationLink: "https://odoo.com",
+            chartId: "10",
           },
+          offset: {
+            x: 100,
+            y: 1175,
+          },
+          col: 0,
+          row: 0,
         },
         {
           id: "11",
-          x: 100,
-          y: 1800,
           width: 400,
           height: 400,
           tag: "chart",
@@ -784,32 +749,52 @@ export const demoData = {
             ],
             legendPosition: "top",
             labelRange: "X1:X23",
-            title: { text: "Movie Revenue by Genre" },
+            title: {
+              text: "Movie Revenue by Genre",
+            },
+            humanize: true,
+            chartId: "11",
           },
+          offset: {
+            x: 100,
+            y: 1800,
+          },
+          col: 0,
+          row: 0,
         },
         {
           id: "12",
-          x: 950,
-          y: 1500,
           height: 275,
           width: 500,
           tag: "chart",
           data: {
             type: "funnel",
             dataSetsHaveTitle: true,
-            background: "#FFFFFF",
-            dataSets: [{ dataRange: "W27:W32" }],
+            dataSets: [
+              {
+                dataRange: "W27:W32",
+              },
+            ],
             legendPosition: "none",
             labelRange: "V27:V32",
-            title: { text: "Funnel" },
+            title: {
+              text: "Funnel",
+            },
             aggregated: false,
+            horizontal: true,
             cumulative: true,
+            humanize: true,
+            chartId: "12",
           },
+          offset: {
+            x: 950,
+            y: 1500,
+          },
+          col: 0,
+          row: 0,
         },
         {
           id: "13",
-          x: 550,
-          y: 1800,
           height: 400,
           width: 900,
           tag: "chart",
@@ -826,20 +811,27 @@ export const demoData = {
             ],
             legendPosition: "top",
             labelRange: "X1:X23",
-            title: { text: "Movie Revenue by Genre" },
+            title: {
+              text: "Movie Revenue by Genre",
+            },
+            humanize: true,
+            chartId: "13",
           },
+          offset: {
+            x: 550,
+            y: 1800,
+          },
+          col: 0,
+          row: 0,
         },
         {
           id: "14",
           tag: "chart",
           width: 400,
           height: 300,
-          x: 100,
-          y: 2225,
           data: {
             type: "pyramid",
             dataSetsHaveTitle: true,
-            background: "#FFFFFF",
             dataSets: [
               {
                 dataRange: "Sheet1!B26:B35",
@@ -851,10 +843,167 @@ export const demoData = {
             legendPosition: "top",
             labelRange: "Sheet1!A27:A35",
             title: {
-              text: "Line",
+              text: "Pyramid",
             },
-            stacked: false,
+            horizontal: true,
+            stacked: true,
+            humanize: true,
+            chartId: "14",
           },
+          offset: {
+            x: 100,
+            y: 2225,
+          },
+          col: 0,
+          row: 0,
+        },
+        {
+          id: "051465f6-2491",
+          col: 1,
+          row: 4,
+          offset: {
+            x: 4,
+            y: 10,
+          },
+          width: 900,
+          height: 296,
+          tag: "carousel",
+          data: {
+            chartDefinitions: {
+              1: {
+                type: "line",
+                dataSetsHaveTitle: true,
+                dataSets: [
+                  {
+                    dataRange: "Sheet1!B26:B35",
+                  },
+                  {
+                    dataRange: "Sheet1!C26:C35",
+                  },
+                ],
+                legendPosition: "top",
+                labelRange: "Sheet1!A27:A35",
+                title: {
+                  text: "",
+                },
+                stacked: false,
+                humanize: true,
+                annotationText: "This is an annotation text for the demo line chart.",
+              },
+              2: {
+                type: "bar",
+                dataSetsHaveTitle: false,
+                dataSets: [
+                  {
+                    dataRange: "Sheet1!B27:B35",
+                  },
+                  {
+                    dataRange: "Sheet1!C27:C35",
+                  },
+                ],
+                legendPosition: "top",
+                labelRange: "Sheet1!A27:A35",
+                title: {
+                  text: "",
+                },
+                stacked: false,
+                humanize: true,
+              },
+              8: {
+                type: "waterfall",
+                dataSetsHaveTitle: true,
+                dataSets: [
+                  {
+                    dataRange: "Sheet1!B26:B29",
+                  },
+                  {
+                    dataRange: "Sheet1!C26:C29",
+                  },
+                ],
+                legendPosition: "top",
+                verticalAxisPosition: "left",
+                labelRange: "Sheet1!A26:A29",
+                title: {
+                  text: "",
+                },
+                aggregated: false,
+                showSubTotals: true,
+                showConnectorLines: true,
+                humanize: true,
+              },
+            },
+            items: [
+              {
+                type: "chart",
+                chartId: "1",
+              },
+              {
+                type: "chart",
+                chartId: "2",
+              },
+              {
+                type: "chart",
+                chartId: "8",
+              },
+            ],
+            title: {
+              text: "Demo Carousel",
+            },
+          },
+        },
+        {
+          id: "15",
+          tag: "chart",
+          width: 500,
+          height: 300,
+          data: {
+            type: "calendar",
+            dataSets: [
+              {
+                dataRange: "W36:W86",
+              },
+            ],
+            dataSetsHaveTitle: true,
+            labelRange: "V36:V86",
+            title: {},
+            horizontalGroupBy: "iso_week_number",
+            verticalGroupBy: "day_of_week",
+            legendPosition: "none",
+          },
+          offset: {
+            x: 550,
+            y: 2225,
+          },
+          col: 0,
+          row: 0,
+        },
+        {
+          id: "16",
+          tag: "chart",
+          width: 500,
+          height: 400,
+          data: {
+            type: "bubble",
+            dataSetsHaveTitle: true,
+            background: "#FFFFFF",
+            yRanges: ["Sheet1!C26:C35"],
+            legendPosition: "top",
+            xRange: "Sheet1!B26:B35",
+            labelRange: "Sheet1!A27:A35",
+            sizeRange: "Sheet1!D26:D35",
+            title: {
+              text: "Bubble",
+            },
+            humanize: true,
+            bubbleColor: { color: "multiple" },
+            chartId: "16",
+          },
+          offset: {
+            x: 100,
+            y: 2550,
+          },
+          col: 0,
+          row: 0,
         },
       ],
       tables: [
@@ -903,9 +1052,269 @@ export const demoData = {
             styleId: "TableStyleMedium5",
           },
         },
+        {
+          range: "V36:W86",
+          type: "static",
+          config: {
+            hasFilters: false,
+            totalRow: false,
+            firstColumn: true,
+            lastColumn: false,
+            numberOfHeaders: 1,
+            bandedRows: true,
+            bandedColumns: false,
+            automaticAutofill: true,
+            styleId: "TableStyleMedium2",
+          },
+        },
       ],
       areGridLinesVisible: true,
       isVisible: true,
+      headerGroups: {
+        ROW: [],
+        COL: [],
+      },
+    },
+    {
+      id: "pivot",
+      name: "Pivot",
+      colNumber: 26,
+      rowNumber: 100,
+      rows: {},
+      cols: {
+        0: {
+          size: 127,
+        },
+        1: {
+          size: 191,
+        },
+        2: {
+          size: 102,
+        },
+        3: {
+          size: 221,
+        },
+        4: {
+          size: 93,
+        },
+        5: {
+          size: 118,
+        },
+        6: {
+          size: 95,
+        },
+        7: {
+          size: 73,
+        },
+      },
+      merges: [],
+      cells: {
+        A1: "Created on",
+        A2: "45385.355219907404",
+        A3: "45385.371712962966",
+        A4: "45385.370416666665",
+        A5: "45384.24826388889",
+        A6: "45379.20659722222",
+        A7: "45384.24826388889",
+        A8: "45384.24826388889",
+        A9: "45378.20659722222",
+        A10: "45383.24826388889",
+        A11: "45384.24826388889",
+        A12: "45385.35695601852",
+        A13: "45325.20659722222",
+        A14: "45354.20659722222",
+        A15: "45377.20659722222",
+        A16: "45378.20659722222",
+        A17: "45378.20659722222",
+        A18: "45382.24826388889",
+        A19: "45384.24826388889",
+        A20: "45384.24826388889",
+        A21: "45378.20659722222",
+        A22: "45378.20659722222",
+        A25: '=PIVOT("1")',
+        B1: "Opportunity",
+        B2: "Alice's opportunity",
+        B3: "Roger's opportunity",
+        B4: "interested in tables",
+        B5: "Interest in your products",
+        B6: "Open Space Design",
+        B7: "Modern Open Space",
+        B8: "Office Design and Architecture",
+        B9: "Distributor Contract",
+        B10: "Furnitures",
+        B11: "Office Design Project",
+        B12: "Roger's opportunity",
+        B13: "Quote for 600 Chairs",
+        B14: "Devis pour 150 tapis",
+        B15: "5 VP Chairs",
+        B16: "Customizable Desk",
+        B17: "10 Computer Desks",
+        B18: "Potential Distributor",
+        B19: "Info about services",
+        B20: "Quote for 12 Tables",
+        B21: "Need 20 Desks",
+        B22: "Access to Online Catalog",
+        C1: "Contact Name",
+        C2: "Alice",
+        C4: "Charlie",
+        C7: "Roger",
+        C9: "Kevin",
+        C10: "Robin",
+        C13: "Erik",
+        C14: "Erik",
+        C15: "Benjamin",
+        C16: "Eden",
+        C17: "Carlos",
+        C18: "Fernando",
+        C20: "Charles",
+        D1: "Email",
+        D2: "admin@yourcompany.example.com",
+        D3: "info@yourcompany.example.com",
+        D4: "charlie@example.com",
+        D5: "info@mycompany.com",
+        D6: "info@mycompany.com",
+        D7: "henry@info.com",
+        D8: "info@example.com",
+        D9: "john@tech.info",
+        D10: "info@example.com",
+        D11: "info@mycompany.com",
+        D12: "roger@yourcompany.example.com",
+        D13: "erik@test.com",
+        D14: "erik@test.com",
+        D15: "roger@yourcompany.example.com",
+        D16: "roger@yourcompany.example.com",
+        D17: "info@example.com",
+        D18: "olivier@inc.sa",
+        D19: "info@mycompany.com",
+        D20: "will@example.com",
+        D21: "info@mycompany.net",
+        D22: "charles@example.com",
+        E1: "Salesperson",
+        E2: "Alice",
+        E3: "Alice",
+        E4: "Alice",
+        E5: "Bob",
+        E6: "Bob",
+        E7: "Alice",
+        E8: "Alice",
+        E9: "Alice",
+        E10: "Alice",
+        E11: "Bob",
+        E12: "Alice",
+        E13: "Alice",
+        E14: "Alice",
+        E15: "Alice",
+        E16: "Bob",
+        E17: "Bob",
+        E18: "Bob",
+        E19: "Alice",
+        E20: "Alice",
+        E21: "Alice",
+        E22: "Bob",
+        F1: "Expected Revenue",
+        F5: "2000",
+        F6: "11000",
+        F7: "4500",
+        F8: "9000",
+        F9: "19800",
+        F10: "3800",
+        F11: "24000",
+        F13: "22500",
+        F14: "40000",
+        F15: "5600",
+        F16: "15000",
+        F17: "35000",
+        F18: "1000",
+        F19: "25000",
+        F20: "40000",
+        F21: "60000",
+        F22: "2000",
+        G1: "Expected MRR",
+        G7: "333.33",
+        H1: "Stage",
+        H2: "New",
+        H3: "New",
+        H4: "New",
+        H5: "Won",
+        H6: "Proposition",
+        H7: "Won",
+        H8: "Proposition",
+        H9: "Won",
+        H10: "Qualified",
+        H11: "New",
+        H12: "New",
+        H13: "Qualified",
+        H14: "New",
+        H15: "Proposition",
+        H16: "Proposition",
+        H17: "Qualified",
+        H18: "Qualified",
+        H19: "Qualified",
+        H20: "New",
+        H21: "Proposition",
+        H22: "Won",
+        I1: "Active",
+        I2: "TRUE",
+        I3: "TRUE",
+        I4: "TRUE",
+        I5: "TRUE",
+        I6: "TRUE",
+        I7: "TRUE",
+        I8: "TRUE",
+        I9: "TRUE",
+        I10: "TRUE",
+        I11: "TRUE",
+        I12: "FALSE",
+        I13: "FALSE",
+        I14: "FALSE",
+        I15: "FALSE",
+        I16: "FALSE",
+        I17: "FALSE",
+        I18: "FALSE",
+        I19: "FALSE",
+        I20: "FALSE",
+        I21: "FALSE",
+        I22: "FALSE",
+        K1: "Commissions",
+        K2: "Alice",
+        K3: "Bob",
+        L2: "0.01",
+        L3: "0.02",
+      },
+      styles: {
+        "A1:I1": 11,
+        K1: 11,
+      },
+      formats: {
+        "L2:L3": 1,
+        "A2:A22": 6,
+        "F5:F11": 7,
+        "F13:F22": 7,
+        G7: 7,
+      },
+      borders: {},
+      conditionalFormats: [],
+      dataValidationRules: [],
+      figures: [],
+      tables: [
+        {
+          range: "A1:I22",
+          type: "static",
+          config: {
+            hasFilters: true,
+            totalRow: false,
+            firstColumn: false,
+            lastColumn: false,
+            numberOfHeaders: 1,
+            bandedRows: false,
+            bandedColumns: false,
+            styleId: "TableStyleLight12",
+          },
+        },
+      ],
+      areGridLinesVisible: true,
+      isVisible: true,
+      color: "#FF9900",
       headerGroups: {
         ROW: [],
         COL: [],
@@ -1013,7 +1422,7 @@ export const demoData = {
           ranges: ["A1:AO4", "A5:B60"],
           rule: {
             values: [],
-            operator: "IsEmpty",
+            operator: "isEmpty",
             type: "CellIsRule",
             style: {
               fillColor: "#B6D7A8",
@@ -1039,7 +1448,7 @@ export const demoData = {
       id: "sh4",
       name: "Excel Formulas",
       colNumber: 26,
-      rowNumber: 224,
+      rowNumber: 228,
       rows: {},
       cols: {},
       merges: [],
@@ -1268,6 +1677,18 @@ export const demoData = {
         A222: "DATEDIF",
         A223: "ADDRESS",
         A224: "INDIRECT",
+        A225: "LOG",
+        A226: "TEXTAFTER",
+        A227: "TEXTBEFORE",
+        A228: "REGEXEXTRACT",
+        A229: "CHOOSE",
+        A230: "DROP",
+        A231: "ARRAYTOTEXT",
+        A232: "FORMULATEXT",
+        A233: "TAKE",
+        A234: "REGEXTEST",
+        A235: "REGEXREPLACE",
+        A236: "ISFORMULA",
         B1: "evaluation",
         B2: "=ABS(-5.5)",
         B3: "=ACOS(1)",
@@ -1492,6 +1913,18 @@ export const demoData = {
         B222: '=DATEDIF("2001/09/15", "2003/06/10", "MD")',
         B223: '=ADDRESS(27, 53, 1, TRUE, "sheet!")',
         B224: '=INDIRECT("A1")',
+        B225: "=LOG(1000, 10)",
+        B226: '=TEXTAFTER("Hello there; General Kenobi", "; ")',
+        B227: '=TEXTBEFORE("Hello there; General Kenobi", "; ")',
+        B228: '=REGEXEXTRACT("Hello there; General Kenobi", "General (.*)", 2)',
+        B229: '=CHOOSE(2, "A", "B", "C")',
+        B230: "=DROP(A227:B228,1,1)",
+        B231: "=ARRAYTOTEXT(A227:B228,1)",
+        B232: "=FORMULATEXT(B227)",
+        B233: "=TAKE(A227:B228,1,1)",
+        B234: '=REGEXTEST("Sonia Rees(378) 555-4195", "[0-9]")',
+        B235: '=REGEXREPLACE("Sonia Rees(378) 555-4195", "[0-9]+-", "***-")',
+        B236: "=ISFORMULA(D228)",
         C1: "expected value",
         C2: "5.5",
         C3: "0",
@@ -1713,6 +2146,18 @@ export const demoData = {
         C222: "26",
         C223: "'sheet!'!$BA$27",
         C224: "=A1",
+        C225: "3",
+        C226: "General Kenobi",
+        C227: "Hello there",
+        C228: "Kenobi",
+        C229: "B",
+        C230: "Kenobi",
+        C231: '{"TEXTBEFORE","Hello there";"REGEXEXTRACT","Kenobi"}',
+        C232: '\'=TEXTBEFORE("Hello there; General Kenobi", "; ")',
+        C233: "TEXTBEFORE",
+        C234: "TRUE",
+        C235: "Sonia Rees(378) ***-4195",
+        C236: "TRUE",
         D1: "is it compatible ?",
         D2: "=IF(B2=C2,1, 0)",
         D3: "=IF(B3=C3,1, 0)",
@@ -1937,6 +2382,18 @@ export const demoData = {
         D222: "=IF(B222=C222, 1, 0)",
         D223: "=IF(B223=C223, 1, 0)",
         D224: "=IF(B224=C224, 1, 0)",
+        D225: "=IF(B225=C225,1, 0)",
+        D226: "=IF(B226=C226,1, 0)",
+        D227: "=IF(B227=C227,1, 0)",
+        D228: "=IF(B228=C228,1, 0)",
+        D229: "=IF(B229=C229,1, 0)",
+        D230: "=IF(B230=C230,1, 0)",
+        D231: "=IF(B231=C231,1, 0)",
+        D232: "=IF(B232=C232,1, 0)",
+        D233: "=IF(B233=C233,1, 0)",
+        D234: "=IF(B234=C234,1, 0)",
+        D235: "=IF(B235=C235,1, 0)",
+        D236: "=IF(B234=C234,1, 0)",
         G1: "Name",
         G2: "Robot1",
         G3: "Robot2",
@@ -2305,24 +2762,6 @@ export const demoData = {
         R117: "3",
         S110: "4",
         S117: "4",
-        A225: "LOG",
-        B225: "=LOG(1000, 10)",
-        C225: "3",
-        D225: "=IF(B225=C225,1, 0)",
-        A226: "TEXTAFTER",
-        B226: '=TEXTAFTER("Hello there; General Kenobi", "; ")',
-        C226: "General Kenobi",
-        D226: "=IF(B226=C226,1, 0)",
-        A227: "TEXTBEFORE",
-        B227: '=TEXTBEFORE("Hello there; General Kenobi", "; ")',
-        C227: "Hello there",
-        D227: "=IF(B227=C227,1, 0)",
-        C227: "Hello there",
-        D227: "=IF(B227=C227,1, 0)",
-        A228: "REGEXEXTRACT",
-        B228: '=REGEXEXTRACT("Hello there; General Kenobi", "General (.*)", 2)',
-        C228: "Kenobi",
-        D228: "=IF(B228=C228,1, 0)",
       },
       styles: {
         "H24:J24": 10,
@@ -2330,10 +2769,10 @@ export const demoData = {
         "G12:K12": 10,
       },
       formats: {
-        C40: 3,
-        "C58:C59": 3,
-        "C157:C158": 3,
-        C142: 4,
+        C40: 4,
+        "C58:C59": 4,
+        "C157:C158": 4,
+        C142: 5,
       },
       borders: {
         H33: 1,
@@ -2417,7 +2856,7 @@ export const demoData = {
         "Q110:S110": 2,
         "Q117:S117": 2,
         I33: 3,
-        I37: 3,
+        I37: 1,
         I41: 3,
         I45: 3,
         I49: 3,
@@ -2435,31 +2874,31 @@ export const demoData = {
         I99: 3,
         I103: 3,
         I109: 3,
-        I113: 3,
+        I113: 1,
         I116: 3,
         I120: 3,
-        I126: 3,
-        I131: 3,
+        I126: 1,
+        I131: 1,
         K33: 3,
         K41: 3,
         K45: 3,
         K49: 3,
-        K53: 3,
-        K59: 3,
-        K63: 3,
-        K67: 3,
+        K53: 1,
+        K59: 1,
+        K63: 1,
+        K67: 1,
         K71: 3,
-        K75: 3,
+        K75: 1,
         K79: 3,
-        K83: 3,
+        K83: 1,
         K87: 3,
-        K91: 3,
-        K95: 3,
-        K99: 3,
-        K103: 3,
+        K91: 1,
+        K95: 1,
+        K99: 1,
+        K103: 1,
         K109: 3,
         K116: 3,
-        K120: 3,
+        K120: 1,
         L37: 3,
         M33: 3,
         M41: 3,
@@ -2472,7 +2911,7 @@ export const demoData = {
         O109: 3,
         O116: 3,
         I34: 4,
-        I38: 4,
+        I38: 2,
         I42: 4,
         I46: 4,
         I50: 4,
@@ -2490,31 +2929,31 @@ export const demoData = {
         I100: 4,
         I104: 4,
         I110: 4,
-        I114: 4,
+        I114: 2,
         I117: 4,
         I121: 4,
-        I127: 4,
-        I132: 4,
+        I127: 2,
+        I132: 2,
         K34: 4,
         K42: 4,
         K46: 4,
         K50: 4,
-        K54: 4,
-        K60: 4,
-        K64: 4,
-        K68: 4,
+        K54: 2,
+        K60: 2,
+        K64: 2,
+        K68: 2,
         K72: 4,
-        K76: 4,
+        K76: 2,
         K80: 4,
-        K84: 4,
+        K84: 2,
         K88: 4,
-        K92: 4,
-        K96: 4,
-        K100: 4,
-        K104: 4,
+        K92: 2,
+        K96: 2,
+        K100: 2,
+        K104: 2,
         K110: 4,
         K117: 4,
-        K121: 4,
+        K121: 2,
         L38: 4,
         M34: 4,
         M42: 4,
@@ -2527,7 +2966,6 @@ export const demoData = {
         O110: 4,
         O117: 4,
         I35: 5,
-        I39: 5,
         I43: 5,
         I47: 5,
         I51: 5,
@@ -2547,28 +2985,15 @@ export const demoData = {
         I111: 5,
         I118: 5,
         "I122:I124": 5,
-        "I128:I129": 5,
-        I133: 5,
         K35: 5,
         K43: 5,
         K47: 5,
         K51: 5,
-        "K55:K57": 5,
-        K61: 5,
-        K65: 5,
-        K69: 5,
         K73: 5,
-        K77: 5,
         K81: 5,
-        K85: 5,
         K89: 5,
-        K93: 5,
-        K97: 5,
-        K101: 5,
-        "K105:K107": 5,
         K111: 5,
         K118: 5,
-        "K122:K124": 5,
         L39: 5,
         M35: 5,
         M43: 5,
@@ -2599,9 +3024,9 @@ export const demoData = {
         J109: 6,
         J116: 6,
         J120: 6,
-        K37: 6,
-        K113: 6,
-        K131: 6,
+        K37: 1,
+        K113: 1,
+        K131: 1,
         L33: 6,
         L41: 6,
         L45: 6,
@@ -2611,19 +3036,19 @@ export const demoData = {
         L87: 6,
         L109: 6,
         L116: 6,
-        L126: 6,
+        L126: 1,
         M37: 6,
-        M53: 6,
-        M59: 6,
-        M63: 6,
-        M67: 6,
-        M75: 6,
-        M83: 6,
-        M91: 6,
-        M95: 6,
-        M99: 6,
-        M103: 6,
-        M120: 6,
+        M53: 1,
+        M59: 1,
+        M63: 1,
+        M67: 1,
+        M75: 1,
+        M83: 1,
+        M91: 1,
+        M95: 1,
+        M99: 1,
+        M103: 1,
+        M120: 1,
         N33: 6,
         N41: 6,
         N45: 6,
@@ -2654,9 +3079,9 @@ export const demoData = {
         J110: 7,
         J117: 7,
         J121: 7,
-        K38: 7,
-        K114: 7,
-        K132: 7,
+        K38: 2,
+        K114: 2,
+        K132: 2,
         L34: 7,
         L42: 7,
         L46: 7,
@@ -2666,19 +3091,19 @@ export const demoData = {
         L88: 7,
         L110: 7,
         L117: 7,
-        L127: 7,
+        L127: 2,
         M38: 7,
-        M54: 7,
-        M60: 7,
-        M64: 7,
-        M68: 7,
-        M76: 7,
-        M84: 7,
-        M92: 7,
-        M96: 7,
-        M100: 7,
-        M104: 7,
-        M121: 7,
+        M54: 2,
+        M60: 2,
+        M64: 2,
+        M68: 2,
+        M76: 2,
+        M84: 2,
+        M92: 2,
+        M96: 2,
+        M100: 2,
+        M104: 2,
+        M121: 2,
         N34: 7,
         N42: 7,
         N46: 7,
@@ -2709,8 +3134,6 @@ export const demoData = {
         J111: 8,
         J118: 8,
         "J122:J124": 8,
-        K39: 8,
-        K133: 8,
         L35: 8,
         L43: 8,
         L47: 8,
@@ -2720,19 +3143,7 @@ export const demoData = {
         L89: 8,
         L111: 8,
         L118: 8,
-        "L128:L129": 8,
         M39: 8,
-        "M55:M57": 8,
-        M61: 8,
-        M65: 8,
-        M69: 8,
-        M77: 8,
-        M85: 8,
-        M93: 8,
-        M97: 8,
-        M101: 8,
-        "M105:M107": 8,
-        "M122:M124": 8,
         N35: 8,
         N43: 8,
         N47: 8,
@@ -2793,7 +3204,7 @@ export const demoData = {
           ranges: ["D:D"],
           rule: {
             values: ["1"],
-            operator: "Equal",
+            operator: "isEqual",
             type: "CellIsRule",
             style: {
               fillColor: "#B6D7A8",
@@ -2805,7 +3216,7 @@ export const demoData = {
           ranges: ["D:D"],
           rule: {
             values: ["0"],
-            operator: "Equal",
+            operator: "isEqual",
             type: "CellIsRule",
             style: {
               fillColor: "#E06666",
@@ -2817,7 +3228,7 @@ export const demoData = {
           ranges: ["I33:I"],
           rule: {
             values: ["1"],
-            operator: "Equal",
+            operator: "isEqual",
             type: "CellIsRule",
             style: {
               fillColor: "#B6D7A8",
@@ -2829,7 +3240,7 @@ export const demoData = {
           ranges: ["I33:I"],
           rule: {
             values: ["0"],
-            operator: "Equal",
+            operator: "isEqual",
             type: "CellIsRule",
             style: {
               fillColor: "#E06666",
@@ -2916,40 +3327,31 @@ export const demoData = {
       formats: {},
       borders: {
         B3: 1,
-        B8: 1,
-        D1: 1,
         B4: 2,
-        B11: 2,
         A2: 5,
-        A10: 5,
-        B6: 5,
-        C2: 5,
         B2: 8,
-        B9: 12,
-        B10: 13,
-        D2: 13,
-        C4: 14,
-        C6: 15,
-        C8: 16,
-        C10: 17,
-        D3: 18,
-        D4: 19,
-        D5: 20,
-        D6: 21,
-        D7: 22,
-        D8: 23,
-        D9: 24,
-        D10: 25,
-        D11: 26,
-        E2: 27,
-        E4: 28,
-        E6: 29,
-        E8: 30,
-        E10: 31,
-        F1: 32,
-        F2: 33,
-        F3: 34,
-        G2: 35,
+        B9: 2,
+        B10: 12,
+        D2: 7,
+        C6: 8,
+        C10: 8,
+        D3: 2,
+        D4: 13,
+        D5: 14,
+        D6: 15,
+        D7: 16,
+        D8: 17,
+        D9: 18,
+        D10: 19,
+        D11: 20,
+        E2: 8,
+        E4: 21,
+        E6: 22,
+        E8: 23,
+        E10: 24,
+        F2: 25,
+        F3: 26,
+        G2: 27,
       },
       conditionalFormats: [],
       dataValidationRules: [],
@@ -3012,7 +3414,7 @@ export const demoData = {
         "B2:F2": 10,
       },
       formats: {
-        "C3:C6": 3,
+        "C3:C6": 4,
       },
       borders: {},
       conditionalFormats: [],
@@ -3057,7 +3459,7 @@ export const demoData = {
         {
           id: "dv5",
           criterion: {
-            type: "textIsEmail",
+            type: "isEmail",
             values: [],
           },
           ranges: ["F3:F6"],
@@ -3082,265 +3484,6 @@ export const demoData = {
       ],
       areGridLinesVisible: true,
       isVisible: true,
-      headerGroups: {
-        ROW: [],
-        COL: [],
-      },
-    },
-    {
-      id: "pivot",
-      name: "Pivot",
-      colNumber: 26,
-      rowNumber: 100,
-      rows: {},
-      cols: {
-        0: {
-          size: 127,
-        },
-        1: {
-          size: 191,
-        },
-        2: {
-          size: 102,
-        },
-        3: {
-          size: 221,
-        },
-        4: {
-          size: 93,
-        },
-        5: {
-          size: 118,
-        },
-        6: {
-          size: 95,
-        },
-        7: {
-          size: 73,
-        },
-      },
-      merges: [],
-      cells: {
-        A1: "Created on",
-        A2: "45385.355219907404",
-        A3: "45385.371712962966",
-        A4: "45385.370416666665",
-        A5: "45384.24826388889",
-        A6: "45379.20659722222",
-        A7: "45384.24826388889",
-        A8: "45384.24826388889",
-        A9: "45378.20659722222",
-        A10: "45383.24826388889",
-        A11: "45384.24826388889",
-        A12: "45385.35695601852",
-        A13: "45325.20659722222",
-        A14: "45354.20659722222",
-        A15: "45377.20659722222",
-        A16: "45378.20659722222",
-        A17: "45378.20659722222",
-        A18: "45382.24826388889",
-        A19: "45384.24826388889",
-        A20: "45384.24826388889",
-        A21: "45378.20659722222",
-        A22: "45378.20659722222",
-        A25: '=PIVOT("1")',
-        B1: "Opportunity",
-        B2: "Alice's opportunity",
-        B3: "Roger's opportunity",
-        B4: "interested in tables",
-        B5: "Interest in your products",
-        B6: "Open Space Design",
-        B7: "Modern Open Space",
-        B8: "Office Design and Architecture",
-        B9: "Distributor Contract",
-        B10: "Furnitures",
-        B11: "Office Design Project",
-        B12: "Roger's opportunity",
-        B13: "Quote for 600 Chairs",
-        B14: "Devis pour 150 tapis",
-        B15: "5 VP Chairs",
-        B16: "Customizable Desk",
-        B17: "10 Computer Desks",
-        B18: "Potential Distributor",
-        B19: "Info about services",
-        B20: "Quote for 12 Tables",
-        B21: "Need 20 Desks",
-        B22: "Access to Online Catalog",
-        C1: "Contact Name",
-        C2: "Alice",
-        C4: "Charlie",
-        C7: "Roger",
-        C9: "Kevin",
-        C10: "Robin",
-        C13: "Erik",
-        C14: "Erik",
-        C15: "Benjamin",
-        C16: "Eden",
-        C17: "Carlos",
-        C18: "Fernando",
-        C20: "Charles",
-        D1: "Email",
-        D2: "admin@yourcompany.example.com",
-        D3: "info@yourcompany.example.com",
-        D4: "charlie@example.com",
-        D5: "info@mycompany.com",
-        D6: "info@mycompany.com",
-        D7: "henry@info.com",
-        D8: "info@example.com",
-        D9: "john@tech.info",
-        D10: "info@example.com",
-        D11: "info@mycompany.com",
-        D12: "roger@yourcompany.example.com",
-        D13: "erik@test.com",
-        D14: "erik@test.com",
-        D15: "roger@yourcompany.example.com",
-        D16: "roger@yourcompany.example.com",
-        D17: "info@example.com",
-        D18: "olivier@inc.sa",
-        D19: "info@mycompany.com",
-        D20: "will@example.com",
-        D21: "info@mycompany.net",
-        D22: "charles@example.com",
-        E1: "Salesperson",
-        E2: "Alice",
-        E3: "Alice",
-        E4: "Alice",
-        E5: "Bob",
-        E6: "Bob",
-        E7: "Alice",
-        E8: "Alice",
-        E9: "Alice",
-        E10: "Alice",
-        E11: "Bob",
-        E12: "Alice",
-        E13: "Alice",
-        E14: "Alice",
-        E15: "Alice",
-        E16: "Bob",
-        E17: "Bob",
-        E18: "Bob",
-        E19: "Alice",
-        E20: "Alice",
-        E21: "Alice",
-        E22: "Bob",
-        F1: "Expected Revenue",
-        F5: "2000",
-        F6: "11000",
-        F7: "4500",
-        F8: "9000",
-        F9: "19800",
-        F10: "3800",
-        F11: "24000",
-        F13: "22500",
-        F14: "40000",
-        F15: "5600",
-        F16: "15000",
-        F17: "35000",
-        F18: "1000",
-        F19: "25000",
-        F20: "40000",
-        F21: "60000",
-        F22: "2000",
-        G1: "Expected MRR",
-        G7: "333.33",
-        H1: "Stage",
-        H2: "New",
-        H3: "New",
-        H4: "New",
-        H5: "Won",
-        H6: "Proposition",
-        H7: "Won",
-        H8: "Proposition",
-        H9: "Won",
-        H10: "Qualified",
-        H11: "New",
-        H12: "New",
-        H13: "Qualified",
-        H14: "New",
-        H15: "Proposition",
-        H16: "Proposition",
-        H17: "Qualified",
-        H18: "Qualified",
-        H19: "Qualified",
-        H20: "New",
-        H21: "Proposition",
-        H22: "Won",
-        I1: "Active",
-        I2: "TRUE",
-        I3: "TRUE",
-        I4: "TRUE",
-        I5: "TRUE",
-        I6: "TRUE",
-        I7: "TRUE",
-        I8: "TRUE",
-        I9: "TRUE",
-        I10: "TRUE",
-        I11: "TRUE",
-        I12: "FALSE",
-        I13: "FALSE",
-        I14: "FALSE",
-        I15: "FALSE",
-        I16: "FALSE",
-        I17: "FALSE",
-        I18: "FALSE",
-        I19: "FALSE",
-        I20: "FALSE",
-        I21: "FALSE",
-        I22: "FALSE",
-        K1: "Commissions",
-        K2: "Alice",
-        K3: "Bob",
-        L2: "0.01",
-        L3: "0.02",
-      },
-      styles: {
-        "A1:I1": 11,
-        K1: 11,
-      },
-      formats: {
-        "L2:L3": 1,
-        "A2:A22": 5,
-        "F5:F11": 6,
-        "F13:F22": 6,
-        G7: 6,
-      },
-      borders: {},
-      conditionalFormats: [],
-      dataValidationRules: [],
-      figures: [],
-      tables: [
-        {
-          range: "A1:I22",
-          type: "static",
-          config: {
-            hasFilters: true,
-            totalRow: false,
-            firstColumn: false,
-            lastColumn: false,
-            numberOfHeaders: 1,
-            bandedRows: false,
-            bandedColumns: false,
-            styleId: "TableStyleLight12",
-          },
-        },
-        {
-          range: "A25",
-          type: "dynamic",
-          config: {
-            hasFilters: false,
-            totalRow: true,
-            firstColumn: true,
-            lastColumn: false,
-            numberOfHeaders: 1,
-            bandedRows: true,
-            bandedColumns: false,
-            styleId: "TableStyleMedium5",
-          },
-        },
-      ],
-      areGridLinesVisible: true,
-      isVisible: true,
-      color: "#FF9900",
       headerGroups: {
         ROW: [],
         COL: [],
@@ -3412,6 +3555,11 @@ export const demoData = {
         COL: [],
       },
     },
+    {
+      id: "locked",
+      isLocked: true,
+      name: "Locked Sheet",
+    },
   ],
   styles: {
     1: {
@@ -3454,11 +3602,11 @@ export const demoData = {
   formats: {
     1: "0.00%",
     2: "#,##0.00",
-    3: "m/d/yyyy",
-    4: "hh:mm:ss a",
-    5: "d/m/yyyy",
-    6: "[$$]#,##0.00",
-    7: '$#,##0,,"K"',
+    3: '$#,##0,,"m"',
+    4: "m/d/yyyy",
+    5: "hh:mm:ss a",
+    6: "d/m/yyyy",
+    7: "[$$]#,##0.00",
   },
   borders: {
     1: {
@@ -3572,34 +3720,38 @@ export const demoData = {
         style: "thin",
         color: "#000",
       },
-    },
-    13: {
-      top: {
-        style: "thin",
-        color: "#000",
-      },
-      bottom: {
-        style: "thin",
-        color: "#000",
-      },
       left: {
         style: "thin",
         color: "#000",
       },
-      right: {
-        style: "thin",
+    },
+    13: {
+      top: {
+        style: "medium",
         color: "#000",
       },
-    },
-    14: {
+      left: {
+        style: "medium",
+        color: "#000",
+      },
       right: {
         style: "medium",
         color: "#000",
       },
     },
+    14: {
+      top: {
+        style: "medium",
+        color: "#000",
+      },
+    },
     15: {
+      top: {
+        style: "thick",
+        color: "#000",
+      },
       left: {
-        style: "thin",
+        style: "thick",
         color: "#000",
       },
       right: {
@@ -3608,180 +3760,80 @@ export const demoData = {
       },
     },
     16: {
-      right: {
-        style: "dashed",
+      top: {
+        style: "thick",
         color: "#000",
       },
     },
     17: {
+      top: {
+        style: "dashed",
+        color: "#000",
+      },
       left: {
-        style: "thin",
+        style: "dashed",
         color: "#000",
       },
       right: {
-        style: "dotted",
+        style: "dashed",
         color: "#000",
       },
     },
     18: {
       top: {
-        style: "thin",
-        color: "#000",
-      },
-      bottom: {
-        style: "medium",
+        style: "dashed",
         color: "#000",
       },
     },
     19: {
       top: {
-        style: "medium",
+        style: "dotted",
         color: "#000",
       },
       bottom: {
-        style: "medium",
+        style: "dotted",
         color: "#000",
       },
       left: {
-        style: "medium",
+        style: "dotted",
         color: "#000",
       },
       right: {
-        style: "medium",
+        style: "dotted",
         color: "#000",
       },
     },
     20: {
       top: {
-        style: "medium",
-        color: "#000",
-      },
-      bottom: {
-        style: "thick",
+        style: "dotted",
         color: "#000",
       },
     },
     21: {
-      top: {
-        style: "thick",
-        color: "#000",
-      },
-      bottom: {
-        style: "thick",
-        color: "#000",
-      },
       left: {
-        style: "thick",
-        color: "#000",
-      },
-      right: {
-        style: "thick",
+        style: "medium",
         color: "#000",
       },
     },
     22: {
-      top: {
+      left: {
         style: "thick",
-        color: "#000",
-      },
-      bottom: {
-        style: "dashed",
         color: "#000",
       },
     },
     23: {
-      top: {
-        style: "dashed",
-        color: "#000",
-      },
-      bottom: {
-        style: "dashed",
-        color: "#000",
-      },
       left: {
-        style: "dashed",
-        color: "#000",
-      },
-      right: {
         style: "dashed",
         color: "#000",
       },
     },
     24: {
-      top: {
-        style: "dashed",
-        color: "#000",
-      },
-      bottom: {
+      left: {
         style: "dotted",
         color: "#000",
       },
     },
     25: {
-      top: {
-        style: "dotted",
-        color: "#000",
-      },
-      bottom: {
-        style: "dotted",
-        color: "#000",
-      },
-      left: {
-        style: "dotted",
-        color: "#000",
-      },
-      right: {
-        style: "dotted",
-        color: "#000",
-      },
-    },
-    26: {
-      top: {
-        style: "dotted",
-        color: "#000",
-      },
-    },
-    27: {
-      left: {
-        style: "thin",
-        color: "#000",
-      },
-      right: {
-        style: "thin",
-        color: "#FF0000",
-      },
-    },
-    28: {
-      left: {
-        style: "medium",
-        color: "#000",
-      },
-    },
-    29: {
-      left: {
-        style: "thick",
-        color: "#000",
-      },
-    },
-    30: {
-      left: {
-        style: "dashed",
-        color: "#000",
-      },
-    },
-    31: {
-      left: {
-        style: "dotted",
-        color: "#000",
-      },
-    },
-    32: {
-      bottom: {
-        style: "thick",
-        color: "#00FF00",
-      },
-    },
-    33: {
       top: {
         style: "thick",
         color: "#00FF00",
@@ -3799,13 +3851,13 @@ export const demoData = {
         color: "#93C47D",
       },
     },
-    34: {
+    26: {
       top: {
         style: "dotted",
         color: "#0000FF",
       },
     },
-    35: {
+    27: {
       left: {
         style: "dashed",
         color: "#93C47D",
@@ -3868,10 +3920,14 @@ export const demoData = {
         },
       },
       formulaId: "1",
+      style: { tableStyleId: "PivotTableStyleMedium12" },
     },
   },
   pivotNextId: 2,
   customTableStyles: {},
+  namedRanges: {
+    MyNamedRange: "Sheet1!C4:C7",
+  },
 };
 
 // Performance dataset
@@ -3884,21 +3940,35 @@ function _getColumnLetter(number) {
 function computeFormulaCells(cols, rows) {
   const cells = {};
   for (let row = 4; row <= rows; row++) {
-    cells[`A${row}`] = { content: row.toString() };
+    cells[`A${row}`] = row.toString();
     for (let col = 1; col < cols; col++) {
       const colLetter = _getColumnLetter(col);
       const prev = _getColumnLetter(col - 1);
-      cells[colLetter + row] = {
-        content: `=${prev}${row}+1`,
-      };
+      cells[colLetter + row] = `=${prev}${row}+1`;
     }
   }
   const letter = _getColumnLetter(cols);
   const nextLetter = _getColumnLetter(cols + 1);
-  for (let i = 3; i < cols; i++) {
-    cells[nextLetter + i] = {
-      content: `=SUM(A${i}:${letter}${i})`,
-    };
+  for (let i = 4; i <= rows; i++) {
+    cells[nextLetter + i] = `=SUM(A${i}:${letter}${i})`;
+  }
+  return cells;
+}
+function computeFormulaCellsSquished(cols, rows) {
+  const cells = {};
+  for (let row = 4; row <= rows; row++) {
+    cells[`A${row}`] = row.toString();
+  }
+  for (let col = 1; col < cols; col++) {
+    const colLetter = _getColumnLetter(col);
+    const prev = _getColumnLetter(col - 1);
+    cells[`${colLetter}4`] = `=${prev}4+1`;
+    cells[`${colLetter}5:${colLetter + rows}`] = { N: "=", R: "+R1" };
+  }
+  const letter = _getColumnLetter(cols);
+  const nextLetter = _getColumnLetter(cols + 1);
+  for (let i = 4; i <= rows; i++) {
+    cells[nextLetter + i] = `=SUM(A${i}:${letter}${i})`;
   }
   return cells;
 }
@@ -3907,14 +3977,12 @@ function computeArrayFormulaCells(cols, rows) {
   const cells = {};
   const initRow = 4;
   for (let row = initRow; row <= rows; row++) {
-    cells[`A${row}`] = { content: row.toString() };
+    cells[`A${row}`] = row.toString();
   }
   for (let col = 1; col < cols; col++) {
     const colLetter = _getColumnLetter(col);
     const prev = _getColumnLetter(col - 1);
-    cells[colLetter + initRow] = {
-      content: `=transpose(transpose(${prev}${initRow}:${prev}${rows}))`,
-    };
+    cells[colLetter + initRow] = `=transpose(transpose(${prev}${initRow}:${prev}${rows}))`;
   }
   return cells;
 }
@@ -3923,21 +3991,17 @@ function computeVectorizedFormulaCells(cols, rows) {
   const cells = {};
   const initRow = 4;
   for (let row = initRow; row <= rows; row++) {
-    cells[`A${row}`] = { content: row.toString() };
+    cells[`A${row}`] = row.toString();
   }
   for (let col = 1; col < cols; col++) {
     const colLetter = _getColumnLetter(col);
     const prev = _getColumnLetter(col - 1);
-    cells[colLetter + initRow] = {
-      content: `=${prev}${initRow}:${prev}${rows}+1`,
-    };
+    cells[colLetter + initRow] = `=${prev}${initRow}:${prev}${rows}+1`;
   }
   const letter = _getColumnLetter(cols);
   const nextLetter = _getColumnLetter(cols + 1);
   for (let i = 3; i < cols; i++) {
-    cells[nextLetter + i] = {
-      content: `=SUM(A${i}:${letter}${i})`,
-    };
+    cells[nextLetter + i] = `=SUM(A${i}:${letter}${i})`;
   }
   return cells;
 }
@@ -3949,13 +4013,13 @@ function computeNumberCells(cols, rows, type = "numbers") {
     for (let index = 1; index < rows - 1; index++) {
       switch (type) {
         case "numbers":
-          cells[letter + index] = { content: `${col + index}` };
+          cells[letter + index] = `${col + index}`;
           break;
         case "floats":
-          cells[letter + index] = { content: `${col + index}.123` };
+          cells[letter + index] = `${col + index}.123`;
           break;
         case "longFloats":
-          cells[letter + index] = { content: `${col + index}.123456789123456` };
+          cells[letter + index] = `${col + index}.123456789123456`;
           break;
       }
     }
@@ -3968,8 +4032,24 @@ function computeStringCells(cols, rows) {
   for (let col = 0; col < cols; col++) {
     const letter = _getColumnLetter(col);
     for (let index = 1; index < rows; index++) {
-      cells[letter + index] = { content: Math.random().toString(36).substr(2) };
+      cells[letter + index] = Math.random().toString(36).slice(2);
     }
+  }
+  return cells;
+}
+
+function computeSplitVlookup(rows) {
+  /*
+   * in A1 write =SPLIT("1 2", " ")
+   * in C1, write=B2
+   * write a VLOOKUP that search in column C --> slow
+   */
+  const cells = {};
+  for (let row = 1; row < rows; row++) {
+    cells["A" + row] = `=SPLIT("1 2", " ")`;
+    cells["C" + row] = `=B${row}`;
+    cells["D" + row] = `=VLOOKUP("2",C1:C${rows},1)`;
+    cells["F" + row] = `=D${row}`;
   }
   return cells;
 }
@@ -3989,6 +4069,9 @@ export function makeLargeDataset(cols, rows, sheetsInfo = ["formulas"]) {
       case "formulas":
         cells = computeFormulaCells(cols, rows);
         break;
+      case "formulasSquished":
+        cells = computeFormulaCellsSquished(cols, rows);
+        break;
       case "arrayFormulas":
         cells = computeArrayFormulaCells(cols, rows);
         break;
@@ -4002,6 +4085,10 @@ export function makeLargeDataset(cols, rows, sheetsInfo = ["formulas"]) {
         break;
       case "strings":
         cells = computeStringCells(cols, rows);
+        break;
+      case "splitVlookup":
+        cells = computeSplitVlookup(rows);
+        break;
     }
     sheets.push({
       name: `Sheet${index + 1}`,
@@ -4013,7 +4100,7 @@ export function makeLargeDataset(cols, rows, sheetsInfo = ["formulas"]) {
     });
   }
   return {
-    version: 10,
+    version: "18.5.1",
     sheets,
     styles: {
       1: { bold: true, textColor: "#674EA7", fontSize: 12 },
@@ -4023,6 +4110,24 @@ export function makeLargeDataset(cols, rows, sheetsInfo = ["formulas"]) {
       5: { fillColor: "#D9EAD3" },
       6: { fillColor: "#B6D7A8" },
     },
+    formats: {},
     borders: {},
+    revisionId: "START_REVISION",
+    uniqueFigureIds: true,
+    settings: {
+      locale: {
+        name: "English (US)",
+        code: "en_US",
+        thousandsSeparator: ",",
+        decimalSeparator: ".",
+        weekStart: 7,
+        dateFormat: "m/d/yyyy",
+        timeFormat: "hh:mm:ss a",
+        formulaArgSeparator: ",",
+      },
+    },
+    pivots: {},
+    pivotNextId: 1,
+    customTableStyles: {},
   };
 }

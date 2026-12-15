@@ -1690,7 +1690,7 @@
             const r = this._radius;
             const s = this._;
             this._ = ""; // stash the old string so we can cache the circle path fragment
-            this._append`m0,${r}a${r},${r} 0 1,1 0,${-2 * r}a${r},${r} 0 1,1 0,${2 * r}z`;
+            this._append`m0,${r}a${r},${r} 0 1,1 0,${ -2 * r}a${r},${r} 0 1,1 0,${2 * r}z`;
             cacheRadius = r;
             cacheAppend = this._append;
             cacheCircle = this._;
@@ -3122,10 +3122,10 @@
   const degrees = 180 / Math.PI;
 
   var A = -0.14861,
-      B = +1.78277,
+      B = 1.78277,
       C = -0.29227,
       D = -0.90649,
-      E = +1.97294,
+      E = 1.97294,
       ED = E * D,
       EB = E * B,
       BC_DA = B * C - D * A;
@@ -4199,6 +4199,24 @@
           super(...arguments);
           this.cache = undefined;
       }
+      updateExtras({ scale, feature, center, pixelRatio, mode, }) {
+          var _a, _b;
+          const changed = mode === 'resize' ||
+              mode === 'reset' ||
+              this.projectionScale !== scale ||
+              this.feature !== feature ||
+              ((_a = this.center) === null || _a === void 0 ? void 0 : _a.longitude) !== (center === null || center === void 0 ? void 0 : center.longitude) ||
+              ((_b = this.center) === null || _b === void 0 ? void 0 : _b.latitude) !== (center === null || center === void 0 ? void 0 : center.latitude) ||
+              this.pixelRatio !== pixelRatio;
+          this.projectionScale = scale;
+          this.feature = feature;
+          this.center = center;
+          this.pixelRatio = pixelRatio;
+          if (changed) {
+              this.cache = undefined;
+          }
+          return this.getCenterPoint();
+      }
       inRange(mouseX, mouseY) {
           const bb = this.getBounds();
           const r = (Number.isNaN(mouseX) || (mouseX >= bb.x && mouseX <= bb.x2)) &&
@@ -4410,7 +4428,7 @@
           super.update(mode);
           const meta = this.getMeta();
           const scale = this.getProjectionScale();
-          const dirtyCache = scale.updateBounds();
+          const dirtyCache = scale.updateBounds() || mode === 'resize' || mode === 'reset';
           if (this.showOutline()) {
               const elem = meta.dataset;
               if (dirtyCache) {
@@ -4433,10 +4451,10 @@
           else if (this.getGraticule() && mode !== 'resize') {
               meta.graticule = patchDatasetElementOptions(this.resolveDatasetElementOptions(mode));
           }
-          this.updateElements(meta.data, 0, meta.data.length, mode);
           if (dirtyCache) {
               meta.data.forEach((elem) => delete elem.cache);
           }
+          this.updateElements(meta.data, 0, meta.data.length, mode);
       }
       resolveOutline() {
           const ds = this.getGeoDataset();
@@ -4578,10 +4596,13 @@
           for (let i = start; i < start + count; i += 1) {
               const elem = elems[i];
               elem.projectionScale = scale;
-              elem.feature = this._data[i].feature;
-              elem.center = this._data[i].center;
-              elem.pixelRatio = this.chart.currentDevicePixelRatio;
-              const center = elem.getCenterPoint();
+              const center = elem.updateExtras({
+                  scale,
+                  feature: this._data[i].feature,
+                  center: this._data[i].center,
+                  pixelRatio: this.chart.currentDevicePixelRatio,
+                  mode,
+              });
               const properties = {
                   x: center.x,
                   y: center.y,
