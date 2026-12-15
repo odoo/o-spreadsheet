@@ -43,6 +43,7 @@ export function useStatHighlights(
               range: getters.getRangeFromZone(sheetId, positionToZone(position)),
               color: HIGHLIGHT_IN_SELECTION_COLOR,
               thinLine: true,
+              fillAlpha: 0.2,
             });
           }
         }

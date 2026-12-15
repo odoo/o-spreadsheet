@@ -1,8 +1,9 @@
+import { HIGHLIGHT_IN_SELECTION_COLOR } from "../../../constants";
 import { getSearchRegex } from "../../../helpers/misc";
 import { isInside, positionToZone } from "../../../helpers/zones";
 import { HighlightPlugin, HighlightProvider } from "../../../owl_plugins/highlight_plugin";
 import { Command } from "../../../types/commands";
-import { CellPosition, Color, Highlight, UID } from "../../../types/misc";
+import { CellPosition, Highlight, UID } from "../../../types/misc";
 
 import { computed, onWillDestroy, signal, usePlugin } from "@odoo/owl";
 import { canonicalizeNumberContent } from "../../../helpers/locale";
@@ -11,8 +12,6 @@ import { OwlPluginWithModel } from "../../../owl_plugins/owl_plugin_with_model";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
 import { _t } from "../../../translation";
 import { SearchOptions } from "../../../types/find_and_replace";
-
-const FIND_AND_REPLACE_HIGHLIGHT_COLOR: Color = "#8B008B";
 
 enum Direction {
   previous = -1,
@@ -512,7 +511,7 @@ export class FindAndReplacePlugin extends OwlPluginWithModel implements Highligh
       if (width > 0 && height > 0) {
         highlights.push({
           range: this.model().getters.getRangeFromZone(sheetId, zoneWithMerge),
-          color: FIND_AND_REPLACE_HIGHLIGHT_COLOR,
+          color: HIGHLIGHT_IN_SELECTION_COLOR,
           noBorder: index !== this.selectedMatchIndex(),
           thinLine: true,
           fillAlpha: 0.2,
@@ -525,7 +524,7 @@ export class FindAndReplacePlugin extends OwlPluginWithModel implements Highligh
       if (range && range.sheetId === sheetId) {
         highlights.push({
           range,
-          color: FIND_AND_REPLACE_HIGHLIGHT_COLOR,
+          color: HIGHLIGHT_IN_SELECTION_COLOR,
           noFill: true,
           thinLine: true,
         });

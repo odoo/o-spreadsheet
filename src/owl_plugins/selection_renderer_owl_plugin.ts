@@ -53,11 +53,7 @@ export class SelectionRendererPlugin extends OwlPluginWithModel {
     const { viewports, sheetId, selectedZones: zones } = renderingContext;
 
     const theme = this.model().getters.getSpreadsheetTheme();
-    const onlyOneCell =
-      zones.length === 1 && zones[0].left === zones[0].right && zones[0].top === zones[0].bottom;
-    const fillStyle = onlyOneCell
-      ? theme.singleCellSelectionBackgroundColor
-      : theme.multipleCellsSelectionBackgroundColor;
+    const fillStyle = theme.selectionBackgroundColor;
 
     const numberOfRows = this.model().getters.getNumberRows(sheetId);
     const numberOfColumns = this.model().getters.getNumberCols(sheetId);
