@@ -16,6 +16,7 @@ import { functionRegistry } from "../../src/functions/function_registry";
 import { toScalar } from "../../src/functions/helper_matrices";
 import { toString } from "../../src/functions/helpers";
 import { toCartesian } from "../../src/helpers/coordinates";
+import { setFormattingWithPivot } from "../../src/helpers/format/contextual_format";
 import { fontSizeInPixels, getCellContentHeight } from "../../src/helpers/text_helper";
 import { Model } from "../../src/model";
 import {
@@ -51,7 +52,7 @@ import {
 import { addPivot } from "../test_helpers/pivot_helpers";
 
 function setContextualFormat(model: Model, targetXc: string, format: Format) {
-  model.dispatch("SET_FORMATTING_WITH_PIVOT", {
+  setFormattingWithPivot(model, {
     sheetId: model.getters.getActiveSheetId(),
     target: target(targetXc),
     format,

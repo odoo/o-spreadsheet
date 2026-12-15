@@ -43,6 +43,7 @@ import {
   DEFAULT_SCORECARD_BASELINE_COLOR_DOWN,
   DEFAULT_SCORECARD_BASELINE_COLOR_UP,
 } from "../../src/constants";
+import { setDecimal as setDecimalHelper } from "../../src/helpers/format/contextual_format";
 import { DEFAULT_TABLE_CONFIG } from "../../src/helpers/table_presets";
 import { Model } from "../../src/model";
 import { createEqualCF, target, toRangeData, toRangesData } from "./helpers";
@@ -2009,7 +2010,7 @@ export function setDecimal(
   step: SetDecimalStep,
   sheetId: UID = model.getters.getActiveSheetId()
 ) {
-  return model.dispatch("SET_DECIMAL", {
+  return setDecimalHelper(model, {
     sheetId,
     target: target(xc),
     step,

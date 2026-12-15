@@ -9,6 +9,7 @@ import {
   ROTATION_EPSILON,
   USABLE_FONTS,
 } from "../constants";
+import { setDecimal } from "../helpers/format/contextual_format";
 import {
   EXAMPLE_DATE,
   createAccountingFormat,
@@ -181,7 +182,7 @@ export const increaseDecimalPlaces: ActionSpec = {
   name: _t("Increase decimal places"),
   icon: "o-spreadsheet-Icon.INCREASE_DECIMAL",
   execute: (env) =>
-    env.model().dispatch("SET_DECIMAL", {
+    setDecimal(env.model(), {
       sheetId: env.model().getters.getActiveSheetId(),
       target: env.model().getters.getSelectedZones(),
       step: 1,
@@ -192,7 +193,7 @@ export const decreaseDecimalPlaces: ActionSpec = {
   name: _t("Decrease decimal places"),
   icon: "o-spreadsheet-Icon.DECRASE_DECIMAL",
   execute: (env) =>
-    env.model().dispatch("SET_DECIMAL", {
+    setDecimal(env.model(), {
       sheetId: env.model().getters.getActiveSheetId(),
       target: env.model().getters.getSelectedZones(),
       step: -1,

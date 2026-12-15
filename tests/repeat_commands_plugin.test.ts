@@ -107,7 +107,6 @@ describe("Repeat commands basics", () => {
       "AUTORESIZE_ROWS",
       "SORT_CELLS",
       "SUM_SELECTION",
-      "SET_DECIMAL",
       "DELETE_UNFILTERED_CONTENT",
       "CLEAR_ALL_STYLING",
     ].sort();

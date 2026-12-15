@@ -13,6 +13,7 @@ import {
 import { numberToLetters } from "../helpers/coordinates";
 import { getSmartChartDefinition } from "../helpers/figures/charts/smart_chart_engine";
 import { centerFigurePosition, getMaxFigureSize } from "../helpers/figures/figure/figure";
+import { setFormattingWithPivot } from "../helpers/format/contextual_format";
 import { isConsecutive, largeMax, largeMin } from "../helpers/misc";
 import { DEFAULT_TABLE_CONFIG } from "../helpers/table_presets";
 import { interactivePaste, interactivePasteFromOS } from "../helpers/ui/paste_interactive";
@@ -37,7 +38,7 @@ import { ActionSpec } from "./action";
 //------------------------------------------------------------------------------
 
 export function setFormatter(model: Model, format: Format) {
-  model.dispatch("SET_FORMATTING_WITH_PIVOT", {
+  setFormattingWithPivot(model, {
     sheetId: model.getters.getActiveSheetId(),
     target: model.getters.getSelectedZones(),
     format,

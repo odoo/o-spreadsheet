@@ -44,7 +44,6 @@ import { ChartUIPlugin } from "./ui_feature/chart_ui";
 import { CollaborativePlugin } from "./ui_feature/collaborative";
 import { ColorThemeUIPlugin } from "./ui_feature/color_theme";
 import { DataValidationInsertionPlugin } from "./ui_feature/datavalidation_insertion";
-import { FormatPlugin } from "./ui_feature/format";
 import { GeoFeaturePlugin } from "./ui_feature/geo_features";
 import { InsertPivotPlugin } from "./ui_feature/insert_pivot";
 import { HistoryPlugin } from "./ui_feature/local_history";
@@ -151,7 +150,6 @@ export const featurePluginRegistry = new PluginRegistry<UIPluginConstructor>(UIP
   .add("ui_sheet", SheetUIPlugin)
   .add("ui_options", UIOptionsPlugin)
   .add("sort", SortPlugin)
-  .add("format", FormatPlugin)
   .add("insert_pivot", InsertPivotPlugin)
   .add("collaborative", CollaborativePlugin)
   .add("history", HistoryPlugin)

@@ -9,7 +9,6 @@ import {
   Dimension,
   HeaderIndex,
   PixelPosition,
-  SetDecimalStep,
   SortDirection,
   SortOptions,
   Style,
@@ -570,16 +569,6 @@ export interface ClearAllStylingCommand extends TargetDependentCommand {
   type: "CLEAR_ALL_STYLING";
 }
 
-export interface SetDecimalCommand extends TargetDependentCommand {
-  type: "SET_DECIMAL";
-  step: SetDecimalStep;
-}
-
-export interface SetContextualFormatCommand extends TargetDependentCommand {
-  type: "SET_FORMATTING_WITH_PIVOT";
-  format: Format;
-}
-
 export interface UpdateLocaleCommand {
   type: "UPDATE_LOCALE";
   locale: Locale;
@@ -1131,8 +1120,6 @@ export type LocalCommand =
   | UnselectFigureCommand
   | ReplaceSearchCommand
   | SortCommand
-  | SetDecimalCommand
-  | SetContextualFormatCommand
   | SetAutomaticEvaluationCommand
   | SumSelectionCommand
   | DeleteCellCommand

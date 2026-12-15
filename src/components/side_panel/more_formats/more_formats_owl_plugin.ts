@@ -1,4 +1,5 @@
 import { computed, onWillDestroy, signal, useConfig } from "@odoo/owl";
+import { setFormattingWithPivot } from "../../../helpers/format/contextual_format";
 import {
   EXAMPLE_DATE,
   createAccountingFormat,
@@ -251,7 +252,7 @@ export class MoreFormatsPlugin extends OwlPluginWithModel {
     if (!this.invalidFormat()) {
       this.lastFormatInSelection = format;
       this.isApplyingFormatFromPanel = true;
-      this.model().dispatch("SET_FORMATTING_WITH_PIVOT", {
+      setFormattingWithPivot(this.model(), {
         sheetId: this.model().getters.getActiveSheetId(),
         target: this.model().getters.getSelectedZones(),
         format: format || "",

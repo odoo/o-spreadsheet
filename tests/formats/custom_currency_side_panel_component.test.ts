@@ -229,7 +229,7 @@ describe("custom currency sidePanel component", () => {
       await setInputValueAndTrigger(selectors.inputSymbol, "$");
       await setInputValueAndTrigger(selectors.inputCode, "USD");
       await selectProposalAtIndex(proposalIndex);
-      expect(dispatch).toHaveBeenCalledWith("SET_FORMATTING_WITH_PIVOT", {
+      expect(dispatch).toHaveBeenCalledWith("SET_FORMATTING", {
         sheetId: model.getters.getActiveSheetId(),
         target: model.getters.getSelectedZones(),
         format: formatResult,
@@ -258,7 +258,7 @@ describe("custom currency sidePanel component", () => {
         async (concernedIndex, decimalPlacesRegexp) => {
           await editSelectComponent(selectors.availableCurrencies, availableCurrencyIndex);
           await selectProposalAtIndex(concernedIndex);
-          expect(dispatch).toHaveBeenCalledWith("SET_FORMATTING_WITH_PIVOT", {
+          expect(dispatch).toHaveBeenCalledWith("SET_FORMATTING", {
             sheetId: model.getters.getActiveSheetId(),
             target: model.getters.getSelectedZones(),
             format: expect.stringMatching(decimalPlacesRegexp),
@@ -289,7 +289,7 @@ describe("custom currency sidePanel component", () => {
         async (concernedIndex, positionExpressionRegexp) => {
           await editSelectComponent(selectors.availableCurrencies, availableCurrencyIndex);
           await selectProposalAtIndex(concernedIndex);
-          expect(dispatch).toHaveBeenCalledWith("SET_FORMATTING_WITH_PIVOT", {
+          expect(dispatch).toHaveBeenCalledWith("SET_FORMATTING", {
             sheetId: model.getters.getActiveSheetId(),
             target: model.getters.getSelectedZones(),
             format: expect.stringMatching(positionExpressionRegexp),
@@ -306,7 +306,7 @@ describe("custom currency sidePanel component", () => {
           await setInputValueAndTrigger(selectors.inputCode, "CODE");
           await setInputValueAndTrigger(selectors.inputSymbol, "SYMBOL");
           await selectProposalAtIndex(concernedIndex);
-          expect(dispatch).toHaveBeenCalledWith("SET_FORMATTING_WITH_PIVOT", {
+          expect(dispatch).toHaveBeenCalledWith("SET_FORMATTING", {
             sheetId: model.getters.getActiveSheetId(),
             target: model.getters.getSelectedZones(),
             format: expect.stringMatching(twoDecimalPlacesRegex),
@@ -330,7 +330,7 @@ describe("custom currency sidePanel component", () => {
           await setInputValueAndTrigger(selectors.inputCode, "CODE");
           await setInputValueAndTrigger(selectors.inputSymbol, "SYMBOL");
           await selectProposalAtIndex(concernedIndex);
-          expect(dispatch).toHaveBeenCalledWith("SET_FORMATTING_WITH_PIVOT", {
+          expect(dispatch).toHaveBeenCalledWith("SET_FORMATTING", {
             sheetId: model.getters.getActiveSheetId(),
             target: model.getters.getSelectedZones(),
             format: expect.stringMatching(positionExpressionRegexp),

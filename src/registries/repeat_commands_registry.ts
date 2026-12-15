@@ -62,7 +62,6 @@ repeatLocalCommandTransformRegistry.add("AUTORESIZE_COLUMNS", repeatAutoResizeCo
 repeatLocalCommandTransformRegistry.add("AUTORESIZE_ROWS", repeatAutoResizeCommand);
 repeatLocalCommandTransformRegistry.add("SORT_CELLS", repeatSortCellsCommand);
 repeatLocalCommandTransformRegistry.add("SUM_SELECTION", genericRepeat);
-repeatLocalCommandTransformRegistry.add("SET_DECIMAL", genericRepeat);
 repeatLocalCommandTransformRegistry.add("DELETE_UNFILTERED_CONTENT", genericRepeat);
 repeatLocalCommandTransformRegistry.add("CLEAR_ALL_STYLING", genericRepeat);
 
