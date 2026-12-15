@@ -278,12 +278,6 @@ export interface ColorSheetBackgroundCommand extends SheetDependentCommand {
   color?: Color;
 }
 
-/** Remove the background color of all the cells of the sheet and set the sheet background color */
-export interface ColorAllCellsBackground extends SheetDependentCommand {
-  type: "SET_BACKGROUND_FOR_ALL_CELLS";
-  color?: Color;
-}
-
 export interface HideSheetCommand extends SheetDependentCommand {
   type: "HIDE_SHEET";
 }
@@ -1154,8 +1148,7 @@ export type LocalCommand =
   | DeleteFiguresCommand
   | MergeIntoCarouselCommand
   | CreateChartAndMergeIntoCarouselCommand
-  | ClearAllStylingCommand
-  | ColorAllCellsBackground;
+  | ClearAllStylingCommand;
 
 export type Command = CoreCommand | LocalCommand;
 

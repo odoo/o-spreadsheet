@@ -6,7 +6,6 @@ import {
   MIN_CELL_TEXT_MARGIN,
   PADDING_AUTORESIZE_HORIZONTAL,
 } from "../../constants";
-import { isColorValid } from "../../helpers/color";
 import { formatValue } from "../../helpers/format/format";
 import { localizeFormula } from "../../helpers/locale";
 import { deepCopy, groupConsecutive, largeMax, range } from "../../helpers/misc";
@@ -25,7 +24,6 @@ import {
   AutoresizeColumnsCommand,
   AutoresizeRowsCommand,
   ClearAllStylingCommand,
-  ColorAllCellsBackground,
   Command,
   CommandResult,
   DeleteUnfilteredContentCommand,
@@ -59,28 +57,14 @@ export class SheetUIPlugin extends UIPlugin {
 
   validators = {
     "*allCommands": this.checkSheetAndZonesExist,
-    SET_BACKGROUND_FOR_ALL_CELLS: this.chainValidations(
-      this.checkBackgroundColorIsValid,
-      this.checkSheetAndZonesExist
-    ),
   };
 
   handlers = {
     AUTORESIZE_COLUMNS: this.onAutoresizeColumns,
     AUTORESIZE_ROWS: this.onAutoresizeRows,
     DELETE_UNFILTERED_CONTENT: this.onDeleteUnfilteredContent,
-    SET_BACKGROUND_FOR_ALL_CELLS: this.onSetBackgroundForAllCells,
     CLEAR_ALL_STYLING: this.onClearAllStyling,
   };
-
-  private onSetBackgroundForAllCells(cmd: ColorAllCellsBackground) {
-    this.dispatch("SET_FORMATTING", {
-      sheetId: cmd.sheetId,
-      target: [this.getters.getSheetZone(cmd.sheetId)],
-      style: { fillColor: undefined },
-    });
-    this.dispatch("SET_SHEET_BACKGROUND_COLOR", { sheetId: cmd.sheetId, color: cmd.color });
-  }
 
   private onDeleteUnfilteredContent(cmd: DeleteUnfilteredContentCommand) {
     const newTarget: Zone[] = [];
@@ -120,12 +104,6 @@ export class SheetUIPlugin extends UIPlugin {
 
   private checkSheetAndZonesExist(cmd: LocalCommand) {
     return this.chainValidations(this.checkSheetExists, this.checkRangesAreInSheet)(cmd);
-  }
-
-  private checkBackgroundColorIsValid(cmd: ColorAllCellsBackground) {
-    return cmd.color && !isColorValid(cmd.color)
-      ? CommandResult.InvalidColor
-      : CommandResult.Success;
   }
 
   // ---------------------------------------------------------------------------

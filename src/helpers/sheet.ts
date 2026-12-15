@@ -1,5 +1,7 @@
+import type { Model } from "../model";
 import { _t } from "../translation";
-import { HeaderIndex, Row } from "../types/misc";
+import { DispatchResult } from "../types/commands";
+import { Color, HeaderIndex, Row, UID } from "../types/misc";
 import { getUnquotedSheetName, isDefined, memoize } from "./misc";
 
 export function createDefaultRows(rowNumber: number): Row[] {
@@ -77,4 +79,27 @@ export function isSheetNameEqual(name1: string | undefined, name2: string | unde
     return false;
   }
   return toStandardizedSheetName(name1) === toStandardizedSheetName(name2);
+}
+
+/**
+ * Remove the background color of all the cells of the sheet and set the sheet
+ * background color, in a single history step.
+ */
+export function setBackgroundForAllCells(model: Model, args: { sheetId: UID; color?: Color }) {
+  return model.dispatchScope({
+    execute: (model, { sheetId, color }) => {
+      const result = model.canDispatch("SET_SHEET_BACKGROUND_COLOR", { sheetId, color });
+      if (!result.isSuccessful) {
+        return result;
+      }
+      model.dispatch("SET_FORMATTING", {
+        sheetId,
+        target: [model.getters.getSheetZone(sheetId)],
+        style: { fillColor: undefined },
+      });
+      model.dispatch("SET_SHEET_BACKGROUND_COLOR", { sheetId, color });
+      return DispatchResult.Success;
+    },
+    initialArgs: args,
+  });
 }

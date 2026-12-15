@@ -1,6 +1,7 @@
 import { proxy, useProps } from "@odoo/owl";
 import { setStyle } from "../../../actions/menu_items_actions";
 import { deepEquals } from "../../../helpers/misc";
+import { setBackgroundForAllCells } from "../../../helpers/sheet";
 import { ColorPickerWidget } from "../../color_picker/color_picker_widget";
 import { ToolBarDropdownPlugin, useToolBarDropdownPlugin } from "../../helpers/top_bar_tool_hook";
 import { OSComponent } from "../../os_component";
@@ -35,7 +36,7 @@ export class TopBarColorEditor extends OSComponent {
   setColor(color: string) {
     if (this.props.style === "fillColor" && this.isWholeSheetSelected()) {
       const sheetId = this.model().getters.getActiveSheetId();
-      this.model().dispatch("SET_BACKGROUND_FOR_ALL_CELLS", { sheetId, color });
+      setBackgroundForAllCells(this.model(), { sheetId, color });
       return;
     }
     setStyle(this.model(), { [this.props.style]: color });

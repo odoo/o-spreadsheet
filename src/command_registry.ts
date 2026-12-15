@@ -578,7 +578,6 @@ registerCommand("UPDATE_COLOR_SCHEME", {
 
 // FORMATTING
 registerCommand("PAINT_FORMAT", { category: "local" });
-registerCommand("SET_BACKGROUND_FOR_ALL_CELLS", { category: "local" });
 registerCommand("CLEAR_ALL_STYLING", { category: "local" });
 
 // FILTERS / TABLES
