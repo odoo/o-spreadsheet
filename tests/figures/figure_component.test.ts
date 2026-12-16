@@ -1166,13 +1166,6 @@ describe("figures", () => {
         expect(fixture.querySelector(menuSelector)).not.toBeNull();
       });
 
-      test("images don't have a menu button in readonly mode", async () => {
-        model.updateMode("readonly");
-        await nextTick();
-        expect(fixture.querySelector(".o-figure")).not.toBeNull();
-        expect(fixture.querySelector(menuSelector)).toBeNull();
-      });
-
       test("Can open context menu on right click", async () => {
         triggerMouseEvent(".o-figure", "contextmenu");
         await nextTick();
@@ -1208,10 +1201,16 @@ describe("figures", () => {
         expect(document.querySelector(".o-menu")).toBeFalsy();
       });
 
-      test("Cannot open context menu on right click in readonly mode", async () => {
+      test(`figure ${type} menu only has readonly actions in readonly mode`, async () => {
         model.updateMode("readonly");
+        await nextTick();
+        const readonlyActions =
+          type === "image" ? ["copy_image_readonly", "download"] : ["copy_as_image", "download"];
+        expect(menuSelector).toHaveCount(1);
         triggerMouseEvent(".o-figure", "contextmenu");
-        expect(document.querySelector(".o-menu")).toBeFalsy();
+        await nextTick();
+        const menuItems = [...document.querySelectorAll<HTMLElement>(".o-menu-item")];
+        expect(menuItems.map((item) => item.dataset.name)).toEqual(readonlyActions);
       });
 
       test("Click on MenuPopover button open context menu", async () => {

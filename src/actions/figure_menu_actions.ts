@@ -1,10 +1,12 @@
 import { UID } from "..";
+import { convertImageToPng } from "../components/helpers/convert_image_to_png";
 import { downloadFile } from "../components/helpers/dom_helpers";
 import { chartToImageFile, chartToImageUrl } from "../helpers/figures/charts/chart_ui_common";
 import { getMaxFigureSize } from "../helpers/figures/figure/figure";
 import { deepEquals } from "../helpers/misc";
 import { _t } from "../translation";
 import { SpreadsheetChildEnv } from "../types/spreadsheet_env";
+import { xmlEscape } from "../xlsx/helpers/xml_helpers";
 import { Action, ActionSpec, createActions } from "./action";
 
 export function getChartMenuActions(figureId: UID, env: SpreadsheetChildEnv): Action[] {
@@ -38,6 +40,7 @@ export function getChartMenuActions(figureId: UID, env: SpreadsheetChildEnv): Ac
 export function getImageMenuActions(figureId: UID, env: SpreadsheetChildEnv): Action[] {
   const menuItemSpecs: ActionSpec[] = [
     getCopyMenuItem(figureId, env, _t("Image copied to clipboard")),
+    getReadonlyImageCopyMenuItem(figureId, env),
     getCutMenuItem(figureId, env),
     {
       id: "reset_size",
@@ -78,10 +81,13 @@ export function getImageMenuActions(figureId: UID, env: SpreadsheetChildEnv): Ac
         downloadFile(path, "image");
       },
       icon: "o-spreadsheet-Icon.DOWNLOAD",
+      isReadonlyAllowed: true,
     },
     getDeleteMenuItem(figureId, env),
   ];
-  return createActions(menuItemSpecs);
+  return createActions(menuItemSpecs).filter((action) =>
+    env.model.getters.isReadonly() ? action.isReadonlyAllowed : true
+  );
 }
 
 export function getCarouselMenuActions(figureId: UID, env: SpreadsheetChildEnv): Action[] {
@@ -197,6 +203,29 @@ function getCopyMenuItem(
     },
     icon: "o-spreadsheet-Icon.CLIPBOARD",
     isEnabledOnLockedSheet: true,
+  };
+}
+
+function getReadonlyImageCopyMenuItem(figureId: UID, env: SpreadsheetChildEnv): ActionSpec {
+  return {
+    id: "copy_image_readonly",
+    name: _t("Copy"),
+    icon: "o-spreadsheet-Icon.CLIPBOARD",
+    isVisible: (env) => env.model.getters.isReadonly(),
+    execute: async () => {
+      const imagePath = env.model.getters.getImage(figureId).path;
+      const innerHTML = `<img src="${xmlEscape(imagePath)}" />`;
+      const png = await convertImageToPng(imagePath);
+      if (!png) {
+        return;
+      }
+      await env.clipboard.write({
+        "text/html": innerHTML,
+        "image/png": png,
+      });
+      env.notifyUser({ sticky: false, type: "success", text: _t("Image copied to clipboard") });
+    },
+    isReadonlyAllowed: true,
   };
 }
 
