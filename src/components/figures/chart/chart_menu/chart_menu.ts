@@ -148,9 +148,6 @@ export class ChartMenu extends OSComponent {
   }
 
   isMenuAvailable() {
-    return (
-      (this.model().getters.isDashboard() || !this.model().getters.isReadonly()) &&
-      this.props.displayEllipsisButton
-    );
+    return this.props.displayEllipsisButton;
   }
 }
