@@ -1568,6 +1568,25 @@ describe("Copy paste keyboard shortcut", () => {
     expect(getCellContent(model, "A2")).toEqual("things");
   });
 
+  test("Pasting twice in the cut cell does not clear its content", async () => {
+    setCellContent(model, "A1", "hello");
+    selectCell(model, "A1");
+    document.body.dispatchEvent(getClipboardEvent("cut", clipboardData));
+    document.body.dispatchEvent(getClipboardEvent("paste", clipboardData));
+    await nextTick();
+    expect(getCellContent(model, "A1")).toEqual("hello");
+
+    const osClipboard = await parent.env.clipboard.read();
+    if (osClipboard.status !== "ok") {
+      throw new Error("The clipboard should be readable");
+    }
+    expect(osClipboard.content[ClipboardMIMEType.PlainText]).toBe("");
+    clipboardData.content = osClipboard.content;
+    document.body.dispatchEvent(getClipboardEvent("paste", clipboardData));
+    await nextTick();
+    expect(getCellContent(model, "A1")).toEqual("hello");
+  });
+
   test("cut zone gets cleared on paste if content/style is altered after cut", async () => {
     setCellContent(model, "A1", "things");
     setStyle(model, "A1", { bold: true });
