@@ -73,6 +73,9 @@ export class ClipboardPlugin extends UIPlugin {
         const zones = this.getters.getSelectedZones();
         return this.isCutAllowedOn(zones);
       case "PASTE_FROM_OS_CLIPBOARD": {
+        if (!cmd.clipboardContent.text && !cmd.clipboardContent.data) {
+          return CommandResult.EmptyClipboard;
+        }
         const copiedData = this.convertTextToClipboardData(cmd.clipboardContent.text ?? "");
         const pasteOption = cmd.pasteOption;
         return this.isPasteAllowed(cmd.target, copiedData, { pasteOption, isCutOperation: false });
