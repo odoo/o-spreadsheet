@@ -40,6 +40,6 @@ export class ImageFigure extends Component<SpreadsheetChildEnv> {
   }
 
   get shouldShowMenuButton(): boolean {
-    return !this.env.model.getters.isReadonly() && !this.env.model.getters.isDashboard();
+    return !this.env.model.getters.isDashboard();
   }
 }
