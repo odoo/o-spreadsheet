@@ -1,4 +1,4 @@
-import { Component, ComponentConstructor, useState } from "@odoo/owl";
+import { Component, ComponentConstructor, onWillUpdateProps, useState } from "@odoo/owl";
 import { Action } from "../../../../actions/action";
 import { zoneToXc } from "../../../../helpers";
 import { canonicalizeContent } from "../../../../helpers/locale";
@@ -58,6 +58,11 @@ export class DataValidationEditor extends Component<Props, SpreadsheetChildEnv> 
       };
       this.state.rule.criterion.type = this.props.rule.criterion.type;
     }
+    onWillUpdateProps(() => {
+      if (!this.env.model.getters.tryGetSheet(this.editingSheetId)) {
+        this.props.onExit();
+      }
+    });
   }
 
   onCriterionTypeChanged(type: DataValidationCriterionType) {
