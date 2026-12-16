@@ -44,7 +44,10 @@ export class SpreadsheetPrint extends Component<SpreadsheetChildEnv> {
       }
     };
     useExternalListener(window, "afterprint", () => removePrintStyle());
-    onWillUnmount(() => removePrintStyle());
+    onWillUnmount(() => {
+      removePrintStyle();
+      this.props.onExitPrintMode();
+    });
   }
 
   get pageStyle(): string {
