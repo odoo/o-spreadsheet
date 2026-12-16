@@ -106,6 +106,13 @@ export class CriterionInput extends Component<Props, SpreadsheetChildEnv> {
       defaultRangeSheetId: this.env.model.getters.getActiveSheetId(),
       invalid: this.state.shouldDisplayError && !!this.errorMessage,
       defaultStatic: true,
+      keepLiteralsAsTyped: [
+        "containsText",
+        "notContainsText",
+        "beginsWithText",
+        "endsWithText",
+        "isEqualText",
+      ].includes(this.props.criterionType),
     };
   }
 
