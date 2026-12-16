@@ -29,6 +29,7 @@ export class StandaloneComposer extends Component<SpreadsheetChildEnv> {
     invalid: types.boolean().optional(),
     autofocus: types.boolean().optional(),
     getContextualColoredSymbolToken: types.function<(token: Token) => Color>().optional(),
+    keepLiteralsAsTyped: types.boolean().optional(),
   });
 
   private composerFocusStore!: Store<ComposerFocusStore>;
@@ -45,6 +46,7 @@ export class StandaloneComposer extends Component<SpreadsheetChildEnv> {
       contextualAutocomplete: this.props.contextualAutocomplete,
       defaultRangeSheetId: this.props.defaultRangeSheetId,
       getContextualColoredSymbolToken: this.props.getContextualColoredSymbolToken,
+      keepLiteralsAsTyped: this.props.keepLiteralsAsTyped,
     }));
     this.standaloneComposerStore = standaloneComposerStore;
     this.composerInterface = {
