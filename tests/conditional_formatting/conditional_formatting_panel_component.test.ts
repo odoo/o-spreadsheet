@@ -736,6 +736,7 @@ describe("UI of conditional formats", () => {
       await click(fixture, selectors.ruleEditor.editor.bold);
       await click(fixture, selectors.buttonSave);
 
+<<<<<<< ada8b9dddeb5dc7ae7efc191c4122bb7e065dace
       const sheetId = model.getters.getActiveSheetId();
       expect(model.getters.getConditionalFormats(sheetId)[0]?.rule).toMatchObject({
         type: "CellIsRule",
@@ -745,6 +746,472 @@ describe("UI of conditional formats", () => {
         values: ["3"],
         style: { bold: true },
       });
+||||||| d16b010580baec996d7baf5613cfca5680489164
+      // change every value
+      setInputValueAndTrigger(selectors.ruleEditor.range, "B2:B5");
+
+      setInputValueAndTrigger(selectors.colorScaleEditor.minType, "number");
+      setInputValueAndTrigger(selectors.colorScaleEditor.midType, "none");
+      await setInputValueAndTrigger(selectors.colorScaleEditor.maxType, "number");
+      setInputValueAndTrigger(selectors.colorScaleEditor.minValue, invalidValue);
+      await setInputValueAndTrigger(selectors.colorScaleEditor.maxValue, "25");
+
+      expect(errorMessages()).toEqual(["The minpoint must be a number"]);
+      expect(fixture.querySelector(selectors.colorScaleEditor.minValue)?.className).toContain(
+        "o-invalid"
+      );
+      expect(fixture.querySelector(selectors.colorScaleEditor.midValue)).toBe(null);
+      expect(fixture.querySelector(selectors.colorScaleEditor.maxValue)?.className).not.toContain(
+        "o-invalid"
+      );
+    }
+  );
+
+  test.each(["", "aaaa", "=SUM(1, 2)"])(
+    "will display error if wrong midValue",
+    async (invalidValue) => {
+      await click(fixture, selectors.buttonAdd);
+
+      await click(fixture.querySelectorAll(selectors.cfTabSelector)[1]);
+
+      // change every value
+      setInputValueAndTrigger(selectors.ruleEditor.range, "B2:B5");
+
+      setInputValueAndTrigger(selectors.colorScaleEditor.minType, "number");
+      setInputValueAndTrigger(selectors.colorScaleEditor.midType, "number");
+      await setInputValueAndTrigger(selectors.colorScaleEditor.maxType, "number");
+      setInputValueAndTrigger(selectors.colorScaleEditor.minValue, "10");
+      setInputValueAndTrigger(selectors.colorScaleEditor.midValue, invalidValue);
+      await setInputValueAndTrigger(selectors.colorScaleEditor.maxValue, "25");
+
+      expect(errorMessages()).toEqual(["The midpoint must be a number"]);
+      expect(fixture.querySelector(selectors.colorScaleEditor.minValue)?.className).not.toContain(
+        "o-invalid"
+      );
+      expect(fixture.querySelector(selectors.colorScaleEditor.midValue)?.className).toContain(
+        "o-invalid"
+      );
+      expect(fixture.querySelector(selectors.colorScaleEditor.maxValue)?.className).not.toContain(
+        "o-invalid"
+      );
+    }
+  );
+
+  test.each(["", "aaaa", "=SUM(1, 2)"])(
+    "will display error if wrong maxValue",
+    async (invalidValue) => {
+      await click(fixture, selectors.buttonAdd);
+
+      await click(fixture.querySelectorAll(selectors.cfTabSelector)[1]);
+
+      // change every value
+      setInputValueAndTrigger(selectors.ruleEditor.range, "B2:B5");
+
+      setInputValueAndTrigger(selectors.colorScaleEditor.minType, "number");
+      setInputValueAndTrigger(selectors.colorScaleEditor.midType, "none");
+      await setInputValueAndTrigger(selectors.colorScaleEditor.maxType, "number");
+      setInputValueAndTrigger(selectors.colorScaleEditor.minValue, "1");
+      await setInputValueAndTrigger(selectors.colorScaleEditor.maxValue, invalidValue);
+
+      expect(errorMessages()).toEqual(["The maxpoint must be a number"]);
+      expect(fixture.querySelector(selectors.colorScaleEditor.minValue)?.className).not.toContain(
+        "o-invalid"
+      );
+      expect(fixture.querySelector(selectors.colorScaleEditor.midValue)).toBe(null);
+      expect(fixture.querySelector(selectors.colorScaleEditor.maxValue)?.className).toContain(
+        "o-invalid"
+      );
+    }
+  );
+
+  test("will display error if there is an invalid formula for the min", async () => {
+    await click(fixture, selectors.buttonAdd);
+
+    await click(fixture.querySelectorAll(selectors.cfTabSelector)[1]);
+
+    // change every value
+    setInputValueAndTrigger(selectors.ruleEditor.range, "B2:B5");
+
+    setInputValueAndTrigger(selectors.colorScaleEditor.minType, "formula");
+    setInputValueAndTrigger(selectors.colorScaleEditor.midType, "none");
+    await setInputValueAndTrigger(selectors.colorScaleEditor.maxType, "formula");
+    await editStandaloneComposer(selectors.colorScaleEditor.minValueComposer, "=hello()");
+    await editStandaloneComposer(selectors.colorScaleEditor.maxValueComposer, "=SUM(1,2)");
+
+    expect(errorMessages()).toEqual(["Invalid Minpoint formula"]);
+    expect(isInputInvalid(selectors.colorScaleEditor.minValueComposer)).toBe(true);
+    expect(fixture.querySelector(selectors.colorScaleEditor.midValue)).toBe(null);
+    expect(isInputInvalid(selectors.colorScaleEditor.maxValueComposer)).toBe(false);
+  });
+
+  test("will display error if there is an invalid formula for the mid", async () => {
+    await click(fixture, selectors.buttonAdd);
+
+    await click(fixture.querySelectorAll(selectors.cfTabSelector)[1]);
+
+    // change every value
+    setInputValueAndTrigger(selectors.ruleEditor.range, "B2:B5");
+
+    setInputValueAndTrigger(selectors.colorScaleEditor.minType, "number");
+    setInputValueAndTrigger(selectors.colorScaleEditor.midType, "formula");
+    await setInputValueAndTrigger(selectors.colorScaleEditor.maxType, "number");
+    setInputValueAndTrigger(selectors.colorScaleEditor.minValue, "1");
+    editStandaloneComposer(selectors.colorScaleEditor.midValueComposer, "=hello()");
+    await setInputValueAndTrigger(selectors.colorScaleEditor.maxValue, "3");
+
+    expect(errorMessages()).toEqual(["Invalid Midpoint formula"]);
+    expect(isInputInvalid(selectors.colorScaleEditor.minValue)).toBe(false);
+    expect(isInputInvalid(selectors.colorScaleEditor.midValueComposer)).toBe(true);
+    expect(isInputInvalid(selectors.colorScaleEditor.maxValue)).toBe(false);
+  });
+
+  test("single color missing a single value", async () => {
+    await click(fixture, selectors.buttonAdd);
+    await changeRuleOperatorType(fixture, "isGreaterThan");
+    expect(isInputInvalid(selectors.ruleEditor.editor.valueInput)).toBe(false);
+    await click(fixture, selectors.buttonSave);
+    expect(errorMessages()).toEqual(["The argument is missing. Please provide a value"]);
+  });
+
+  test("single color missing two values", async () => {
+    await click(fixture, selectors.buttonAdd);
+    await changeRuleOperatorType(fixture, "isBetween");
+    await click(fixture, selectors.buttonSave);
+    expect(errorMessages()).toEqual([
+      "The argument is missing. Please provide a value",
+      "The second argument is missing. Please provide a value",
+    ]);
+    await editStandaloneComposer(selectors.ruleEditor.editor.valueInput, "25");
+    await click(fixture, selectors.buttonSave);
+    expect(errorMessages()).toEqual(["The second argument is missing. Please provide a value"]);
+  });
+
+  test("single color with an invalid formula as value", async () => {
+    await click(fixture, selectors.buttonAdd);
+    setInputValueAndTrigger(selectors.ruleEditor.range, "A1:A3");
+    await changeRuleOperatorType(fixture, "isGreaterThan");
+    expect(fixture.querySelector(".o-invalid")).toBeNull();
+    await editStandaloneComposer(selectors.ruleEditor.editor.valueInput, "=suùù(");
+    await click(fixture, selectors.buttonSave);
+    expect(fixture.querySelector(".o-invalid")).not.toBeNull();
+    expect(errorMessages()).toEqual(["At least one of the provided values is an invalid formula"]);
+  });
+
+  test("changing rule type resets errors", async () => {
+    await click(fixture, selectors.buttonAdd);
+    await changeRuleOperatorType(fixture, "isGreaterThan");
+    await click(fixture, selectors.buttonSave);
+    expect(errorMessages()).not.toHaveLength(0);
+    await click(fixture.querySelectorAll(selectors.cfTabSelector)[1]);
+    expect(errorMessages()).toHaveLength(0);
+    expect([...fixture.querySelectorAll(".o-invalid")]).toHaveLength(0);
+  });
+
+  test("Save button is disabled if there are errors", async () => {
+    await click(fixture, selectors.buttonAdd);
+    await changeRuleOperatorType(fixture, "isGreaterThan");
+    await click(fixture, selectors.buttonSave);
+    expect(errorMessages()).toHaveLength(1);
+    expect(fixture.querySelector<HTMLButtonElement>(selectors.buttonSave)?.disabled).toBe(true);
+  });
+
+  test("Panel is not in error if dispatch is refused because there were no changes", async () => {
+    await click(fixture, selectors.buttonAdd);
+    await changeRuleOperatorType(fixture, "isNotEmpty");
+    await nextTick();
+    expect(errorMessages()).toHaveLength(0);
+
+    await changeRuleOperatorType(fixture, "isNotEmpty");
+    await nextTick();
+    expect(errorMessages()).toHaveLength(0);
+  });
+
+  test("will display error if there is an invalid formula for the max", async () => {
+    await click(fixture, selectors.buttonAdd);
+
+    await click(fixture.querySelectorAll(selectors.cfTabSelector)[1]);
+
+    // change every value
+    setInputValueAndTrigger(selectors.ruleEditor.range, "B2:B5");
+
+    setInputValueAndTrigger(selectors.colorScaleEditor.minType, "formula");
+    setInputValueAndTrigger(selectors.colorScaleEditor.midType, "none");
+    await setInputValueAndTrigger(selectors.colorScaleEditor.maxType, "formula");
+    await editStandaloneComposer(selectors.colorScaleEditor.maxValueComposer, "=hello()");
+    await editStandaloneComposer(selectors.colorScaleEditor.minValueComposer, "=SUM(1,2)");
+
+    expect(errorMessages()).toEqual(["Invalid Maxpoint formula"]);
+  });
+
+  test("Hides the 'No Color' button when the color picker is opened for the color scale", async () => {
+    await simulateClick(selectors.buttonAdd);
+    await simulateClick(document.querySelectorAll(selectors.cfTabSelector)[1]);
+    await simulateClick(selectors.colorScaleEditor.minColor);
+
+    expect(fixture.querySelector(".o-buttons .o-cancel")).toBeNull();
+  });
+
+  test("If there is no midpoint in a color scale, the color picker is invisible", async () => {
+    await click(fixture, selectors.buttonAdd);
+    await click(fixture.querySelectorAll(selectors.cfTabSelector)[1]);
+
+    expect(
+      fixture.querySelector(selectors.colorScaleEditor.midColor)?.parentElement?.classList
+    ).toContain("invisible");
+  });
+
+  test("Undo the creation of a new CF will switch the panel to the list mode", async () => {
+    await click(fixture, selectors.buttonAdd);
+    undo(model);
+    await nextTick();
+    expect(selectors.listPreviewPanel).toHaveCount(1);
+  });
+
+  describe("Icon set CF", () => {
+    test("can select the Icon set tab", async () => {
+      await click(fixture, selectors.buttonAdd);
+
+      await click(fixture.querySelectorAll(selectors.cfTabSelector)[2]);
+      expect(
+        document.querySelector(selectors.ruleEditor.editor.iconSetRule.container)
+      ).toBeDefined();
+=======
+      // change every value
+      setInputValueAndTrigger(selectors.ruleEditor.range, "B2:B5");
+
+      setInputValueAndTrigger(selectors.colorScaleEditor.minType, "number");
+      setInputValueAndTrigger(selectors.colorScaleEditor.midType, "none");
+      await setInputValueAndTrigger(selectors.colorScaleEditor.maxType, "number");
+      setInputValueAndTrigger(selectors.colorScaleEditor.minValue, invalidValue);
+      await setInputValueAndTrigger(selectors.colorScaleEditor.maxValue, "25");
+
+      expect(errorMessages()).toEqual(["The minpoint must be a number"]);
+      expect(fixture.querySelector(selectors.colorScaleEditor.minValue)?.className).toContain(
+        "o-invalid"
+      );
+      expect(fixture.querySelector(selectors.colorScaleEditor.midValue)).toBe(null);
+      expect(fixture.querySelector(selectors.colorScaleEditor.maxValue)?.className).not.toContain(
+        "o-invalid"
+      );
+    }
+  );
+
+  test.each(["", "aaaa", "=SUM(1, 2)"])(
+    "will display error if wrong midValue",
+    async (invalidValue) => {
+      await click(fixture, selectors.buttonAdd);
+
+      await click(fixture.querySelectorAll(selectors.cfTabSelector)[1]);
+
+      // change every value
+      setInputValueAndTrigger(selectors.ruleEditor.range, "B2:B5");
+
+      setInputValueAndTrigger(selectors.colorScaleEditor.minType, "number");
+      setInputValueAndTrigger(selectors.colorScaleEditor.midType, "number");
+      await setInputValueAndTrigger(selectors.colorScaleEditor.maxType, "number");
+      setInputValueAndTrigger(selectors.colorScaleEditor.minValue, "10");
+      setInputValueAndTrigger(selectors.colorScaleEditor.midValue, invalidValue);
+      await setInputValueAndTrigger(selectors.colorScaleEditor.maxValue, "25");
+
+      expect(errorMessages()).toEqual(["The midpoint must be a number"]);
+      expect(fixture.querySelector(selectors.colorScaleEditor.minValue)?.className).not.toContain(
+        "o-invalid"
+      );
+      expect(fixture.querySelector(selectors.colorScaleEditor.midValue)?.className).toContain(
+        "o-invalid"
+      );
+      expect(fixture.querySelector(selectors.colorScaleEditor.maxValue)?.className).not.toContain(
+        "o-invalid"
+      );
+    }
+  );
+
+  test.each(["", "aaaa", "=SUM(1, 2)"])(
+    "will display error if wrong maxValue",
+    async (invalidValue) => {
+      await click(fixture, selectors.buttonAdd);
+
+      await click(fixture.querySelectorAll(selectors.cfTabSelector)[1]);
+
+      // change every value
+      setInputValueAndTrigger(selectors.ruleEditor.range, "B2:B5");
+
+      setInputValueAndTrigger(selectors.colorScaleEditor.minType, "number");
+      setInputValueAndTrigger(selectors.colorScaleEditor.midType, "none");
+      await setInputValueAndTrigger(selectors.colorScaleEditor.maxType, "number");
+      setInputValueAndTrigger(selectors.colorScaleEditor.minValue, "1");
+      await setInputValueAndTrigger(selectors.colorScaleEditor.maxValue, invalidValue);
+
+      expect(errorMessages()).toEqual(["The maxpoint must be a number"]);
+      expect(fixture.querySelector(selectors.colorScaleEditor.minValue)?.className).not.toContain(
+        "o-invalid"
+      );
+      expect(fixture.querySelector(selectors.colorScaleEditor.midValue)).toBe(null);
+      expect(fixture.querySelector(selectors.colorScaleEditor.maxValue)?.className).toContain(
+        "o-invalid"
+      );
+    }
+  );
+
+  test("will display error if there is an invalid formula for the min", async () => {
+    await click(fixture, selectors.buttonAdd);
+
+    await click(fixture.querySelectorAll(selectors.cfTabSelector)[1]);
+
+    // change every value
+    setInputValueAndTrigger(selectors.ruleEditor.range, "B2:B5");
+
+    setInputValueAndTrigger(selectors.colorScaleEditor.minType, "formula");
+    setInputValueAndTrigger(selectors.colorScaleEditor.midType, "none");
+    await setInputValueAndTrigger(selectors.colorScaleEditor.maxType, "formula");
+    await editStandaloneComposer(selectors.colorScaleEditor.minValueComposer, "=hello()");
+    await editStandaloneComposer(selectors.colorScaleEditor.maxValueComposer, "=SUM(1,2)");
+
+    expect(errorMessages()).toEqual(["Invalid Minpoint formula"]);
+    expect(isInputInvalid(selectors.colorScaleEditor.minValueComposer)).toBe(true);
+    expect(fixture.querySelector(selectors.colorScaleEditor.midValue)).toBe(null);
+    expect(isInputInvalid(selectors.colorScaleEditor.maxValueComposer)).toBe(false);
+  });
+
+  test("will display error if there is an invalid formula for the mid", async () => {
+    await click(fixture, selectors.buttonAdd);
+
+    await click(fixture.querySelectorAll(selectors.cfTabSelector)[1]);
+
+    // change every value
+    setInputValueAndTrigger(selectors.ruleEditor.range, "B2:B5");
+
+    setInputValueAndTrigger(selectors.colorScaleEditor.minType, "number");
+    setInputValueAndTrigger(selectors.colorScaleEditor.midType, "formula");
+    await setInputValueAndTrigger(selectors.colorScaleEditor.maxType, "number");
+    setInputValueAndTrigger(selectors.colorScaleEditor.minValue, "1");
+    editStandaloneComposer(selectors.colorScaleEditor.midValueComposer, "=hello()");
+    await setInputValueAndTrigger(selectors.colorScaleEditor.maxValue, "3");
+
+    expect(errorMessages()).toEqual(["Invalid Midpoint formula"]);
+    expect(isInputInvalid(selectors.colorScaleEditor.minValue)).toBe(false);
+    expect(isInputInvalid(selectors.colorScaleEditor.midValueComposer)).toBe(true);
+    expect(isInputInvalid(selectors.colorScaleEditor.maxValue)).toBe(false);
+  });
+
+  test("single color missing a single value", async () => {
+    await click(fixture, selectors.buttonAdd);
+    await changeRuleOperatorType(fixture, "isGreaterThan");
+    expect(isInputInvalid(selectors.ruleEditor.editor.valueInput)).toBe(false);
+    await click(fixture, selectors.buttonSave);
+    expect(errorMessages()).toEqual(["The argument is missing. Please provide a value"]);
+  });
+
+  test("single color missing two values", async () => {
+    await click(fixture, selectors.buttonAdd);
+    await changeRuleOperatorType(fixture, "isBetween");
+    await click(fixture, selectors.buttonSave);
+    expect(errorMessages()).toEqual([
+      "The argument is missing. Please provide a value",
+      "The second argument is missing. Please provide a value",
+    ]);
+    await editStandaloneComposer(selectors.ruleEditor.editor.valueInput, "25");
+    await click(fixture, selectors.buttonSave);
+    expect(errorMessages()).toEqual(["The second argument is missing. Please provide a value"]);
+  });
+
+  test("single color with an invalid formula as value", async () => {
+    await click(fixture, selectors.buttonAdd);
+    setInputValueAndTrigger(selectors.ruleEditor.range, "A1:A3");
+    await changeRuleOperatorType(fixture, "isGreaterThan");
+    expect(fixture.querySelector(".o-invalid")).toBeNull();
+    await editStandaloneComposer(selectors.ruleEditor.editor.valueInput, "=suùù(");
+    await click(fixture, selectors.buttonSave);
+    expect(fixture.querySelector(".o-invalid")).not.toBeNull();
+    expect(errorMessages()).toEqual(["At least one of the provided values is an invalid formula"]);
+  });
+
+  test("single color 'is equal to' a text value is not shown as invalid", async () => {
+    await click(fixture, selectors.buttonAdd);
+    await changeRuleOperatorType(fixture, "isEqual");
+    await editStandaloneComposer(selectors.ruleEditor.editor.valueInput, "ABD");
+    expect(isInputInvalid(selectors.ruleEditor.editor.valueInput)).toBe(false);
+  });
+
+  test("changing rule type resets errors", async () => {
+    await click(fixture, selectors.buttonAdd);
+    await changeRuleOperatorType(fixture, "isGreaterThan");
+    await click(fixture, selectors.buttonSave);
+    expect(errorMessages()).not.toHaveLength(0);
+    await click(fixture.querySelectorAll(selectors.cfTabSelector)[1]);
+    expect(errorMessages()).toHaveLength(0);
+    expect([...fixture.querySelectorAll(".o-invalid")]).toHaveLength(0);
+  });
+
+  test("Save button is disabled if there are errors", async () => {
+    await click(fixture, selectors.buttonAdd);
+    await changeRuleOperatorType(fixture, "isGreaterThan");
+    await click(fixture, selectors.buttonSave);
+    expect(errorMessages()).toHaveLength(1);
+    expect(fixture.querySelector<HTMLButtonElement>(selectors.buttonSave)?.disabled).toBe(true);
+  });
+
+  test("Panel is not in error if dispatch is refused because there were no changes", async () => {
+    await click(fixture, selectors.buttonAdd);
+    await changeRuleOperatorType(fixture, "isNotEmpty");
+    await nextTick();
+    expect(errorMessages()).toHaveLength(0);
+
+    await changeRuleOperatorType(fixture, "isNotEmpty");
+    await nextTick();
+    expect(errorMessages()).toHaveLength(0);
+  });
+
+  test("will display error if there is an invalid formula for the max", async () => {
+    await click(fixture, selectors.buttonAdd);
+
+    await click(fixture.querySelectorAll(selectors.cfTabSelector)[1]);
+
+    // change every value
+    setInputValueAndTrigger(selectors.ruleEditor.range, "B2:B5");
+
+    setInputValueAndTrigger(selectors.colorScaleEditor.minType, "formula");
+    setInputValueAndTrigger(selectors.colorScaleEditor.midType, "none");
+    await setInputValueAndTrigger(selectors.colorScaleEditor.maxType, "formula");
+    await editStandaloneComposer(selectors.colorScaleEditor.maxValueComposer, "=hello()");
+    await editStandaloneComposer(selectors.colorScaleEditor.minValueComposer, "=SUM(1,2)");
+
+    expect(errorMessages()).toEqual(["Invalid Maxpoint formula"]);
+  });
+
+  test("Hides the 'No Color' button when the color picker is opened for the color scale", async () => {
+    await simulateClick(selectors.buttonAdd);
+    await simulateClick(document.querySelectorAll(selectors.cfTabSelector)[1]);
+    await simulateClick(selectors.colorScaleEditor.minColor);
+
+    expect(fixture.querySelector(".o-buttons .o-cancel")).toBeNull();
+  });
+
+  test("If there is no midpoint in a color scale, the color picker is invisible", async () => {
+    await click(fixture, selectors.buttonAdd);
+    await click(fixture.querySelectorAll(selectors.cfTabSelector)[1]);
+
+    expect(
+      fixture.querySelector(selectors.colorScaleEditor.midColor)?.parentElement?.classList
+    ).toContain("invisible");
+  });
+
+  test("Undo the creation of a new CF will switch the panel to the list mode", async () => {
+    await click(fixture, selectors.buttonAdd);
+    undo(model);
+    await nextTick();
+    expect(selectors.listPreviewPanel).toHaveCount(1);
+  });
+
+  describe("Icon set CF", () => {
+    test("can select the Icon set tab", async () => {
+      await click(fixture, selectors.buttonAdd);
+
+      await click(fixture.querySelectorAll(selectors.cfTabSelector)[2]);
+      expect(
+        document.querySelector(selectors.ruleEditor.editor.iconSetRule.container)
+      ).toBeDefined();
+>>>>>>> 37e0156d03d1ad1edde6f432b4ccfc34ab19cc9d
     });
 
     test("Can select a uniqueValues/duplicateValues CF", async () => {
