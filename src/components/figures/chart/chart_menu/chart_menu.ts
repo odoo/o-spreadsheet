@@ -156,9 +156,6 @@ export class ChartMenu extends Component<SpreadsheetChildEnv> {
   }
 
   isMenuAvailable() {
-    return (
-      (this.env.model.getters.isDashboard() || !this.env.model.getters.isReadonly()) &&
-      this.props.displayEllipsisButton
-    );
+    return this.props.displayEllipsisButton;
   }
 }
