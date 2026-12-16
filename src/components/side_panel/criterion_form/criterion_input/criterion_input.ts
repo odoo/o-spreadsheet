@@ -95,6 +95,13 @@ export class CriterionInput extends Component<Props, SpreadsheetChildEnv> {
       invalid: this.state.shouldDisplayError && !!this.errorMessage,
       defaultStatic: true,
       autofocus: this.props.focused,
+      keepLiteralsAsTyped: [
+        "containsText",
+        "notContainsText",
+        "beginsWithText",
+        "endsWithText",
+        "isEqualText",
+      ].includes(this.props.criterionType),
     };
   }
 
