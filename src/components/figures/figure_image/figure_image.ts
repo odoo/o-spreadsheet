@@ -39,6 +39,6 @@ export class ImageFigure extends OSComponent {
   }
 
   get shouldShowMenuButton(): boolean {
-    return !this.model().getters.isReadonly() && !this.model().getters.isDashboard();
+    return !this.model().getters.isDashboard();
   }
 }
