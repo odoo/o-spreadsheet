@@ -1,8 +1,11 @@
 import type { Chart, ChartMeta, ChartType, Plugin, PointElement } from "chart.js";
 import { colorToRGBA } from "../../../../helpers/color";
-import { chartFontColor, isTrendLineAxis } from "../../../../helpers/figures/charts/chart_common";
+import {
+  chartFontColor,
+  isPointOutsideChartArea,
+  isTrendLineAxis,
+} from "../../../../helpers/figures/charts/chart_common";
 import { clip } from "../../../../helpers/misc";
-import { isPointInsideRect } from "../../../../helpers/rectangle";
 import { computeCachedTextDimension, computeTextFont } from "../../../../helpers/text_helper";
 import type { ChartType as AllChartType } from "../../../../types/chart/chart";
 import { Color } from "../../../../types/misc";
@@ -159,11 +162,7 @@ function drawValues(args: {
         if (!textsPositions[key]) {
           textsPositions[key] = [];
         }
-        for (const otherPosition of textsPositions[key] || []) {
-          if (Math.abs(otherPosition - position.y) < MINIMAL_VERTICAL_DISTANCE) {
-            position.y = otherPosition + MINIMAL_VERTICAL_DISTANCE * (numberValue < 0 ? 1 : -1);
-          }
-        }
+        position.y = getNonOverlappingYPosition(position.y, textsPositions[key], callbackArgs);
         textsPositions[key].push(position.y);
       } else {
         const key = Math.round(position.y);
@@ -235,7 +234,7 @@ function drawLineValues(chart: any, options: ChartShowValuesPluginOptions) {
       x: chartElement.x,
       y: chartElement.y - 10,
     }),
-    shouldSkipValue: isPointOutsideChartArea,
+    shouldSkipValue: ({ chartElement }) => isPointOutsideChartArea(chartElement, chart.chartArea),
     getTextColors: chartElementColoredTextWithChartBackgroundHalo,
   });
 }
@@ -251,7 +250,9 @@ function drawComboValues(chart: any, options: ChartShowValuesPluginOptions) {
         ? { x: args.chartElement.x, y: args.chartElement.y - 10 }
         : getVerticalBarValuePosition(args),
     shouldSkipValue: (args) =>
-      args.dataset.type === "line" ? isPointOutsideChartArea(args) : isBarOutsideChartArea(args),
+      args.dataset.type === "line"
+        ? isPointOutsideChartArea(args.chartElement, chart.chartArea)
+        : isBarOutsideChartArea(args),
     getTextColors: (args) =>
       args.dataset.type === "line"
         ? chartElementColoredTextWithChartBackgroundHalo(args)
@@ -375,6 +376,37 @@ function drawPieValues(chart: any, options: ChartShowValuesPluginOptions) {
   });
 }
 
+/**
+ * Move the value up (down for negative bars) to not overlap the other values with the same x.
+ * The value of a point without enough space above it is drawn below it.
+ */
+function getNonOverlappingYPosition(
+  yPosition: number,
+  otherTextsPositions: number[],
+  { dataset, chartElement, numberValue, textSize, chart }: CallbackArgs
+) {
+  const isAbovePoint = dataset.type === "line" && yPosition < chartElement.y;
+  const newYPosition = avoidVerticalOverlap(
+    yPosition,
+    isAbovePoint || numberValue >= 0 ? -1 : 1,
+    otherTextsPositions
+  );
+  if (isAbovePoint && newYPosition - textSize.height / 2 < chart.chartArea.top) {
+    return avoidVerticalOverlap(chartElement.y + 10, 1, otherTextsPositions);
+  }
+  return newYPosition;
+}
+
+/** Move the text in the given direction (1: down, -1: up) until it doesn't overlap other texts */
+function avoidVerticalOverlap(yPosition: number, direction: number, otherTextsPositions: number[]) {
+  for (const otherPosition of otherTextsPositions) {
+    if (Math.abs(otherPosition - yPosition) < MINIMAL_VERTICAL_DISTANCE) {
+      yPosition = otherPosition + direction * MINIMAL_VERTICAL_DISTANCE;
+    }
+  }
+  return yPosition;
+}
+
 function getTextDimensions(text: string, ctx: CanvasRenderingContext2D): Dimensions {
   const font = computeTextFont({ fontSize: globalThis.Chart?.defaults.font.size ?? 12 }, "px");
   return computeCachedTextDimension(ctx, text, font);
@@ -435,9 +467,4 @@ function isBarOutsideChartArea({ chartElement: bar, chart }: CallbackArgs) {
 
 function getVisibleSegmentCenter(from: number, to: number, rangeStart: number, rangeEnd: number) {
   return (clip(from, rangeStart, rangeEnd) + clip(to, rangeStart, rangeEnd)) / 2;
-}
-
-function isPointOutsideChartArea({ chartElement: { x, y }, chart }: CallbackArgs) {
-  const { left, top, width, height } = chart.chartArea;
-  return !isPointInsideRect(x, y, { x: left, y: top, width, height });
 }

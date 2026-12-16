@@ -23,6 +23,7 @@ import {
 } from "./chartjs_funnel_chart";
 import { geoProjectionPlugin } from "./chartjs_geo_projection_plugin";
 import { chartMinorGridPlugin } from "./chartjs_minor_grid_plugin";
+import { chartOutOfAreaPointsPlugin } from "./chartjs_out_of_area_points_plugin";
 import { chartShowValuesPlugin } from "./chartjs_show_values_plugin";
 import { sunburstHoverPlugin } from "./chartjs_sunburst_hover_plugin";
 import { sunburstLabelsPlugin } from "./chartjs_sunburst_labels_plugin";
@@ -33,6 +34,10 @@ import { zoomWindowPlugin } from "./zoomable_chart/zoomable_chartjs_plugins";
 chartJsExtensionRegistry.add("chartShowValuesPlugin", {
   register: (Chart) => Chart.register(chartShowValuesPlugin),
   unregister: (Chart) => Chart.unregister(chartShowValuesPlugin),
+});
+chartJsExtensionRegistry.add("chartOutOfAreaPointsPlugin", {
+  register: (Chart) => Chart.register(chartOutOfAreaPointsPlugin),
+  unregister: (Chart) => Chart.unregister(chartOutOfAreaPointsPlugin),
 });
 chartJsExtensionRegistry.add("chartMinorGridPlugin", {
   register: (Chart) => Chart.register(chartMinorGridPlugin),

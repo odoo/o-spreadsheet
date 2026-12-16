@@ -1,5 +1,7 @@
 import { ChartJSRuntime, Color, Model } from "../../../src";
+import { createChartOnNodeCanvas, toChartDataSource } from "../../test_helpers/chart_helpers";
 import { createChart, updateChart } from "../../test_helpers/commands_helpers";
+import { createModelFromGrid } from "../../test_helpers/helpers";
 
 interface TooltipArgs {
   tooltipItem: any;
@@ -143,5 +145,30 @@ describe("Chart tooltip", () => {
     });
 
     expect(".o-tooltip-value").toHaveText("1,000k");
+  });
+
+  test("Points outside of the axis range have no tooltip", () => {
+    const model = createModelFromGrid({ A1: "10", A2: "-2" });
+    createChart(
+      model,
+      {
+        type: "line",
+        ...toChartDataSource({ dataSets: [{ dataRange: "A1:A2" }], dataSetsHaveTitle: false }),
+        axesDesign: { y: { min: -1.98 } },
+      },
+      "chartId"
+    );
+    const runtime = model.getters.getChartRuntime("chartId") as ChartJSRuntime;
+    const chart = createChartOnNodeCanvas(runtime);
+
+    // Hover both points
+    chart.tooltip!.setActiveElements(
+      [
+        { datasetIndex: 0, index: 0 },
+        { datasetIndex: 0, index: 1 },
+      ],
+      { x: 0, y: 0 }
+    );
+    expect(chart.tooltip!.dataPoints.map((point) => point.formattedValue)).toEqual(["10"]);
   });
 });

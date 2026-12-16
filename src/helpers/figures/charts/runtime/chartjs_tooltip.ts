@@ -23,7 +23,7 @@ import { formatOrHumanizeValue, humanizeNumber } from "../../../format/format";
 import { isDefined } from "../../../misc";
 import { isNumber } from "../../../numbers";
 import { BubbleChartData } from "../bubble_chart";
-import { formatChartDatasetValue, isTrendLineAxis } from "../chart_common";
+import { formatChartDatasetValue, isPointOutsideChartArea, isTrendLineAxis } from "../chart_common";
 import { renderToString } from "./chart_custom_tooltip";
 import { GHOST_SUNBURST_VALUE } from "./chartjs_dataset";
 
@@ -36,6 +36,7 @@ export function getBarChartTooltip(
 ): ChartTooltip {
   return {
     enabled: false,
+    filter: isPointTooltipItemInsideChartArea,
     external: customTooltipHandler,
     callbacks: {
       title: function (tooltipItems) {
@@ -92,6 +93,7 @@ export function getLineChartTooltip(
 
   const tooltip: ChartTooltip = {
     enabled: false,
+    filter: isPointTooltipItemInsideChartArea,
     external: customTooltipHandler,
     callbacks: {},
   };
@@ -459,4 +461,11 @@ function getTooltipLeftPosition(chart: Chart, tooltip: TooltipModel<any>, toolti
     return Math.max(0, x - tooltipWidth);
   }
   return x;
+}
+
+function isPointTooltipItemInsideChartArea({ chart, datasetIndex, element }: TooltipItem<any>) {
+  return (
+    chart.getDatasetMeta(datasetIndex).type !== "line" ||
+    !isPointOutsideChartArea(element, chart.chartArea)
+  );
 }

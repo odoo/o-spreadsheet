@@ -538,4 +538,52 @@ describe("Show values with axis min/max", () => {
     const runtime = model.getters.getChartRuntime("chartId") as BarChartRuntime;
     expect(drawChartOnNodeCanvas(runtime)).toMatchImageSnapshot();
   });
+  test("Points just outside the axis range are hidden, like their value", () => {
+    // prettier-ignore
+    const model = createModelFromGrid({
+      A1: "a",  A2: "b",  A3: "c",
+      B1: "10", B2: "-2", B3: "40",
+    });
+    const definition: Partial<ScatterChartDefinition<string>> & { type: "scatter" } = {
+      type: "scatter",
+      ...toChartDataSource({
+        dataSets: [{ dataRange: "B1:B3" }],
+        labelRange: "A1:A3",
+        dataSetsHaveTitle: false,
+      }),
+      showValues: true,
+      title: { text: "" },
+      legendPosition: "none",
+      axesDesign: { y: { min: -1.98 } },
+    };
+    createChart(model, definition, "chartId");
+
+    const runtime = model.getters.getChartRuntime("chartId") as LineChartRuntime;
+    expect(drawChartOnNodeCanvas(runtime)).toMatchImageSnapshot();
+  });
+
+  test("Values of points stay inside the chart area at the top and bottom of the axis", () => {
+    // prettier-ignore
+    const model = createModelFromGrid({
+      A1: "a",   A2: "b",  A3: "c",
+      B1: "-10", B2: "48", B3: "49",
+      C1: "-9",  C2: "49", C3: "30",
+    });
+    const definition: Partial<LineChartDefinition<string>> & { type: "line" } = {
+      type: "line",
+      ...toChartDataSource({
+        dataSets: [{ dataRange: "B1:B3" }, { dataRange: "C1:C3" }],
+        labelRange: "A1:A3",
+        dataSetsHaveTitle: false,
+      }),
+      showValues: true,
+      title: { text: "" },
+      legendPosition: "none",
+      axesDesign: { y: { min: -10, max: 49 } },
+    };
+    createChart(model, definition, "chartId");
+
+    const runtime = model.getters.getChartRuntime("chartId") as LineChartRuntime;
+    expect(drawChartOnNodeCanvas(runtime)).toMatchImageSnapshot();
+  });
 });
