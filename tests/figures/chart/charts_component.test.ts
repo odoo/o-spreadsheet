@@ -266,17 +266,14 @@ describe("charts", () => {
     expect(".o-chart-menu-item[data-id='chartInfo']").toHaveCount(1);
   });
 
-  test.each(TEST_CHART_TYPES)(
-    "charts don't have a menu button in readonly mode",
-    async (chartType) => {
-      await mountSpreadsheet();
-      createTestChart(chartType);
-      model.updateMode("readonly");
-      await nextTick();
-      expect(fixture.querySelector(".o-figure")).not.toBeNull();
-      expect(fixture.querySelector(".o-chart-menu-item")).toBeNull();
-    }
-  );
+  test.each(TEST_CHART_TYPES)("%s have a menu button in readonly mode", async (chartType) => {
+    await mountSpreadsheet();
+    createTestChart(chartType);
+    model.updateMode("readonly");
+    await nextTick();
+    expect(fixture.querySelector(".o-figure")).not.toBeNull();
+    expect(".o-chart-menu-item").toHaveCount(1);
+  });
 
   test.each(TEST_CHART_TYPES)("%s have an info button in readonly mode", async (chartType) => {
     await mountSpreadsheet();
