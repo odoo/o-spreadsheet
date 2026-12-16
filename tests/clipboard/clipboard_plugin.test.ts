@@ -170,6 +170,14 @@ describe("clipboard", () => {
     expect(result).toBeCancelledBecause(CommandResult.EmptyClipboard);
   });
 
+  test("pasting an empty OS clipboard does not clear the target", () => {
+    const model = new Model();
+    setCellContent(model, "A1", "hello");
+    const result = pasteFromOSClipboard(model, "A1", { text: "" });
+    expect(result).toBeCancelledBecause(CommandResult.EmptyClipboard);
+    expect(getCellContent(model, "A1")).toBe("hello");
+  });
+
   test("can cut and paste a cell in different sheets", () => {
     const model = new Model();
     setCellContent(model, "A1", "a1");
