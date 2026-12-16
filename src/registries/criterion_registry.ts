@@ -407,7 +407,7 @@ criterionEvaluatorRegistry.add("isEqual", {
     const values = getNumberCriterionlocalizedValues(criterion, locale);
     return _t("The value must be equal to %s", values[0]);
   },
-  isCriterionValueValid: (value) => checkValueIsNumber(value),
+  isCriterionValueValid: () => true,
   criterionValueErrorString: DVTerms.CriterionError.numberValue,
   numberOfValues: () => 1,
   name: _t("Is equal to"),
@@ -424,7 +424,7 @@ criterionEvaluatorRegistry.add("isNotEqual", {
     const values = getNumberCriterionlocalizedValues(criterion, locale);
     return _t("The value must not be equal to %s", values[0]);
   },
-  isCriterionValueValid: (value) => checkValueIsNumber(value),
+  isCriterionValueValid: () => true,
   criterionValueErrorString: DVTerms.CriterionError.numberValue,
   numberOfValues: () => 1,
   name: _t("Is not equal to"),
