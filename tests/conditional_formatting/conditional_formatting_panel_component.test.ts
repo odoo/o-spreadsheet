@@ -1116,6 +1116,13 @@ describe("UI of conditional formats", () => {
     expect(errorMessages()).toEqual(["At least one of the provided values is an invalid formula"]);
   });
 
+  test("single color 'is equal to' a text value is not shown as invalid", async () => {
+    await click(fixture, selectors.buttonAdd);
+    await changeRuleOperatorType(fixture, "isEqual");
+    await editStandaloneComposer(selectors.ruleEditor.editor.valueInput, "ABD");
+    expect(isInputInvalid(selectors.ruleEditor.editor.valueInput)).toBe(false);
+  });
+
   test("changing rule type resets errors", async () => {
     await click(fixture, selectors.buttonAdd);
     await changeRuleOperatorType(fixture, "isGreaterThan");

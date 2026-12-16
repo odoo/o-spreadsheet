@@ -572,7 +572,9 @@ describe("Data validation registry", () => {
 
     test("Error string", () => testErrorStringEqual(criterion, "The value must be equal to 5"));
 
-    test("Valid criterion values", () => testValidNumberCriterionValues(evaluator));
+    test("Valid criterion values", () => {
+      expect(evaluator.isCriterionValueValid("hello")).toEqual(true);
+    });
   });
 
   describe("Value is not equal", () => {
@@ -594,7 +596,9 @@ describe("Data validation registry", () => {
 
     test("Error string", () => testErrorStringEqual(criterion, "The value must not be equal to 5"));
 
-    test("Valid criterion values", () => testValidNumberCriterionValues(evaluator));
+    test("Valid criterion values", () => {
+      expect(evaluator.isCriterionValueValid("hello")).toEqual(true);
+    });
   });
 
   describe("Value is greater than", () => {
