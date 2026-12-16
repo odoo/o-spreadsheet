@@ -148,9 +148,18 @@ export class ChartMenu extends OSComponent {
   }
 
   isMenuAvailable() {
+<<<<<<< 1c584115314315810f828b3fe3ed17d578443c44
     return (
       (this.model().getters.isDashboard() || !this.model().getters.isReadonly()) &&
       this.props.displayEllipsisButton
     );
+||||||| 5737aa46f8c238307b5f714b82e44e8491442b3c
+    return (
+      (this.env.model.getters.isDashboard() || !this.env.model.getters.isReadonly()) &&
+      this.props.displayEllipsisButton
+    );
+=======
+    return this.props.displayEllipsisButton;
+>>>>>>> 0c9395f223989dd5062c11e5e6bed59b8820430f
   }
 }

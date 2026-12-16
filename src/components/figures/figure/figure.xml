@@ -9,7 +9,13 @@
         t-att-class="this.figureClass"
         t-on-pointerdown.stop="(ev) => this.onMouseDown(ev)"
         t-on-click="this.onClick"
+<<<<<<< 1c584115314315810f828b3fe3ed17d578443c44
         t-on-contextmenu.prevent.stop="(ev) => !this.model().getters.isReadonly() and this.onContextMenu(ev)"
+||||||| 5737aa46f8c238307b5f714b82e44e8491442b3c
+        t-on-contextmenu.prevent.stop="(ev) => !this.env.model.getters.isReadonly() and this.onContextMenu(ev)"
+=======
+        t-on-contextmenu.prevent.stop="(ev) => this.onContextMenu(ev)"
+>>>>>>> 0c9395f223989dd5062c11e5e6bed59b8820430f
         t-ref="this.figureRef"
         t-att-style="this.figureStyle"
         t-att-data-id="this.props.figureUI.id"
