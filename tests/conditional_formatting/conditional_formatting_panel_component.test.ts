@@ -1408,6 +1408,20 @@ describe("UI of conditional formats", () => {
     ).toEqual(["3.59"]);
   });
 
+  test("CF text rule values are not canonicalized when sending them to the model", async () => {
+    updateLocale(model, FR_LOCALE);
+    await click(fixture, selectors.buttonAdd);
+    await nextTick();
+
+    await setInputValueAndTrigger(selectors.ruleEditor.editor.operatorInput, "ContainsText");
+    await editStandaloneComposer(selectors.ruleEditor.editor.valueInput, "1,2");
+
+    await click(fixture, selectors.buttonSave);
+    const sheetId = model.getters.getActiveSheetId();
+    const lastCf = model.getters.getConditionalFormats(sheetId).at(-1)!;
+    expect((lastCf.rule as CellIsRule).values).toEqual(["1,2"]);
+  });
+
   test("CF date rule values are canonicalized when sending them to the model", async () => {
     updateLocale(model, FR_LOCALE);
     await click(fixture, selectors.buttonAdd);

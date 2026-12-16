@@ -518,6 +518,9 @@ export class ConditionalFormattingEditor extends Component<Props, SpreadsheetChi
       invalid: isInvalid,
       class: "o-sidePanel-composer",
       defaultRangeSheetId: this.env.model.getters.getActiveSheetId(),
+      keepLiteralsAsTyped: ["BeginsWith", "ContainsText", "EndsWith", "NotContains"].includes(
+        this.state.rules.cellIs.operator
+      ),
     };
   }
 
