@@ -20,7 +20,7 @@
             t-att-style="'font-family: ' + font.name"
             t-on-click="() => this.props.onFontChanged(font.name)">
             <span t-out="font.name" class="text-truncate"/>
-            <span class="text-muted" t-out="font.description"/>
+            <span class="text-muted text-nowrap" t-out="font.description"/>
           </div>
         </t>
       </div>
