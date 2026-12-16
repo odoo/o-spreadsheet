@@ -7,6 +7,7 @@ interface TooltipArgs {
   tooltipItem: any;
   backgroundColor?: Color;
   title?: string;
+  caret?: { x: number; y: number };
 }
 
 function makeTestFixture() {
@@ -48,8 +49,8 @@ function openTooltip(chartConfig: ChartJSRuntime, args: TooltipArgs) {
         lines: [tooltip.callbacks.label(args.tooltipItem)],
       },
     ],
-    caretX: 50,
-    caretY: 50,
+    caretX: args.caret?.x ?? 50,
+    caretY: args.caret?.y ?? 50,
     dataPoints: [args.tooltipItem],
     labelColors: [{ backgroundColor: args.backgroundColor || "#FF00FF" }],
   };
@@ -170,5 +171,18 @@ describe("Chart tooltip", () => {
       { x: 0, y: 0 }
     );
     expect(chart.tooltip!.dataPoints.map((point) => point.formattedValue)).toEqual(["10"]);
+  });
+
+  test("Tooltip stays inside the chart area", () => {
+    const model = new Model();
+    createChart(model, { type: "bar" }, "chartId");
+    const runtime = model.getters.getChartRuntime("chartId") as ChartJSRuntime;
+    const tooltipItem = { parsed: { y: 20 }, dataset: { yAxisID: "y", label: "Ds 1" } };
+
+    // Caret of a bar higher than the axis max, outside of the 100x100 chart area
+    const fixture = openTooltip(runtime, { tooltipItem, caret: { x: 150, y: -200 } });
+    const tooltipEl = fixture.querySelector<HTMLElement>(".o-chart-custom-tooltip")!;
+    expect(tooltipEl.style.top).toBe("0px");
+    expect(tooltipEl.style.left).toBe("100px");
   });
 });
