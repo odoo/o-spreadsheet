@@ -26,6 +26,7 @@ export class FontEditor extends OSComponent {
     return {
       anchorRect: getElBoundingRect(this.dropdownRef()),
       positioning: "bottom-left",
+      maxWidth: 300,
     };
   }
 
