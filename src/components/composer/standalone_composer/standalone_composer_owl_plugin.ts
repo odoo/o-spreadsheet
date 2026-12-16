@@ -19,6 +19,7 @@ export interface StandaloneComposerArgs {
   defaultRangeSheetId: UID;
   contextualAutocomplete?: AutoCompleteProviderDefinition;
   getContextualColoredSymbolToken?: (token: Token) => Color;
+  keepLiteralsAsTyped?: boolean;
 }
 
 export class StandaloneComposerPlugin extends AbstractComposerPlugin {
@@ -69,6 +70,9 @@ export class StandaloneComposerPlugin extends AbstractComposerPlugin {
         return token.value;
       })
       .join("");
+    if (this.args().keepLiteralsAsTyped && !content.startsWith("=")) {
+      return { text: content };
+    }
     return { text: localizeContent(content, this.model().getters.getLocale()) };
   }
 
@@ -99,6 +103,9 @@ export class StandaloneComposerPlugin extends AbstractComposerPlugin {
   }
 
   protected getCurrentCanonicalContent(): string {
+    if (this.args().keepLiteralsAsTyped && !this._currentContent().startsWith("=")) {
+      return this._currentContent();
+    }
     return canonicalizeContent(this._currentContent(), this.model().getters.getLocale());
   }
 }
