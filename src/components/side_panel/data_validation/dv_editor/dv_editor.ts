@@ -1,4 +1,12 @@
+<<<<<<< ada8b9dddeb5dc7ae7efc191c4122bb7e065dace
 import { Component, ComponentConstructor, useState } from "@odoo/owl";
+||||||| 2e26f85bd0e12bd0367e98fd5c207ef3ebfeac94
+import { Component, ComponentConstructor, useState } from "@odoo/owl";
+import { Action } from "../../../../actions/action";
+=======
+import { Component, ComponentConstructor, onWillUpdateProps, useState } from "@odoo/owl";
+import { Action } from "../../../../actions/action";
+>>>>>>> 6af71e11f3e183d171fd7a0f666b5b8655f79aa5
 import { zoneToXc } from "../../../../helpers";
 import { canonicalizeContent, localizeDataValidationRule } from "../../../../helpers/locale";
 import {
@@ -67,6 +75,11 @@ export class DataValidationEditor extends Component<Props, SpreadsheetChildEnv> 
         ),
       };
     }
+    onWillUpdateProps(() => {
+      if (!this.env.model.getters.tryGetSheet(this.editingSheetId)) {
+        this.props.onExit();
+      }
+    });
   }
 
   onCriterionTypeChanged(type: DataValidationCriterionType) {
