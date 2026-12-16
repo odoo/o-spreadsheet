@@ -190,6 +190,19 @@ describe("clipboard", () => {
     expect(result).toBeCancelledBecause(CommandResult.EmptyClipboard);
   });
 
+  test("pasting an empty OS clipboard does not clear the target", () => {
+    ({ model, plugin } = makeClipboardPlugin());
+    setCellContent(model, "A1", "hello");
+    const result = plugin.isCommandValid({
+      type: "PASTE_FROM_OS_CLIPBOARD",
+      target: target("A1"),
+      clipboardContent: { text: "" },
+    });
+    expect(result).toBeCancelledBecause(CommandResult.EmptyClipboard);
+    pasteFromOSClipboard(model, "A1", { text: "" });
+    expect(getCellContent(model, "A1")).toBe("hello");
+  });
+
   test("can cut and paste a cell in different sheets", () => {
     ({ model, getPlugin, plugin } = makeClipboardPlugin());
     setCellContent(model, "A1", "a1");

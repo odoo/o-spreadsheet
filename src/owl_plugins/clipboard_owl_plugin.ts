@@ -75,6 +75,13 @@ export class ClipboardPlugin extends OwlPluginWithModel {
         const zones = this.model().getters.getSelectedZones();
         return this.isCutAllowedOn(zones);
       case "PASTE_FROM_OS_CLIPBOARD": {
+        if (
+          !cmd.clipboardContent.text &&
+          !cmd.clipboardContent.data &&
+          !cmd.clipboardContent.imageData
+        ) {
+          return CommandResult.EmptyClipboard;
+        }
         const copiedData = this.convertTextToClipboardData(cmd.clipboardContent.text ?? "");
         const pasteOption = cmd.pasteOption;
         return this.isPasteAllowed(cmd.target, copiedData, { pasteOption, isCutOperation: false });
