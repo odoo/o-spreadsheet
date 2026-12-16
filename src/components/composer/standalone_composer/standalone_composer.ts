@@ -47,6 +47,7 @@ interface Props {
   class?: string;
   invalid?: boolean;
   getContextualColoredSymbolToken?: (token: Token) => Color;
+  keepLiteralsAsTyped?: boolean;
 }
 
 export class StandaloneComposer extends Component<Props, SpreadsheetChildEnv> {
@@ -62,6 +63,7 @@ export class StandaloneComposer extends Component<Props, SpreadsheetChildEnv> {
     class: { type: String, optional: true },
     invalid: { type: Boolean, optional: true },
     getContextualColoredSymbolToken: { type: Function, optional: true },
+    keepLiteralsAsTyped: { type: Boolean, optional: true },
   };
   static components = { Composer };
   static defaultProps = {
@@ -83,6 +85,7 @@ export class StandaloneComposer extends Component<Props, SpreadsheetChildEnv> {
       contextualAutocomplete: this.props.contextualAutocomplete,
       defaultRangeSheetId: this.props.defaultRangeSheetId,
       getContextualColoredSymbolToken: this.props.getContextualColoredSymbolToken,
+      keepLiteralsAsTyped: this.props.keepLiteralsAsTyped,
     }));
     this.standaloneComposerStore = standaloneComposerStore;
     this.composerInterface = {
