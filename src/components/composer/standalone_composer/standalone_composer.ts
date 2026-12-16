@@ -44,6 +44,7 @@ interface Props {
   placeholder?: string;
   class?: string;
   invalid?: boolean;
+  keepLiteralsAsTyped?: boolean;
 }
 
 export class StandaloneComposer extends Component<Props, SpreadsheetChildEnv> {
@@ -56,6 +57,7 @@ export class StandaloneComposer extends Component<Props, SpreadsheetChildEnv> {
     placeholder: { type: String, optional: true },
     class: { type: String, optional: true },
     invalid: { type: Boolean, optional: true },
+    keepLiteralsAsTyped: { type: Boolean, optional: true },
   };
   static components = { Composer };
   static defaultProps = {
@@ -74,6 +76,7 @@ export class StandaloneComposer extends Component<Props, SpreadsheetChildEnv> {
       content: this.props.composerContent,
       contextualAutocomplete: this.props.contextualAutocomplete,
       defaultRangeSheetId: this.props.defaultRangeSheetId,
+      keepLiteralsAsTyped: this.props.keepLiteralsAsTyped,
     }));
     this.standaloneComposerStore = standaloneComposerStore;
     this.composerInterface = {

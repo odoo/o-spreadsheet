@@ -14,6 +14,7 @@ export interface StandaloneComposerArgs {
    */
   defaultRangeSheetId: UID;
   contextualAutocomplete?: AutoCompleteProviderDefinition;
+  keepLiteralsAsTyped?: boolean;
 }
 
 export class StandaloneComposerStore extends AbstractComposerStore {
@@ -49,7 +50,17 @@ export class StandaloneComposerStore extends AbstractComposerStore {
         .join("");
     }
 
+    if (this.args().keepLiteralsAsTyped && !content.startsWith("=")) {
+      return content;
+    }
     return localizeContent(content, this.getters.getLocale());
+  }
+
+  protected getCurrentCanonicalContent(): string {
+    if (this.args().keepLiteralsAsTyped && !this._currentContent.startsWith("=")) {
+      return this._currentContent;
+    }
+    return super.getCurrentCanonicalContent();
   }
 
   stopEdition() {
