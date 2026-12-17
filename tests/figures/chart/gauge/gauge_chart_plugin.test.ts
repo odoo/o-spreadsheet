@@ -121,7 +121,7 @@ describe("datasource tests", function () {
       background: "#123456",
       title: { text: "hello there" },
       metric: "=Sheet1!B1:B4",
-      sectionRule: expect.any(Object),
+      sectionRule: GENERAL_CHART_CREATION_CONTEXT.sectionRule,
       humanize: false,
       annotationText: "This is an annotation text",
       annotationLink: "https://www.odoo.com",
