@@ -186,4 +186,9 @@ export interface CriterionFilter {
   dateValue?: DateCriterionValue;
 }
 
+export interface FilterValue {
+  string: string;
+  checked: boolean;
+}
+
 export type DataFilterValue = ValuesFilter | CriterionFilter;

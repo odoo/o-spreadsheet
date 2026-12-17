@@ -3,15 +3,15 @@
     <Select
       class="'o-filter-criterion-type m-1 mb-2'"
       values="this.criterionOptions"
-      selectedValue="this.state.criterion.type"
+      selectedValue="this.props.criterion.type"
       onChange.bind="this.onCriterionTypeChange"
     />
 
     <t
       t-if="this.criterionComponent"
       t-component="this.criterionComponent"
-      t-key="this.selectedCriterionName"
-      criterion="this.state.criterion"
+      t-key="this.props.criterion.type"
+      criterion="this.props.criterion"
       onCriterionChanged.bind="this.onCriterionChanged"
       disableFormulas="true"
       autofocus="true"

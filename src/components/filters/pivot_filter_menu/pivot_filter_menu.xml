@@ -3,11 +3,11 @@
     <div class="o-filter-menu d-flex flex-column bg-white py-3" t-on-wheel.stop="">
       <div class="o-filter-menu-content">
         <SidePanelCollapsible
-          isInitiallyCollapsed="this.props.filter.filterType !== 'criterion'"
+          isInitiallyCollapsed="!this.isCriterionFilter"
           title.translate="Filter by criterion">
           <t t-set-slot="content">
             <FilterMenuCriterion
-              criterion="this.getFilterCriterionValue()"
+              criterion="this.criterion()"
               onCriterionChanged.bind="this.onCriterionChanged"
               criterionOperators="this.criterionOperators"
             />
@@ -16,13 +16,10 @@
         </SidePanelCollapsible>
 
         <SidePanelCollapsible
-          isInitiallyCollapsed="this.props.filter.filterType === 'criterion'"
+          isInitiallyCollapsed="this.isCriterionFilter"
           title.translate="Filter by values">
           <t t-set-slot="content">
-            <FilterMenuValueList
-              values="this.props.values"
-              onUpdateHiddenValues.bind="this.onUpdateHiddenValues"
-            />
+            <FilterMenuValueList values="this.values" onCheck.bind="this.onCheckValues"/>
           </t>
         </SidePanelCollapsible>
 

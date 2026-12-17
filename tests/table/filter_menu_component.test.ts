@@ -106,6 +106,19 @@ describe("Filter menu component", () => {
       expect(getFilterMenuValues()[0].isChecked).toBe(true);
     });
 
+    test("Unconfirmed changes are kept when the cells change while the menu is open", async () => {
+      await openFilterMenu("A1");
+      await simulateClick(".o-filter-menu-value:nth-of-type(2) .o-checkbox");
+
+      setCellContent(model, "A4", "3");
+      await nextTick();
+      expect(getFilterMenuValues()).toEqual([
+        { value: "(Blanks)", isChecked: true },
+        { value: "1", isChecked: false },
+        { value: "3", isChecked: true },
+      ]);
+    });
+
     test("Uppercase/Lowercase are not displayed twice. Only the first occurrence is displayed", async () => {
       setCellContent(model, "A2", "PercevaL");
       setCellContent(model, "A3", "perceval");
