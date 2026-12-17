@@ -21,6 +21,9 @@ import { ChartDefinition } from "./chart/chart";
 
 import { ConditionalFormat } from "./conditional_formatting";
 
+import { CellPlugin } from "../plugins/core/cell";
+import { MergePlugin } from "../plugins/core/merge";
+import { DepsCommands, DistCommands, Reach } from "../plugins/core_plugin";
 import { ClipboardPasteOptions, ParsedOsClipboardContentWithImageData } from "./clipboard";
 import { DataValidationRule } from "./data_validation";
 import { AnchorOffset, CarouselData, Figure, FigureSize } from "./figure";
@@ -1459,3 +1462,20 @@ export interface EvaluationCommandDispatcher {
     r: Omit<C, "type">
   ): DispatchResult;
 }
+
+type CommandNames<P extends { commands: readonly string[] }> = string extends P["commands"][number]
+  ? never
+  : P["commands"][number];
+
+export type PluginCommands<
+  Plugin extends { new (...args: any[]): any; commands: readonly string[] }
+> = Extract<CoreCommand, { type: CommandNames<Plugin> }>;
+
+type cellCommand = PluginCommands<typeof CellPlugin>;
+type mergeCommand = PluginCommands<typeof MergePlugin>;
+
+type mergeDepsCommand = DepsCommands<typeof MergePlugin>;
+type mergeDepsCommandNames = mergeDepsCommand["type"];
+
+type test = DistCommands<Reach<typeof MergePlugin>>;
+type t2 = Reach<typeof MergePlugin>;

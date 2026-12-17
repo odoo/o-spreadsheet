@@ -1,6 +1,12 @@
 import { CompiledFormula } from "../formulas/compiler";
 import { StateObserver } from "../state_observer";
-import { CommandsHandlers, CoreCommand, CoreCommandDispatcher } from "../types/commands";
+import {
+  CommandsHandlers,
+  CommandsValidators,
+  CoreCommand,
+  CoreCommandDispatcher,
+  PluginCommands,
+} from "../types/commands";
 import { CoreGetters, PluginGetters, RangeAdapterGetters } from "../types/getters";
 import { FormulaProvider, RangeAdapterFunctions, RangeProvider } from "../types/misc";
 import { ModelConfig } from "../types/model";
@@ -34,7 +40,9 @@ import { RangeAdapterPlugin } from "./core/range";
 
 /** Transitive closure of the dependency graph: the plugin itself plus every dependency, recursively.
  *  D caps the recursivity to a given threshold. Resolves to `any` without it */
-type Reach<P extends CorePluginConstructor, D extends unknown[] = []> = D extends { length: 8 }
+export type Reach<P extends CorePluginConstructor, D extends unknown[] = []> = D extends {
+  length: 8;
+}
   ? P
   : P | Reach<P["dependencies"][number], [...D, unknown]>;
 
@@ -43,12 +51,18 @@ type DistGetters<T extends CorePluginConstructor> = T extends CorePluginConstruc
   ? PluginGetters<T>
   : never;
 
+export type DistCommands<T extends CorePluginConstructor> = T extends CorePluginConstructor
+  ? PluginCommands<T>
+  : never;
+
 /**
  * The type of `this.getters` inside a core plugin.
  * Automatically includes the getters of every plugin declared in `Class.dependencies`, transitively.
  */
 export type DepsGetters<Plugin extends CorePluginConstructor> = RangeAdapterGetters &
   UnionToIntersection<DistGetters<Reach<Plugin>>>;
+
+export type DepsCommands<Plugin extends CorePluginConstructor> = DistCommands<Reach<Plugin>>;
 
 export interface CorePluginConfig {
   readonly getters: CoreGetters;
@@ -64,6 +78,7 @@ export interface CorePluginConfig {
 export interface CorePluginConstructor {
   new (config: CorePluginConfig): any;
   getters: readonly string[];
+  commands: readonly string[];
   readonly dependencies: readonly CorePluginConstructor[];
 }
 
@@ -71,6 +86,18 @@ type MissingDependency = { readonly brand: unique symbol };
 
 type ScopedGetters<Plugin extends CorePluginConstructor> = DepsGetters<Plugin> & {
   [key in Exclude<keyof CoreGetters, keyof DepsGetters<Plugin>>]: MissingDependency;
+};
+
+type ScopedCommandsHandler<Plugin extends CorePluginConstructor> = CommandsHandlers<
+  DepsCommands<Plugin>
+> & {
+  [type in Exclude<CoreCommand["type"], DepsCommands<Plugin>["type"]>]?: MissingDependency;
+};
+
+type ScopedCommandsValidator<Plugin extends CorePluginConstructor> = CommandsValidators<
+  DepsCommands<Plugin>
+> & {
+  [type in Exclude<CoreCommand["type"], DepsCommands<Plugin>["type"]>]?: MissingDependency;
 };
 
 /**
@@ -84,7 +111,9 @@ export class CorePlugin<Self extends CorePluginConstructor, State = any>
   implements RangeProvider, FormulaProvider
 {
   protected getters: ScopedGetters<Self>;
-  readonly handlers: CommandsHandlers<CoreCommand> = {};
+  readonly preHandlers: ScopedCommandsHandler<Self> = {};
+  readonly handlers: ScopedCommandsHandler<Self> = {};
+  readonly validators: ScopedCommandsValidator<Self> = {};
   protected dispatch: CoreCommandDispatcher["dispatch"];
   protected canDispatch: CoreCommandDispatcher["dispatch"];
 
