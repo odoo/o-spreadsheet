@@ -47,6 +47,8 @@ type OpenCellPopoverComponent<C extends ComponentConstructor> = {
   Component: C;
   props: PropsOf<InstanceType<C>>;
   cellCorner: PopoverPropsPosition;
+  /** The component is recreated when the key changes */
+  key?: string;
 };
 
 export type CellPopoverComponent<
@@ -61,4 +63,5 @@ export type PositionedCellPopoverComponent<
   props: PropsOf<InstanceType<C>>;
   anchorRect: Rect;
   cellCorner: PopoverPropsPosition;
+  key?: string;
 };

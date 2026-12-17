@@ -1,6 +1,5 @@
-import { onWillUpdateProps, proxy, signal, useListener, useProps } from "@odoo/owl";
+import { computed, proxy, signal, useListener, useProps } from "@odoo/owl";
 import { CellPosition, GenericCriterion } from "../../../..";
-import { deepEquals } from "../../../../helpers/misc";
 import { SpreadsheetPivotRuntimeDefinition } from "../../../../helpers/pivot/spreadsheet_pivot/runtime_definition_spreadsheet_pivot";
 import { SpreadsheetPivot } from "../../../../helpers/pivot/spreadsheet_pivot/spreadsheet_pivot";
 import { toTrimmedLowerCase } from "../../../../helpers/text_helper";
@@ -23,10 +22,6 @@ interface Value {
   scrolledTo?: "top" | "bottom" | undefined;
 }
 
-interface State {
-  values: Value[];
-}
-
 export class PivotFilterEditor extends OSComponent {
   static template = "o-spreadsheet-PivotFilterEditor";
   static components = {
@@ -43,7 +38,7 @@ export class PivotFilterEditor extends OSComponent {
       types.function<(definition: Partial<SpreadsheetPivotCoreDefinition>) => void>(),
   });
 
-  private state!: State;
+  private values = computed(() => proxy(this.getFilterHiddenValues(this.props)));
 
   private buttonFilter = signal.ref();
   private popover!: { isOpen: boolean };
@@ -54,15 +49,7 @@ export class PivotFilterEditor extends OSComponent {
         this.popover.isOpen = false;
       }
     });
-    onWillUpdateProps((nextProps: PropsOf<PivotFilterEditor>) => {
-      if (!deepEquals(nextProps.definition, this.props.definition)) {
-        this.state.values = this.getFilterHiddenValues(nextProps);
-      }
-    });
     this.popover = proxy({ isOpen: false });
-    this.state = proxy({
-      values: this.getFilterHiddenValues(this.props),
-    });
   }
 
   filterCaption() {
@@ -76,7 +63,7 @@ export class PivotFilterEditor extends OSComponent {
     }
 
     const numberOfHiddenValues = this.props.filter.hiddenValues.length;
-    const totalValues = this.state.values.length;
+    const totalValues = this.values().length;
     const numberOfShownValues = totalValues - numberOfHiddenValues;
     if (numberOfHiddenValues === 0) {
       return _t("showing all items");

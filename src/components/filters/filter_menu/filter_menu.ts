@@ -1,6 +1,6 @@
-import { onWillUpdateProps, proxy, usePlugin, useProps } from "@odoo/owl";
+import { proxy, usePlugin, useProps } from "@odoo/owl";
 import { isDateTimeFormat } from "../../../helpers/format/format";
-import { deepCopy, deepEquals } from "../../../helpers/misc";
+import { deepCopy } from "../../../helpers/misc";
 import { interactiveSort } from "../../../helpers/sort_interactive";
 import { toTrimmedLowerCase } from "../../../helpers/text_helper";
 import { positions } from "../../../helpers/zones";
@@ -8,7 +8,6 @@ import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
 import { CellPopoverComponent, PopoverBuilders } from "../../../types/cell_popovers";
 import { CellValueType } from "../../../types/cells";
 import { Position, SortDirection } from "../../../types/misc";
-import { PropsOf } from "../../../types/props_of";
 import {
   CriterionFilter,
   DataFilterValue,
@@ -43,19 +42,12 @@ export class FilterMenu extends OSComponent {
     onClosed: types.function().optional(),
   });
 
-  private state!: State;
+  state!: State;
   private criterionCategory: CriterionCategory = "text";
   private updatedCriterionValue: DataFilterValue | undefined;
   private viewPlugin = usePlugin(ViewportsPlugin);
 
   setup() {
-    onWillUpdateProps((nextProps: PropsOf<FilterMenu>) => {
-      if (!deepEquals(nextProps.filterPosition, this.props.filterPosition)) {
-        this.updatedCriterionValue = undefined;
-        this.criterionCategory = this.getCriterionCategory(nextProps.filterPosition);
-        this.state.values = this.getFilterHiddenValues(nextProps.filterPosition);
-      }
-    });
     this.state = proxy({
       values: this.getFilterHiddenValues(this.props.filterPosition),
     });
@@ -229,6 +221,7 @@ export const FilterMenuPopoverBuilder: PopoverBuilders = {
   onOpen: (position, getters): CellPopoverComponent<typeof FilterMenu> => {
     return {
       isOpen: true,
+      key: `${position.sheetId}-${position.col}-${position.row}`,
       props: { filterPosition: position },
       Component: FilterMenu,
       cellCorner: "bottom-left",
