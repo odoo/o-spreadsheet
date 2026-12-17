@@ -360,7 +360,10 @@ export class FiguresContainer extends Component<SpreadsheetChildEnv> {
       let overlappingCarousel: FigureUI | undefined = undefined;
       const otherFigures = this.getOtherFigures(selectedFigures.map((f) => f.id));
       if (draggedFigure && !selectedFigures.find((f) => f.tag !== "chart")) {
-        overlappingCarousel = this.getCarouselOverlappingChart(draggedFigure, otherFigures);
+        overlappingCarousel = this.getCarouselOverlappingChart(
+          draggedFigure,
+          otherFigures.map((figure) => this.toBottomRightViewport(figure))
+        );
       }
       this.dnd.overlappingCarousel = overlappingCarousel;
 
