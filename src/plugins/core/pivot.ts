@@ -1,6 +1,15 @@
 import { CompiledFormula } from "../../formulas/compiler";
-import { deepCopy, deepEquals, getCanonicalSymbolName } from "../../helpers/misc";
-import { createPivotFormula, getMaxObjectId } from "../../helpers/pivot/pivot_helpers";
+import {
+  deepCopy,
+  deepEquals,
+  getCanonicalSymbolName,
+  removeUndefinedAttributes,
+} from "../../helpers/misc";
+import {
+  createPivotFormula,
+  DEFAULT_PIVOT_STYLE,
+  getMaxObjectId,
+} from "../../helpers/pivot/pivot_helpers";
 import { pivotRegistry } from "../../helpers/pivot/pivot_registry";
 import { SpreadsheetPivotTable } from "../../helpers/pivot/table_spreadsheet_pivot";
 import {
@@ -16,7 +25,7 @@ import { CellPosition, RangeAdapterFunctions, UID } from "../../types/misc";
 
 import { CellValue } from "../../types/cells";
 import { Position } from "../../types/misc";
-import { PivotCoreDefinition, PivotCoreMeasure } from "../../types/pivot";
+import { PivotCoreDefinition, PivotCoreMeasure, PivotStyle } from "../../types/pivot";
 import { Range } from "../../types/range";
 import { WorkbookData } from "../../types/workbook_data";
 import { CorePlugin } from "../core_plugin";
@@ -47,6 +56,7 @@ export class PivotCorePlugin
   static readonly dependencies = [SheetPlugin, NamedRangesPlugin] as const;
   static getters = [
     "getPivotCoreDefinition",
+    "getPivotStyle",
     "getPivotDisplayName",
     "getPivotId",
     "getPivotFormulaId",
@@ -249,6 +259,17 @@ export class PivotCorePlugin
   }
 
   /**
+   * Get the style of a pivot, with every property that the definition leaves out filled in with its
+   * default value.
+   */
+  getPivotStyle(pivotId: UID): Required<PivotStyle> {
+    return {
+      ...DEFAULT_PIVOT_STYLE,
+      ...removeUndefinedAttributes(this.getPivotCoreDefinition(pivotId).style),
+    };
+  }
+
+  /**
    * Get the pivot ID (UID) from the formula ID (the one used in the formula)
    */
   getPivotId(formulaId: string) {
@@ -376,7 +397,7 @@ export class PivotCorePlugin
   }
 
   private resizeSheet(sheetId: UID, { col, row }: Position, table: SpreadsheetPivotTable) {
-    const colLimit = table.getNumberOfDataColumns() + 1; // +1 for the Top-Left
+    const colLimit = table.getNumberOfDataColumns(DEFAULT_PIVOT_STYLE) + 1; // +1 for the Top-Left
     const numberCols = this.getters.getNumberCols(sheetId);
     const deltaCol = numberCols - col;
     if (deltaCol < colLimit) {
@@ -389,7 +410,8 @@ export class PivotCorePlugin
         position: "after",
       });
     }
-    const rowLimit = table.columns.length + table.rows.length;
+    const columns = table.getColumns(DEFAULT_PIVOT_STYLE);
+    const rowLimit = columns.length + table.getNumberOfDataRows(DEFAULT_PIVOT_STYLE);
     const numberRows = this.getters.getNumberRows(sheetId);
     const deltaRow = numberRows - row;
     if (deltaRow < rowLimit) {

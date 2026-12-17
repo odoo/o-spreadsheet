@@ -50,12 +50,27 @@
                   />
                 </div>
               </div>
-              <div class="row mb-2 align-items-center">
-                <div class="col-6">Show measure titles:</div>
+              <div class="row mb-2 align-items-center o-pivot-measure-position">
+                <div class="col-6">Measures in:</div>
+                <div class="col-6 d-flex align-items-center">
+                  <BadgeSelection
+                    choices="this.measurePositionChoices"
+                    onChange="(val) => this.updatePivotStyleProperty('measurePosition', val)"
+                    selectedValue="this.measurePosition"
+                  />
+                </div>
+              </div>
+              <div class="row mb-2 align-items-center" t-att-title="this.showMeasureTitleTooltip">
+                <div
+                  class="col-6"
+                  t-att-class="{'o-disabled-label': this.measurePosition === 'row' }">
+                  Show measure titles:
+                </div>
                 <div class="col-6 d-flex align-items-center">
                   <Checkbox
                     name="'displayMeasuresRow'"
-                    value="this.pivotStyle.displayMeasuresRow ?? this.defaultStyle.displayMeasuresRow"
+                    disabled="this.measurePosition === 'row'"
+                    value="this.displayMeasuresRow"
                     onChange="(val) => this.updatePivotStyleProperty('displayMeasuresRow', val)"
                   />
                 </div>
@@ -65,8 +80,23 @@
                 <div class="col-6 d-flex align-items-center">
                   <Checkbox
                     name="'tabularForm'"
-                    value="this.pivotStyle.tabularForm ?? this.defaultStyle.tabularForm"
+                    value="this.isTabularForm"
                     onChange="(val) => this.updatePivotStyleProperty('tabularForm', val)"
+                  />
+                </div>
+              </div>
+              <div
+                class="row ms-2 mb-2 align-items-center"
+                t-att-title="this.repeatTabularRowHeadersTooltip">
+                <div class="col-6" t-att-class="{'o-disabled-label': !this.isTabularForm }">
+                  Repeat row labels:
+                </div>
+                <div class="col-6 d-flex align-items-center">
+                  <Checkbox
+                    name="'repeatTabularRowHeaders'"
+                    disabled="!this.isTabularForm"
+                    value="this.pivotStyle.repeatTabularRowHeaders ?? this.defaultStyle.repeatTabularRowHeaders"
+                    onChange="(val) => this.updatePivotStyleProperty('repeatTabularRowHeaders', val)"
                   />
                 </div>
               </div>

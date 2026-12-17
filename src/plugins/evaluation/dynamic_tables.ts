@@ -158,11 +158,12 @@ export class DynamicTablesPlugin extends EvaluationPlugin {
     const pivot = this.getters.getPivot(pivotId);
     const pivotTable = pivot.getCollapsedTableStructure();
     const { numberOfRows, numberOfHeaderRows } = pivotTable.getPivotTableDimensions(pivotStyle);
-    const lastVisibleCell = pivotTable.getPivotCells(pivotStyle)[0]?.[numberOfRows - 1];
+    const firstColumnCells = pivotTable.getPivotCells(pivotStyle)[0] ?? [];
     const hasVisibleTotalRow =
       pivotStyle.displayTotals &&
-      lastVisibleCell?.type === "HEADER" &&
-      lastVisibleCell.domain.length === 0;
+      firstColumnCells
+        .slice(0, numberOfRows)
+        .some((cell) => cell.type === "HEADER" && cell.domain.length === 0);
 
     return {
       hasFilters: pivotStyle.hasFilters,

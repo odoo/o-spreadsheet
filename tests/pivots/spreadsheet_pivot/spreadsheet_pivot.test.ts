@@ -2411,6 +2411,33 @@ describe("Spreadsheet Pivot", () => {
       expect(getGrid(model)).not.toMatchObject(tabularPivotGrid);
     });
 
+    test("Can display a pivot in tabular form without repeating the row labels", () => {
+      const model = createModelWithPivot("A1:I22");
+      updatePivot(model, "1", {
+        columns: [],
+        rows: [
+          { fieldName: "Stage", order: "asc" },
+          { fieldName: "Active", order: "asc" },
+        ],
+        measures: [{ id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
+        style: { tabularForm: true, repeatTabularRowHeaders: false },
+      });
+      setCellContent(model, "A25", "=PIVOT(1)");
+
+      // prettier-ignore
+      expect(getGrid(model)).toMatchObject({
+        A27: "New",          B27: "FALSE",             C27: 91000,
+        A28: "",             B28: "TRUE",              C28: 30500,
+        A29: "Proposition",  B29: "FALSE",             C29: 80600,
+        A30: "",             B30: "TRUE",              C30: 9000,
+        A31: "Qualified",    B31: "FALSE",             C31: 83500,
+        A32: "",             B32: "TRUE",              C32: 3800,
+        A33: "Won",          B33: "FALSE",             C33: 2000,
+        A34: "",             B34: "TRUE",              C34: 19800,
+        A35: "Total",        B35: "",                  C35: 320200,
+      });
+    });
+
     test("Pivot in tabular form has no indent/collapse icons", () => {
       const model = createModelWithPivot("A1:I22");
       updatePivot(model, "1", {
@@ -2745,6 +2772,334 @@ describe("Spreadsheet Pivot", () => {
     });
     setCellContent(model, "A25", "=PIVOT(1)");
     expect(getEvaluatedCell(model, "A25").value).toBe("My pivot");
+  });
+
+  describe("Pivot measures in rows", () => {
+    test("Can display measure in the rows of the pivot", () => {
+      const model = createModelWithPivot("A1:I5");
+      updatePivot(model, "1", {
+        columns: [{ fieldName: "Stage" }],
+        rows: [{ fieldName: "Salesperson" }],
+        measures: [
+          { id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" },
+          { id: "__count", fieldName: "__count", aggregator: "sum" },
+        ],
+        style: { measurePosition: "row" },
+      });
+      setCellContent(model, "K1", "=PIVOT(1)");
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "K1:N10")).toEqual([
+        ["My pivot",         "New",        "Won", "Total"     ],
+        ["Kevin",            "",           "",    ""          ],
+        ["Expected Revenue", "$17,500.00", "",    "$17,500.00"],
+        ["Count",            "3",          "",    "3"         ],
+        ["Eden",             "",           "",    ""          ],
+        ["Expected Revenue", "",           "",    ""          ],
+        ["Count",            "",           "1",   "1"         ],
+        ["Total",            "",           "",    ""          ],
+        ["Expected Revenue", "$17,500.00", "",    "$17,500.00"],
+        ["Count",            "3",          "1",   "4"         ],
+      ]);
+    });
+
+    test("Subtotals have a row for each measure with measures in rows", () => {
+      const model = createModelWithPivot("A1:I5");
+      updatePivot(model, "1", {
+        columns: [],
+        rows: [{ fieldName: "Salesperson" }, { fieldName: "Active" }],
+        measures: [
+          { id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" },
+          { id: "__count", fieldName: "__count", aggregator: "sum" },
+        ],
+        style: { measurePosition: "row" },
+      });
+      setCellContent(model, "K1", "=PIVOT(1)");
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "K1:L19")).toEqual([
+        ["My pivot",         "Total"     ],
+        ["Kevin",            ""          ],
+        ["Expected Revenue", "$17,500.00"],
+        ["Count",            "3"         ],
+        ["TRUE",             ""          ],
+        ["Expected Revenue", "$6,500.00" ],
+        ["Count",            "2"         ],
+        ["FALSE",            ""          ],
+        ["Expected Revenue", "$11,000.00"],
+        ["Count",            "1"         ],
+        ["Eden",             ""          ],
+        ["Expected Revenue", ""          ],
+        ["Count",            "1"         ],
+        ["TRUE",             ""          ],
+        ["Expected Revenue", ""          ],
+        ["Count",            "1"         ],
+        ["Total",            ""          ],
+        ["Expected Revenue", "$17,500.00"],
+        ["Count",            "4"         ],
+      ]);
+    });
+
+    test("Can hide the totals with measures in rows", () => {
+      const model = createModelWithPivot("A1:I5");
+      updatePivot(model, "1", {
+        columns: [{ fieldName: "Stage" }],
+        rows: [{ fieldName: "Salesperson" }, { fieldName: "Active" }],
+        measures: [
+          { id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" },
+          { id: "__count", fieldName: "__count", aggregator: "sum" },
+        ],
+        style: { measurePosition: "row", displayTotals: false },
+      });
+      setCellContent(model, "K1", "=PIVOT(1)");
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "K1:M13")).toEqual([
+        ["My pivot",         "New",        "Won"],
+        ["Kevin",            "",           ""   ],
+        ["TRUE",             "",           ""   ],
+        ["Expected Revenue", "$6,500.00",  ""   ],
+        ["Count",            "2",          ""   ],
+        ["FALSE",            "",           ""   ],
+        ["Expected Revenue", "$11,000.00", ""   ],
+        ["Count",            "1",          ""   ],
+        ["Eden",             "",           ""   ],
+        ["TRUE",             "",           ""   ],
+        ["Expected Revenue", "",           ""   ],
+        ["Count",            "",           "1"  ],
+        ["",                 "",           ""   ],
+      ]);
+    });
+
+    test("Can hide the column titles with measures in rows", () => {
+      const model = createModelWithPivot("A1:I5");
+      updatePivot(model, "1", {
+        columns: [],
+        rows: [{ fieldName: "Salesperson" }],
+        measures: [
+          { id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" },
+          { id: "__count", fieldName: "__count", aggregator: "sum" },
+        ],
+        style: { measurePosition: "row", displayColumnHeaders: false },
+      });
+      setCellContent(model, "K1", "=PIVOT(1)");
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "K1:L9")).toEqual([
+        ["Kevin",            ""          ],
+        ["Expected Revenue", "$17,500.00"],
+        ["Count",            "3"         ],
+        ["Eden",             ""          ],
+        ["Expected Revenue", ""          ],
+        ["Count",            "1"         ],
+        ["Total",            ""          ],
+        ["Expected Revenue", "$17,500.00"],
+        ["Count",            "4"         ],
+      ]);
+    });
+
+    test("displayMeasuresRow option has no effect with measures in rows", () => {
+      const model = createModelWithPivot("A1:I5");
+      updatePivot(model, "1", {
+        columns: [],
+        rows: [{ fieldName: "Salesperson" }],
+        measures: [
+          { id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" },
+          { id: "__count", fieldName: "__count", aggregator: "sum" },
+        ],
+        style: { measurePosition: "row" },
+      });
+      setCellContent(model, "K1", "=PIVOT(1)");
+      const grid = getEvaluatedGrid(model, "K1:L10");
+
+      updatePivot(model, "1", { style: { measurePosition: "row", displayMeasuresRow: false } });
+
+      expect(getEvaluatedGrid(model, "K1:L10")).toEqual(grid);
+    });
+
+    test("Without any row group by, the measures are under the grand total", () => {
+      const model = createModelWithPivot("A1:I5");
+      updatePivot(model, "1", {
+        columns: [],
+        rows: [],
+        measures: [
+          { id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" },
+          { id: "__count", fieldName: "__count", aggregator: "sum" },
+        ],
+        style: { measurePosition: "row" },
+      });
+      setCellContent(model, "K1", "=PIVOT(1)");
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "K1:L5")).toEqual([
+        ["My pivot",         "Total"     ],
+        ["Total",            ""          ],
+        ["Expected Revenue", "$17,500.00"],
+        ["Count",            "4"         ],
+        ["",                 ""          ],
+      ]);
+    });
+
+    test("Can limit the number of rows with measures in rows", () => {
+      const model = createModelWithPivot("A1:I5");
+      updatePivot(model, "1", {
+        columns: [],
+        rows: [{ fieldName: "Salesperson" }],
+        measures: [
+          { id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" },
+          { id: "__count", fieldName: "__count", aggregator: "sum" },
+        ],
+        style: { measurePosition: "row", numberOfRows: 3 },
+      });
+      setCellContent(model, "K1", "=PIVOT(1)");
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "K1:L5")).toEqual([
+        ["My pivot",         "Total"     ],
+        ["Kevin",            ""          ],
+        ["Expected Revenue", "$17,500.00"],
+        ["Count",            "3"         ],
+        ["",                 ""          ],
+      ]);
+    });
+
+    test("Can collapse a group with measures in rows", () => {
+      const model = createModelWithPivot("A1:I5");
+      updatePivot(model, "1", {
+        columns: [],
+        rows: [{ fieldName: "Salesperson" }, { fieldName: "Active" }],
+        collapsedDomains: {
+          COL: [],
+          ROW: [[{ type: "char", field: "Salesperson", value: "Kevin" }]],
+        },
+        measures: [
+          { id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" },
+          { id: "__count", fieldName: "__count", aggregator: "sum" },
+        ],
+        style: { measurePosition: "row" },
+      });
+      setCellContent(model, "K1", "=PIVOT(1)");
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "K1:L13")).toEqual([
+        ["My pivot",         "Total"     ],
+        ["Kevin",            ""          ],
+        ["Expected Revenue", "$17,500.00"],
+        ["Count",            "3"         ],
+        ["Eden",             ""          ],
+        ["Expected Revenue", ""          ],
+        ["Count",            "1"         ],
+        ["TRUE",             ""          ],
+        ["Expected Revenue", ""          ],
+        ["Count",            "1"         ],
+        ["Total",            ""          ],
+        ["Expected Revenue", "$17,500.00"],
+        ["Count",            "4"         ],
+      ]);
+    });
+
+    test("Indent is applied correctly when measures are in rows", () => {
+      const model = createModelWithPivot("A1:I5");
+      updatePivot(model, "1", {
+        columns: [],
+        rows: [{ fieldName: "Salesperson" }, { fieldName: "Active" }],
+        collapsedDomains: {
+          COL: [],
+          ROW: [[{ type: "char", field: "Salesperson", value: "Kevin" }]],
+        },
+        measures: [
+          { id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" },
+          { id: "__count", fieldName: "__count", aggregator: "sum" },
+        ],
+        style: { measurePosition: "row" },
+      });
+      setCellContent(model, "K1", "=PIVOT(1)");
+      const sheetId = model.getters.getActiveSheetId();
+
+      const margins = positions(toZone("K1:K13")).map(
+        (position) => model.getters.getCellIcons({ sheetId, ...position })[0]?.margin ?? 0
+      );
+      // "Kevin" has a collapse icon, so its margin is the icon margin
+      expect(margins).toEqual([
+        0, // My pivot
+        GRID_ICON_MARGIN * 2, // Kevin
+        PIVOT_INDENT, // Expected Revenue of Kevin
+        PIVOT_INDENT, // Count of Kevin
+        GRID_ICON_MARGIN * 2, // Eden
+        PIVOT_INDENT, // Expected Revenue of Eden
+        PIVOT_INDENT, // Count of Eden
+        PIVOT_INDENT, // TRUE
+        PIVOT_INDENT * 2, // Expected Revenue of TRUE
+        PIVOT_INDENT * 2, // Count of TRUE
+        0, // Grand total row
+        PIVOT_INDENT, // Expected Revenue of Grand total
+        PIVOT_INDENT, // Count of Grand total
+      ]);
+    });
+
+    test("Tabular form works with measures in rows", () => {
+      const model = createModelWithPivot("A1:I5");
+      updatePivot(model, "1", {
+        columns: [],
+        rows: [{ fieldName: "Salesperson" }, { fieldName: "Active" }],
+        measures: [
+          { id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" },
+          { id: "__count", fieldName: "__count", aggregator: "sum" },
+        ],
+        style: { measurePosition: "row", tabularForm: true },
+      });
+      setCellContent(model, "K1", "=PIVOT(1)");
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "K2:N9")).toEqual([
+        ["Kevin", "TRUE",  "Expected Revenue", "$6,500.00" ],
+        ["Kevin", "TRUE",  "Count",            "2"         ],
+        ["Kevin", "FALSE", "Expected Revenue", "$11,000.00"],
+        ["Kevin", "FALSE", "Count",            "1"         ],
+        ["Eden",  "TRUE",  "Expected Revenue", ""          ],
+        ["Eden",  "TRUE",  "Count",            "1"         ],
+        ["Total", "",      "Expected Revenue", "$17,500.00"],
+        ["Total", "",      "Count",            "4"         ],
+      ]);
+    });
+
+    test("Can use tabular form without repeated headers with measures in rows", () => {
+      const model = createModelWithPivot("A1:I5");
+      updatePivot(model, "1", {
+        columns: [],
+        rows: [{ fieldName: "Salesperson" }, { fieldName: "Active" }],
+        measures: [
+          { id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" },
+          { id: "__count", fieldName: "__count", aggregator: "sum" },
+        ],
+        style: { measurePosition: "row", tabularForm: true, repeatTabularRowHeaders: false },
+      });
+      setCellContent(model, "K1", "=PIVOT(1)");
+      // prettier-ignore
+      expect(getEvaluatedGrid(model, "K2:N9")).toEqual([
+        ["Kevin", "TRUE",  "Expected Revenue", "$6,500.00" ],
+        ["",      "",      "Count",            "2"         ],
+        ["",      "FALSE", "Expected Revenue", "$11,000.00"],
+        ["",      "",      "Count",            "1"         ],
+        ["Eden",  "TRUE",  "Expected Revenue", ""          ],
+        ["",      "",      "Count",            "1"         ],
+        ["Total", "",      "Expected Revenue", "$17,500.00"],
+        ["",      "",      "Count",            "4"         ],
+      ]);
+    });
+
+    test("Splitting the pivot into cell formulas keeps the measures in the rows", () => {
+      const model = createModelWithPivot("A1:I5");
+      updatePivot(model, "1", {
+        columns: [],
+        rows: [{ fieldName: "Salesperson" }],
+        measures: [
+          { id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" },
+          { id: "__count", fieldName: "__count", aggregator: "sum" },
+        ],
+        style: { measurePosition: "row" },
+      });
+      setCellContent(model, "K1", "=PIVOT(1)");
+      const dynamicGrid = removeFalsyAttributes(getGrid(model, "K1:L10"));
+      const sheetId = model.getters.getActiveSheetId();
+
+      model.dispatch("SPLIT_PIVOT_FORMULA", { sheetId, col: 10, row: 0, pivotId: "1" });
+
+      delete dynamicGrid["K1"]; // the pivot title is removed in split
+      expect(removeFalsyAttributes(getGrid(model, "K1:L10"))).toMatchObject(dynamicGrid);
+    });
   });
 });
 

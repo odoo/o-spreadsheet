@@ -391,12 +391,47 @@ exports[`Spreadsheet pivot side panel It should correctly be displayed 1`] = `
                         </div>
                       </div>
                       <div
-                        class="row mb-2 align-items-center"
+                        class="row mb-2 align-items-center o-pivot-measure-position"
                       >
                         <div
                           class="col-6"
                         >
-                          Show measure titles:
+                          Measures in:
+                        </div>
+                        <div
+                          class="col-6 d-flex align-items-center"
+                        >
+                          <div
+                            class="d-flex w-100 o-badge-selection"
+                          >
+                            <button
+                              class="flex-grow-1 o-button selected"
+                              data-id="col"
+                            >
+                              
+                              Columns
+                              
+                            </button>
+                            <button
+                              class="flex-grow-1 o-button"
+                              data-id="row"
+                            >
+                              
+                              Rows
+                              
+                            </button>
+                            
+                          </div>
+                        </div>
+                      </div>
+                      <div
+                        class="row mb-2 align-items-center"
+                        title=""
+                      >
+                        <div
+                          class="col-6"
+                        >
+                           Show measure titles: 
                         </div>
                         <div
                           class="col-6 d-flex align-items-center"
@@ -432,6 +467,32 @@ exports[`Spreadsheet pivot side panel It should correctly be displayed 1`] = `
                             <input
                               class="me-2 flex-shrink-0 border"
                               name="tabularForm"
+                              type="checkbox"
+                            />
+                            
+                          </label>
+                        </div>
+                      </div>
+                      <div
+                        class="row ms-2 mb-2 align-items-center"
+                        title="Only available in tabular form"
+                      >
+                        <div
+                          class="col-6 o-disabled-label"
+                        >
+                           Repeat row labels: 
+                        </div>
+                        <div
+                          class="col-6 d-flex align-items-center"
+                        >
+                          <label
+                            class="o-checkbox d-flex align-items-center text-muted"
+                            role="button"
+                          >
+                            <input
+                              class="me-2 flex-shrink-0 border"
+                              disabled=""
+                              name="repeatTabularRowHeaders"
                               type="checkbox"
                             />
                             
@@ -1359,12 +1420,47 @@ exports[`Spreadsheet pivot side panel It should display only the selection input
                         </div>
                       </div>
                       <div
-                        class="row mb-2 align-items-center"
+                        class="row mb-2 align-items-center o-pivot-measure-position"
                       >
                         <div
                           class="col-6"
                         >
-                          Show measure titles:
+                          Measures in:
+                        </div>
+                        <div
+                          class="col-6 d-flex align-items-center"
+                        >
+                          <div
+                            class="d-flex w-100 o-badge-selection"
+                          >
+                            <button
+                              class="flex-grow-1 o-button selected"
+                              data-id="col"
+                            >
+                              
+                              Columns
+                              
+                            </button>
+                            <button
+                              class="flex-grow-1 o-button"
+                              data-id="row"
+                            >
+                              
+                              Rows
+                              
+                            </button>
+                            
+                          </div>
+                        </div>
+                      </div>
+                      <div
+                        class="row mb-2 align-items-center"
+                        title=""
+                      >
+                        <div
+                          class="col-6"
+                        >
+                           Show measure titles: 
                         </div>
                         <div
                           class="col-6 d-flex align-items-center"
@@ -1400,6 +1496,32 @@ exports[`Spreadsheet pivot side panel It should display only the selection input
                             <input
                               class="me-2 flex-shrink-0 border"
                               name="tabularForm"
+                              type="checkbox"
+                            />
+                            
+                          </label>
+                        </div>
+                      </div>
+                      <div
+                        class="row ms-2 mb-2 align-items-center"
+                        title="Only available in tabular form"
+                      >
+                        <div
+                          class="col-6 o-disabled-label"
+                        >
+                           Repeat row labels: 
+                        </div>
+                        <div
+                          class="col-6 d-flex align-items-center"
+                        >
+                          <label
+                            class="o-checkbox d-flex align-items-center text-muted"
+                            role="button"
+                          >
+                            <input
+                              class="me-2 flex-shrink-0 border"
+                              disabled=""
+                              name="repeatTabularRowHeaders"
                               type="checkbox"
                             />
                             

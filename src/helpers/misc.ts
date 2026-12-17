@@ -532,6 +532,22 @@ export function removeFalsyAttributes<T extends Object | undefined | null>(obj: 
 }
 
 /**
+ * Return an object with all the keys in the object that have an undefined value removed.
+ */
+export function removeUndefinedAttributes<T extends Object | undefined | null>(obj: T): T {
+  if (!obj) {
+    return obj;
+  }
+  const cleanObject = { ...obj };
+  for (const key of Object.keys(cleanObject)) {
+    if (cleanObject[key] === undefined) {
+      delete cleanObject[key];
+    }
+  }
+  return cleanObject;
+}
+
+/**
  * Equivalent to "\s" in regexp, minus the new lines characters
  *
  * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_Expressions/Character_Classes
@@ -586,6 +602,23 @@ export function isConsecutive(iterable: Iterable<number>): boolean {
  */
 export function memoize<T extends any[], U>(func: (...args: T) => U): (...args: T) => U {
   const cache = new Map<any, U>();
+  const funcName = func.name ? func.name + " (memoized)" : "memoized";
+  return {
+    [funcName](...args: T) {
+      if (!cache.has(args[0])) {
+        cache.set(args[0], func(...args));
+      }
+      return cache.get(args[0])!;
+    },
+  }[funcName];
+}
+
+/**
+ * Creates a version of the function that's memoized on the value of its first argument, if any. Uses a WeakMap for caching,
+ * which means that the keys must be objects and not primitive values.
+ */
+export function weakMapMemoize<T extends any[], U>(func: (...args: T) => U): (...args: T) => U {
+  const cache = new WeakMap<any, U>();
   const funcName = func.name ? func.name + " (memoized)" : "memoized";
   return {
     [funcName](...args: T) {

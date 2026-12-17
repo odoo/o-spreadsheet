@@ -925,7 +925,7 @@ export const PIVOT = {
     const coreDefinition = this.getters.getPivotCoreDefinition(pivotId);
 
     const pivotStyle = getPivotStyleFromFnArgs(
-      coreDefinition,
+      this.getters.getPivotStyle(pivotId),
       rowCount,
       includeTotal,
       includeColumnHeaders,
@@ -948,8 +948,9 @@ export const PIVOT = {
       return error;
     }
     const table = pivot.getCollapsedTableStructure();
-    if (table.numberOfCells > PIVOT_MAX_NUMBER_OF_CELLS) {
-      return new EvaluationError(getPivotTooBigErrorMessage(table.numberOfCells, this.locale));
+    const numberOfCells = table.getNumberOfCells(pivotStyle);
+    if (numberOfCells > PIVOT_MAX_NUMBER_OF_CELLS) {
+      return new EvaluationError(getPivotTooBigErrorMessage(numberOfCells, this.locale));
     }
     const cells = table.getPivotCells(pivotStyle);
 
@@ -978,6 +979,10 @@ export const PIVOT = {
             result[col].push(pivot.getPivotCellValueAndFormat(pivotCell.measure, pivotCell.domain));
             break;
           case "ROW_GROUP_NAME":
+            if (pivotCell.rowField === "measure") {
+              result[col].push({ value: _t("Measure") });
+              break;
+            }
             const fieldName = pivot.definition.rows.find(
               (row) => row.nameWithGranularity === pivotCell.rowField
             )?.displayName;

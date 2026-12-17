@@ -25,9 +25,11 @@ import {
   PivotDomain,
   PivotField,
   PivotFields,
+  PivotNode,
   PivotSortedColumn,
   PivotStyle,
   PivotTableCell,
+  PivotTableGroup,
 } from "../../types/pivot";
 import { Pivot } from "../../types/pivot_runtime";
 import { SpreadsheetActionEnv } from "../../types/spreadsheet_env";
@@ -47,6 +49,8 @@ export const DEFAULT_PIVOT_STYLE: Required<PivotStyle> = {
   bandedColumns: false,
   hasFilters: false,
   tabularForm: false,
+  repeatTabularRowHeaders: true,
+  measurePosition: "col",
 };
 
 const AGGREGATOR_NAMES = {
@@ -474,7 +478,7 @@ export function togglePivotCollapse(position: CellPosition, env: SpreadsheetActi
 }
 
 export function getPivotStyleFromFnArgs(
-  definition: PivotCoreDefinition,
+  pivotStyle: Required<PivotStyle>,
   rowCountArg: Maybe<FunctionResultObject | CellValue>,
   includeTotalArg: Maybe<FunctionResultObject | CellValue>,
   includeColumnHeadersArg: Maybe<FunctionResultObject | CellValue>,
@@ -482,41 +486,22 @@ export function getPivotStyleFromFnArgs(
   includeMeasuresRowArg: Maybe<FunctionResultObject | CellValue>,
   locale: Locale
 ): Required<PivotStyle> {
-  const style = definition.style;
-
-  const numberOfRows =
-    rowCountArg !== undefined
-      ? toNumber(rowCountArg, locale)
-      : style?.numberOfRows ?? DEFAULT_PIVOT_STYLE.numberOfRows;
-  const numberOfColumns =
-    columnCountArg !== undefined
-      ? toNumber(columnCountArg, locale)
-      : style?.numberOfColumns ?? DEFAULT_PIVOT_STYLE.numberOfColumns;
-
-  const displayTotals =
-    includeTotalArg !== undefined
-      ? toBoolean(includeTotalArg)
-      : style?.displayTotals ?? DEFAULT_PIVOT_STYLE.displayTotals;
-  const displayColumnHeaders =
-    includeColumnHeadersArg !== undefined
-      ? toBoolean(includeColumnHeadersArg)
-      : style?.displayColumnHeaders ?? DEFAULT_PIVOT_STYLE.displayColumnHeaders;
-  const displayMeasuresRow =
-    includeMeasuresRowArg !== undefined
-      ? toBoolean(includeMeasuresRowArg)
-      : style?.displayMeasuresRow ?? DEFAULT_PIVOT_STYLE.displayMeasuresRow;
-
   return {
-    numberOfRows,
-    numberOfColumns,
-    displayTotals,
-    displayColumnHeaders,
-    displayMeasuresRow,
-    tableStyleId: style?.tableStyleId || DEFAULT_PIVOT_STYLE.tableStyleId,
-    bandedRows: style?.bandedRows ?? DEFAULT_PIVOT_STYLE.bandedRows,
-    bandedColumns: style?.bandedColumns ?? DEFAULT_PIVOT_STYLE.bandedColumns,
-    hasFilters: style?.hasFilters ?? DEFAULT_PIVOT_STYLE.hasFilters,
-    tabularForm: style?.tabularForm ?? DEFAULT_PIVOT_STYLE.tabularForm,
+    ...pivotStyle,
+    numberOfRows:
+      rowCountArg !== undefined ? toNumber(rowCountArg, locale) : pivotStyle.numberOfRows,
+    numberOfColumns:
+      columnCountArg !== undefined ? toNumber(columnCountArg, locale) : pivotStyle.numberOfColumns,
+    displayTotals:
+      includeTotalArg !== undefined ? toBoolean(includeTotalArg) : pivotStyle.displayTotals,
+    displayColumnHeaders:
+      includeColumnHeadersArg !== undefined
+        ? toBoolean(includeColumnHeadersArg)
+        : pivotStyle.displayColumnHeaders,
+    displayMeasuresRow:
+      includeMeasuresRowArg !== undefined
+        ? toBoolean(includeMeasuresRowArg)
+        : pivotStyle.displayMeasuresRow,
   };
 }
 
@@ -565,4 +550,37 @@ export function changeCalculatedMeasuresOnMeasureChange(
       computedBy: { ...measure.computedBy, formula: newFormula },
     };
   });
+}
+
+export function getDomainWithMeasures(
+  group: PivotTableGroup,
+  fieldsType: Record<string, string | undefined>
+): PivotDomain {
+  return group.fields.map((fieldWithGranularity, i) =>
+    getDomainNode(fieldWithGranularity, group.values[i], fieldsType)
+  );
+}
+
+/**
+ * Get the pivot domain node for a given field and group value.
+ */
+export function getDomainNode(
+  fieldWithGranularity: string,
+  groupValue: CellValue,
+  fieldsType: Record<string, string | undefined>
+): PivotNode {
+  if (fieldWithGranularity === "measure") {
+    return {
+      type: "char",
+      field: fieldWithGranularity,
+      value: toNormalizedPivotValue({ displayName: "measure", type: "char" }, groupValue),
+    };
+  }
+  const { fieldName, granularity } = parseDimension(fieldWithGranularity);
+  const type = fieldsType[fieldName] || "char";
+  return {
+    type,
+    field: fieldWithGranularity,
+    value: toNormalizedPivotValue({ displayName: fieldName, type, granularity }, groupValue),
+  };
 }

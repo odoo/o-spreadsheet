@@ -180,6 +180,43 @@ describe("Pivot table style", () => {
     });
   });
 
+  test("Measure header style is not applied when the measures are in the rows", () => {
+    tableStyle.wholeTable = { style: wholePivotStyle };
+    tableStyle.headerRow = { style: headerRowStyle };
+    tableStyle.measureHeader = { style: measureHeaderStyle };
+
+    updatePivot(model, "1", {
+      rows: [{ fieldName: "Created on", granularity: "year" }],
+      style: { tableStyleId: "TestStyle", measurePosition: "row" },
+    });
+
+    // prettier-ignore
+    expect(getGridStyle(model)).toMatchObject({
+      A25: headerRowStyle,          B25: headerRowStyle,        // Header Row
+      A26: wholePivotStyle,         B26: wholePivotStyle,       // Created on - Year (2024)
+      A27: wholePivotStyle,         B27: wholePivotStyle,       // Expected Revenue
+    });
+  });
+
+  test("Header style applies to every header row with measures in rows", () => {
+    tableStyle.wholeTable = { style: wholePivotStyle };
+    tableStyle.headerRow = { style: headerRowStyle };
+
+    updatePivot(model, "1", {
+      columns: [{ fieldName: "Created on", granularity: "year" }, { fieldName: "Active" }],
+      rows: [{ fieldName: "Stage" }],
+      style: { tableStyleId: "TestStyle", measurePosition: "row" },
+    });
+
+    // prettier-ignore
+    expect(getGridStyle(model, "A25:B28")).toEqual({
+      A25: headerRowStyle,          B25: headerRowStyle,        // Created on - Year (2024)
+      A26: headerRowStyle,          B26: headerRowStyle,        // Active (TRUE)
+      A27: wholePivotStyle,         B27: wholePivotStyle,       // Stage (New)
+      A28: wholePivotStyle,         B28: wholePivotStyle,       // Expected Revenue
+    });
+  });
+
   test("Header style is not displayed if the headers are not displayed", () => {
     tableStyle.wholeTable = { style: wholePivotStyle };
     tableStyle.headerRow = { style: headerRowStyle };
@@ -237,6 +274,98 @@ describe("Pivot table style", () => {
       A26: headerRowStyle,          B26: headerRowStyle,
       A27: wholePivotStyle,         B27: wholePivotStyle,
       A28: wholePivotStyle,         B28: wholePivotStyle,
+    });
+  });
+
+  test("The measure column has a row header style in tabular form", () => {
+    tableStyle.wholeTable = { style: wholePivotStyle };
+    tableStyle.mainSubHeaderRow = { style: mainSubHeaderRowStyle };
+    tableStyle.firstAlternatingSubHeaderRow = { style: firstAlternatingSubHeaderRow };
+    tableStyle.secondAlternatingSubHeaderRow = { style: secondAlternatingSubHeaderRow };
+
+    updatePivot(model, "1", {
+      rows: [{ fieldName: "Created on", granularity: "year" }, { fieldName: "Stage" }],
+      measures: [{ id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" }],
+      style: { tableStyleId: "TestStyle", tabularForm: true, measurePosition: "row" },
+    });
+
+    // prettier-ignore
+    expect(getGridStyle(model, "A26:D26")).toEqual({
+      A26: mainSubHeaderRowStyle,         // Created on - Year
+      B26: firstAlternatingSubHeaderRow,  // Stage
+      C26: secondAlternatingSubHeaderRow, // Measure
+      D26: wholePivotStyle,               // value
+    });
+  });
+
+  test("Grand total rows are styled when a row of the grand total is hidden", () => {
+    tableStyle.wholeTable = { style: wholePivotStyle };
+    tableStyle.mainSubHeaderRow = { style: mainSubHeaderRowStyle };
+    tableStyle.firstAlternatingSubHeaderRow = { style: firstAlternatingSubHeaderRow };
+    tableStyle.totalRow = { style: totalRowStyle };
+
+    updatePivot(model, "1", {
+      rows: [{ fieldName: "Created on", granularity: "year" }, { fieldName: "Stage" }],
+      measures: [
+        { id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" },
+        { id: "count:count", fieldName: "__count", aggregator: "count" },
+      ],
+      style: { tableStyleId: "TestStyle", tabularForm: true, measurePosition: "row" },
+    });
+
+    hideRows(model, [33]); // Hide the "Expected Revenue" grand total row
+
+    // prettier-ignore
+    expect(getGridStyle(model, "A32:D35")).toEqual({
+      A32: mainSubHeaderRowStyle,   B32: firstAlternatingSubHeaderRow, C32: wholePivotStyle,  D32: wholePivotStyle,  // 2024 / Qualified / Expected Revenue
+      A33: mainSubHeaderRowStyle,   B33: firstAlternatingSubHeaderRow, C33: wholePivotStyle,  D33: wholePivotStyle,  //                   / Count
+      A34: {},                      B34: {},                           C34: {},               D34: {},               // [HIDDEN] Total / Expected Revenue
+      A35: totalRowStyle,           B35: totalRowStyle,                C35: totalRowStyle,    D35: totalRowStyle,    // Total / Count
+    });
+  });
+
+  test("Grand totals rows do not have header row style with measures in rows", () => {
+    tableStyle.mainSubHeaderRow = { style: mainSubHeaderRowStyle };
+    tableStyle.firstAlternatingSubHeaderRow = { style: firstAlternatingSubHeaderRow };
+    tableStyle.totalRow = { style: { bold: true } };
+
+    updatePivot(model, "1", {
+      rows: [{ fieldName: "Stage" }],
+      style: { tableStyleId: "TestStyle", measurePosition: "row" },
+    });
+
+    // prettier-ignore
+    expect(getGridStyle(model, "A32:B35")).toEqual({
+      A32: mainSubHeaderRowStyle,   B32: mainSubHeaderRowStyle, // Stage (Qualified)
+      A33: {},                      B33: {},                    // Expected Revenue
+      A34: { bold: true },          B34: { bold: true },        // Total
+      A35: { bold: true },          B35: { bold: true },        // Expected Revenue
+    });
+  });
+
+  test("All the grand total rows are styled when the row labels are not repeated", () => {
+    tableStyle.totalRow = { style: totalRowStyle };
+
+    updatePivot(model, "1", {
+      rows: [{ fieldName: "Created on", granularity: "year" }, { fieldName: "Stage" }],
+      measures: [
+        { id: "revenue:sum", fieldName: "Expected Revenue", aggregator: "sum" },
+        { id: "count:count", fieldName: "__count", aggregator: "count" },
+      ],
+      style: {
+        tableStyleId: "TestStyle",
+        tabularForm: true,
+        repeatTabularRowHeaders: false,
+        measurePosition: "row",
+      },
+    });
+
+    expect(getTables(model, sheetId)[0]).toMatchObject({ config: { totalRow: true } });
+    // prettier-ignore
+    expect(getGridStyle(model, "A33:D35")).toEqual({
+      A33: {},             B33: {},             C33: {},             D33: {},             // Qualified / Count
+      A34: totalRowStyle,  B34: totalRowStyle,  C34: totalRowStyle,  D34: totalRowStyle,  // Total / Expected Revenue
+      A35: totalRowStyle,  B35: totalRowStyle,  C35: totalRowStyle,  D35: totalRowStyle,  //       / Count
     });
   });
 

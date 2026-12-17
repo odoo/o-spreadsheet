@@ -17,7 +17,8 @@ import {
   PIVOT_INDENT,
 } from "../constants";
 import { deepEquals } from "../helpers/misc";
-import { DEFAULT_PIVOT_STYLE, togglePivotCollapse } from "../helpers/pivot/pivot_helpers";
+import { togglePivotCollapse } from "../helpers/pivot/pivot_helpers";
+import { isColumnMeasureHeader } from "../helpers/pivot/pivot_menu_items";
 import { computeTextFontSizeInPixels } from "../helpers/text_helper";
 import { Getters } from "../types/getters";
 import { ImageSVG } from "../types/image";
@@ -139,7 +140,19 @@ iconsOnCellRegistry.add("pivot_collapse", (getters, position) => {
   }
   const pivotCell = getters.getPivotCellFromPosition(position);
   const definition = getters.getPivotCoreDefinition(pivotId);
-  const tabularForm = definition.style?.tabularForm ?? DEFAULT_PIVOT_STYLE.tabularForm;
+  const { tabularForm, measurePosition } = getters.getPivotStyle(pivotId);
+
+  if (!tabularForm && measurePosition === "row" && pivotCell.type === "MEASURE_HEADER") {
+    const indent = Math.max(1, pivotCell.domain.length) * PIVOT_INDENT;
+    return {
+      type: "pivot_collapse",
+      priority: 4,
+      horizontalAlign: "left",
+      size: !getters.isDashboard() && definition.rows.length > 1 ? PIVOT_COLLAPSE_ICON_SIZE : 0,
+      margin: indent,
+      position,
+    };
+  }
 
   if (!tabularForm && pivotCell.type === "HEADER" && pivotId && pivotCell.domain.length) {
     const isDashboard = getters.isDashboard();
@@ -174,8 +187,7 @@ iconsOnCellRegistry.add("pivot_dashboard_sorting", (getters, position) => {
   if (!getters.isDashboard()) {
     return undefined;
   }
-  const pivotCell = getters.getPivotCellFromPosition(position);
-  if (pivotCell.type !== "MEASURE_HEADER") {
+  if (!isColumnMeasureHeader(getters, position)) {
     return undefined;
   }
   const sortDirection = getters.getPivotCellSortDirection(position);

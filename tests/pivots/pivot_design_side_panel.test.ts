@@ -4,6 +4,7 @@ import { SidePanels } from "../../src/components/side_panel/side_panels/side_pan
 import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { setCellContent } from "../test_helpers/commands_helpers";
 import { click, setInputValueAndTrigger, simulateClick } from "../test_helpers/dom_helper";
+import { getEvaluatedGrid } from "../test_helpers/getters_helpers";
 import {
   mockNotificationMethods,
   mountComponent,
@@ -100,6 +101,36 @@ describe("Spreadsheet pivot side panel", () => {
     });
   });
 
+  test("Can choose to repeat the row labels only in tabular form", async () => {
+    const selector = "input[name='repeatTabularRowHeaders']";
+    expect(selector).toHaveValue(true);
+    expect(fixture.querySelector<HTMLInputElement>(selector)!.disabled).toBe(true);
+
+    await simulateClick("input[name='tabularForm']");
+    expect(fixture.querySelector<HTMLInputElement>(selector)!.disabled).toBe(false);
+
+    await simulateClick(selector);
+    expect(model.getters.getPivotCoreDefinition("1").style?.repeatTabularRowHeaders).toBe(false);
+    expect(selector).toHaveValue(false);
+  });
+
+  test("Can move the measures to the rows with the side panel", async () => {
+    expect(".o-pivot-measure-position .selected").toHaveAttribute("data-id", "col");
+
+    await click(fixture, ".o-pivot-measure-position button[data-id='row']");
+
+    expect(model.getters.getPivotCoreDefinition("1").style?.measurePosition).toBe("row");
+    expect(".o-pivot-measure-position .selected").toHaveAttribute("data-id", "row");
+  });
+
+  test("The measure titles option is disabled when measures are in rows", async () => {
+    await click(fixture, ".o-pivot-measure-position button[data-id='row']");
+    expect("input[name='displayMeasuresRow']").toHaveAttribute("disabled", "");
+
+    await click(fixture, ".o-pivot-measure-position button[data-id='col']");
+    expect("input[name='displayMeasuresRow']").not.toHaveAttribute("disabled", "");
+  });
+
   test("Editing the pivot style will warn the user if the sheet has only static pivot cells", async () => {
     setCellContent(model, "E1", "=PIVOT.HEADER(1)");
     await setInputValueAndTrigger("input.o-pivot-n-of-rows", "12");
@@ -132,6 +163,32 @@ describe("Spreadsheet pivot side panel", () => {
       numberOfColumns: undefined,
     });
     jest.useRealTimers();
+  });
+
+  test("Clearing a number input restores the default of that style property", async () => {
+    updatePivot(model, "1", {
+      rows: [{ fieldName: "Customer" }],
+      measures: [{ id: "Amount:sum", fieldName: "Amount", aggregator: "sum" }],
+      style: { numberOfRows: 1 },
+    });
+    setCellContent(model, "E1", "=PIVOT(1)");
+    await nextTick();
+    expect(getEvaluatedGrid(model, "E3:F5")).toEqual([
+      ["Alice", "10"],
+      ["", ""],
+      ["", ""],
+    ]);
+
+    useJestFakeTimers();
+    await setInputValueAndTrigger("input.o-pivot-n-of-rows", "");
+    jest.advanceTimersByTime(1000);
+    jest.useRealTimers();
+
+    expect(getEvaluatedGrid(model, "E3:F5")).toEqual([
+      ["Alice", "10"],
+      ["Bob", "20"],
+      ["Total", "30"],
+    ]);
   });
 
   test("Can pick a pivot table style with both the picker and the popover", async () => {

@@ -20,6 +20,7 @@ import { cellPositions } from "../zones";
 import { domainToColRowDomain } from "./pivot_domain_helpers";
 import {
   addDimensionToPivotDefinition,
+  DEFAULT_PIVOT_STYLE,
   getCustomFieldWithParentField,
   getUniquePivotGroupName,
   removePivotGroupsContainingValues,
@@ -354,10 +355,7 @@ function getPivotCellCollapseState(
   const pivot = getters.getPivot(pivotId);
   const table = pivot.getExpandedTableStructure();
   const depth = pivotCell.domain.length - 1;
-  const siblingDomains =
-    pivotCell.dimension === "ROW"
-      ? table.getRowDomainsAtDepth(depth)
-      : table.getColumnDomainsAtDepth(depth);
+  const siblingDomains = table.getDomainsAtDepth(pivotCell.dimension, depth);
 
   return { isPivotGroup: true, isCollapsed, pivotCell, pivotId, siblingDomains };
 }
@@ -373,6 +371,15 @@ export function canSortPivot(getters: Getters, position: CellPosition): boolean 
   }
   const pivotCell = getters.getPivotCellFromPosition(position);
   return pivotCell.type === "VALUE" || pivotCell.type === "MEASURE_HEADER";
+}
+
+export function isColumnMeasureHeader(getters: Getters, position: CellPosition): boolean {
+  const pivotCell = getters.getPivotCellFromPosition(position);
+  if (pivotCell.type !== "MEASURE_HEADER") {
+    return false;
+  }
+  const pivotStyle = getters.getPivotStyleAtPosition(position)?.pivotStyle;
+  return (pivotStyle ?? DEFAULT_PIVOT_STYLE).measurePosition === "col";
 }
 
 export function sortPivot(

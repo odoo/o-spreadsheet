@@ -1,6 +1,6 @@
 import { PIVOT_INSERT_TABLE_STYLE_ID, PIVOT_STATIC_TABLE_CONFIG } from "../../constants";
 import { getUniqueText, range, sanitizeSheetName } from "../../helpers/misc";
-import { createPivotFormula } from "../../helpers/pivot/pivot_helpers";
+import { createPivotFormula, DEFAULT_PIVOT_STYLE } from "../../helpers/pivot/pivot_helpers";
 import { SpreadsheetPivotTable } from "../../helpers/pivot/table_spreadsheet_pivot";
 import { pivotTableStyleIdToTableStyleId } from "../../helpers/pivot_table_presets";
 import { getZoneArea, positionToZone } from "../../helpers/zones";
@@ -13,7 +13,7 @@ import {
   SplitPivotFormulaCommand,
 } from "../../types/commands";
 import { CellPosition, HeaderIndex, UID } from "../../types/misc";
-import { PivotTableData } from "../../types/pivot";
+import { PivotStyle, PivotTableData } from "../../types/pivot";
 import { UIPlugin } from "../ui_plugin";
 
 export class InsertPivotPlugin extends UIPlugin {
@@ -151,8 +151,11 @@ export class InsertPivotPlugin extends UIPlugin {
   ) {
     const { cols, rows, measures, fieldsType } = table;
     const pivotTable = new SpreadsheetPivotTable(cols, rows, measures, fieldsType || {});
-    const numberOfHeaders = pivotTable.columns.length - 1;
-    this.resizeSheet(sheetId, col, row, pivotTable);
+    const pivotStyle =
+      mode === "dynamic" ? this.getters.getPivotStyle(pivotId) : DEFAULT_PIVOT_STYLE;
+    const columns = pivotTable.getColumns(pivotStyle);
+    const numberOfHeaders = columns.length - 1;
+    this.resizeSheet(sheetId, col, row, pivotTable, pivotStyle);
 
     if (mode === "dynamic") {
       this.dispatch("UPDATE_CELL", {
@@ -171,9 +174,9 @@ export class InsertPivotPlugin extends UIPlugin {
       });
       const zone = {
         left: col,
-        right: col + pivotTable.getNumberOfDataColumns(),
+        right: col + pivotTable.getNumberOfDataColumns(pivotStyle),
         top: row,
-        bottom: row + numberOfHeaders + pivotTable.rows.length,
+        bottom: row + numberOfHeaders + pivotTable.getNumberOfDataRows(pivotStyle),
       };
       this.dispatch("CREATE_TABLE", {
         tableType: "static",
@@ -188,9 +191,10 @@ export class InsertPivotPlugin extends UIPlugin {
     sheetId: UID,
     col: HeaderIndex,
     row: HeaderIndex,
-    table: SpreadsheetPivotTable
+    table: SpreadsheetPivotTable,
+    pivotStyle: Required<PivotStyle>
   ) {
-    const colLimit = table.getNumberOfDataColumns() + 1; // +1 for the Top-Left
+    const colLimit = table.getNumberOfDataColumns(pivotStyle) + 1; // +1 for the Top-Left
     const numberCols = this.getters.getNumberCols(sheetId);
     const deltaCol = numberCols - col;
     if (deltaCol < colLimit) {
@@ -203,7 +207,8 @@ export class InsertPivotPlugin extends UIPlugin {
         position: "after",
       });
     }
-    const rowLimit = table.columns.length + table.rows.length;
+    const columns = table.getColumns(pivotStyle);
+    const rowLimit = columns.length + table.getNumberOfDataRows(pivotStyle);
     const numberRows = this.getters.getNumberRows(sheetId);
     const deltaRow = numberRows - row;
     if (deltaRow < rowLimit) {
