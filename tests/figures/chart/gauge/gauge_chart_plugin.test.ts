@@ -116,7 +116,7 @@ describe("datasource tests", function () {
       background: "#123456",
       title: { text: "hello there" },
       dataRange: "Sheet1!B1:B4",
-      sectionRule: expect.any(Object),
+      sectionRule: GENERAL_CHART_CREATION_CONTEXT.sectionRule,
       humanize: false,
     });
   });
