@@ -324,7 +324,10 @@ export class FiguresContainer extends Component<Props, SpreadsheetChildEnv> {
       );
 
       const otherFigures = this.getOtherFigures(initialFigure.id);
-      const overlappingCarousel = this.getCarouselOverlappingChart(draggedFigure, otherFigures);
+      const overlappingCarousel = this.getCarouselOverlappingChart(
+        draggedFigure,
+        otherFigures.map((figure) => this.toBottomRightViewport(figure))
+      );
       this.dnd.overlappingCarousel = overlappingCarousel;
 
       if (!overlappingCarousel) {
