@@ -2030,6 +2030,16 @@ describe("charts", () => {
       });
     });
 
+    test("Gauge section rule is kept when switching to another chart type then back to gauge", async () => {
+      const sectionRule = { ...TEST_CHART_DATA.gauge.sectionRule, rangeMax: "500" };
+      createGaugeChart(model, { ...TEST_CHART_DATA.gauge, sectionRule }, chartId);
+      await mountChartSidePanel(chartId);
+
+      await changeChartType("bar");
+      await changeChartType("gauge");
+      expect(model.getters.getChartDefinition(chartId)).toMatchObject({ sectionRule });
+    });
+
     test("Chart datasets from old chart type are discarded as soon as a dataset is changed in the new type", async () => {
       createChart(model, { type: "bar", dataSets: [{ dataRange: "A1" }, { dataRange: "B1" }] });
       const chartId = model.getters.getChartIds(sheetId)[0];
