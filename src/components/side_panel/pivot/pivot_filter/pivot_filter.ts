@@ -1,13 +1,12 @@
 import { computed, proxy, signal, useListener, useProps } from "@odoo/owl";
 import { CellPosition, GenericCriterion } from "../../../..";
+import { getPivotFilterValues } from "../../../../helpers/pivot/spreadsheet_pivot/pivot_filter_values";
 import { SpreadsheetPivotRuntimeDefinition } from "../../../../helpers/pivot/spreadsheet_pivot/runtime_definition_spreadsheet_pivot";
 import { SpreadsheetPivot } from "../../../../helpers/pivot/spreadsheet_pivot/spreadsheet_pivot";
-import { toTrimmedLowerCase } from "../../../../helpers/text_helper";
 import { criterionEvaluatorRegistry } from "../../../../registries/criterion_registry";
 import { _t } from "../../../../translation";
 import { Cell } from "../../../../types/cells";
 import { PivotFilter, SpreadsheetPivotCoreDefinition } from "../../../../types/pivot";
-import { PropsOf } from "../../../../types/props_of";
 import { DataFilterValue } from "../../../../types/table";
 import { PivotFilterMenu } from "../../../filters/pivot_filter_menu/pivot_filter_menu";
 import { isChildEvent } from "../../../helpers/dom_helpers";
@@ -15,12 +14,6 @@ import { OSComponent } from "../../../os_component";
 import { Popover } from "../../../popover/popover";
 import { types } from "../../../props_validation";
 import { PivotDimension } from "../pivot_layout_configurator/pivot_dimension/pivot_dimension";
-
-interface Value {
-  checked: boolean;
-  string: string;
-  scrolledTo?: "top" | "bottom" | undefined;
-}
 
 export class PivotFilterEditor extends OSComponent {
   static template = "o-spreadsheet-PivotFilterEditor";
@@ -38,8 +31,6 @@ export class PivotFilterEditor extends OSComponent {
       types.function<(definition: Partial<SpreadsheetPivotCoreDefinition>) => void>(),
   });
 
-  private values = computed(() => proxy(this.getFilterHiddenValues(this.props)));
-
   private buttonFilter = signal.ref();
   private popover!: { isOpen: boolean };
 
@@ -52,7 +43,7 @@ export class PivotFilterEditor extends OSComponent {
     this.popover = proxy({ isOpen: false });
   }
 
-  filterCaption() {
+  filterCaption = computed(() => {
     if (this.props.filter.filterType === "criterion") {
       if (this.props.filter.type === "none") {
         return _t("showing all items");
@@ -63,46 +54,23 @@ export class PivotFilterEditor extends OSComponent {
     }
 
     const numberOfHiddenValues = this.props.filter.hiddenValues.length;
-    const totalValues = this.values().length;
-    const numberOfShownValues = totalValues - numberOfHiddenValues;
     if (numberOfHiddenValues === 0) {
       return _t("showing all items");
-    } else if (numberOfShownValues === 1) {
+    }
+    const numberOfShownValues = this.getFilterValues().length - numberOfHiddenValues;
+    if (numberOfShownValues === 1) {
       return _t("showing 1 item");
     } else {
       return _t("showing %s items", numberOfShownValues);
     }
-  }
+  });
 
-  private getFilterHiddenValues(props: PropsOf<PivotFilterEditor>): Value[] {
-    const pivot = this.model().getters.getPivot(props.pivotId) as SpreadsheetPivot;
+  private getFilterValues() {
+    const pivot = this.model().getters.getPivot(this.props.pivotId);
     if (pivot.type !== "SPREADSHEET") {
       throw new Error("Filters are only available on spreadsheet pivot table");
     }
-    const dataEntries = pivot.getDataEntries();
-    const field = props.filter.fieldName;
-    const set = new Set<string>();
-    const values: (Value & { normalizedValue: string })[] = [];
-    for (const dataEntry of dataEntries) {
-      const value = dataEntry[field] ? dataEntry[field].formattedValue.toString() : "";
-      if (!set.has(value)) {
-        values.push({
-          string: value,
-          checked:
-            props.filter.filterType === "criterion"
-              ? true
-              : !props.filter.hiddenValues.includes(value),
-          normalizedValue: toTrimmedLowerCase(value),
-        });
-        set.add(value);
-      }
-    }
-    return values.sort((val1, val2) =>
-      val1.normalizedValue.localeCompare(val2.normalizedValue, undefined, {
-        numeric: true,
-        sensitivity: "base",
-      })
-    );
+    return getPivotFilterValues(pivot as SpreadsheetPivot, this.props.filter);
   }
 
   get popoverProps() {
