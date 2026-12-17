@@ -5,7 +5,7 @@ import { CalendarChartDefinition } from "./calendar_chart";
 import { ComboChartDefinition, ComboChartRuntime } from "./combo_chart";
 import { LegendPosition } from "./common_chart";
 import { FunnelChartColors, FunnelChartDefinition, FunnelChartRuntime } from "./funnel_chart";
-import { GaugeChartDefinition, GaugeChartRuntime } from "./gauge_chart";
+import { GaugeChartDefinition, GaugeChartRuntime, SectionRule } from "./gauge_chart";
 import { GeoChartDefinition, GeoChartRuntime } from "./geo_chart";
 import { LineChartDefinition, LineChartRuntime } from "./line_chart";
 import { PieChartDefinition, PieChartRuntime } from "./pie_chart";
@@ -264,6 +264,7 @@ export interface ChartCreationContext {
   readonly zoomable?: boolean;
   readonly humanize?: boolean;
   readonly slicesColors?: Color[];
+  readonly sectionRule?: SectionRule;
 }
 
 export type ChartAxisFormats = { [axisId: string]: Format | undefined } | undefined;

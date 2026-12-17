@@ -226,4 +226,11 @@ export const GENERAL_CHART_CREATION_CONTEXT: Required<ChartCreationContext> = {
   zoomable: true,
   humanize: false,
   slicesColors: [],
+  sectionRule: {
+    colors: { lowerColor: "#111111", middleColor: "#999999", upperColor: "#dddddd" },
+    rangeMin: "0",
+    rangeMax: "500",
+    lowerInflectionPoint: { type: "number", value: "100", operator: "<=" },
+    upperInflectionPoint: { type: "number", value: "200", operator: "<=" },
+  },
 };

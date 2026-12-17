@@ -180,7 +180,7 @@ export const GaugeChart: ChartTypeBuilder<"gauge"> = {
         context.dataSource?.type === "range"
           ? context.dataSource.dataSets?.[0]?.dataRange
           : undefined,
-      sectionRule: {
+      sectionRule: context.sectionRule ?? {
         colors: {
           lowerColor: DEFAULT_GAUGE_LOWER_COLOR,
           middleColor: DEFAULT_GAUGE_MIDDLE_COLOR,
