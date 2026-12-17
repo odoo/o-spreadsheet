@@ -241,4 +241,11 @@ export const GENERAL_CHART_CREATION_CONTEXT: Required<ChartCreationContext> = {
   annotationText: "This is an annotation text",
   scorecardKeyValueFormula: "=Sheet1!B1:B4",
   scorecardBaselineFormula: "=Sheet1!A1:A4",
+  sectionRule: {
+    colors: { lowerColor: "#111111", middleColor: "#999999", upperColor: "#dddddd" },
+    rangeMin: "0",
+    rangeMax: "500",
+    lowerInflectionPoint: { type: "number", value: "100", operator: "<=" },
+    upperInflectionPoint: { type: "number", value: "200", operator: "<=" },
+  },
 };
