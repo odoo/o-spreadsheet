@@ -156,7 +156,7 @@ export const GaugeChart: ChartTypeBuilder<"gauge"> = {
       title: context.title || { text: "" },
       type: "gauge",
       metric,
-      sectionRule: {
+      sectionRule: context.sectionRule ?? {
         colors: {
           lowerColor: DEFAULT_GAUGE_LOWER_COLOR,
           middleColor: DEFAULT_GAUGE_MIDDLE_COLOR,
