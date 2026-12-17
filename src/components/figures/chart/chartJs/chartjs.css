@@ -5,3 +5,10 @@
     z-index: var(--os-components-importance-figure-tooltip);
   }
 }
+
+.o-spreadsheet.dark {
+  .o-chart-custom-tooltip {
+    background-color: #f0f0f5;
+    box-shadow: none !important;
+  }
+}
