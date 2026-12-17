@@ -11,6 +11,7 @@ import { DEFAULT_LOCALE } from "../../types/locale";
 import { NamedRange, RangeAdapterFunctions, UID, Zone } from "../../types/misc";
 import { ExcelWorkbookData, WorkbookData } from "../../types/workbook_data";
 import { CorePlugin } from "../core_plugin";
+import { SheetPlugin } from "./sheet";
 
 interface NamedRangeState {
   readonly namedRanges: Array<NamedRange>;
@@ -27,8 +28,9 @@ export class NamedRangesPlugin
   extends CorePlugin<typeof NamedRangesPlugin, NamedRangeState>
   implements NamedRangeState
 {
-  static readonly dependencies = [] as const;
+  static readonly dependencies = [SheetPlugin] as const;
   static getters = ["getNamedRange", "getNamedRangeFromZone", "getNamedRanges"] as const;
+  static commands = ["CREATE_NAMED_RANGE", "UPDATE_NAMED_RANGE", "DELETE_NAMED_RANGE"] as const;
 
   readonly namedRanges: Array<NamedRange> = [];
 
@@ -36,6 +38,7 @@ export class NamedRangesPlugin
     CREATE_NAMED_RANGE: this.checkCreateNamedRange,
     UPDATE_NAMED_RANGE: this.checkUpdateNamedRange,
     DELETE_NAMED_RANGE: this.checkDeleteNamedRange,
+    "*NamedRangesPluginCommands": this.getters.isSheetCommandValid,
   };
 
   handlers = {

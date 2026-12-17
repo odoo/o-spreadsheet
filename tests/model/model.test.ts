@@ -14,6 +14,8 @@ import {
 import { MESSAGE_VERSION } from "../../src/constants";
 import { toZone } from "../../src/helpers/zones";
 import { Model } from "../../src/model";
+import { CellPlugin } from "../../src/plugins/core/cell";
+import { SheetPlugin } from "../../src/plugins/core/sheet";
 import { CorePluginConstructor } from "../../src/plugins/core_plugin";
 import {
   corePluginRegistry,
@@ -53,7 +55,8 @@ registerCommand("MY_CMD_2", { category: "core" });
 describe("Model", () => {
   test("core plugin can refuse command from UI plugin", () => {
     class MyCorePlugin extends CorePlugin<typeof MyCorePlugin> {
-      static dependencies = [];
+      static commands = [] as const;
+      static dependencies = [CellPlugin];
       validators = {
         UPDATE_CELL: () => CommandResult.CancelledForUnknownReason,
       };
@@ -81,7 +84,8 @@ describe("Model", () => {
   test("core plugin cannot refuse command from core plugin", () => {
     let result: DispatchResult | undefined = undefined;
     class MyCorePlugin extends CorePlugin<typeof MyCorePlugin> {
-      static dependencies = [];
+      static commands = [] as const;
+      static dependencies = [CellPlugin];
       validators = {
         UPDATE_CELL: () => CommandResult.CancelledForUnknownReason,
       };
@@ -143,6 +147,7 @@ describe("Model", () => {
   test("Core plugins validators don't receive UI commands", () => {
     const receivedCommands: CommandTypes[] = [];
     class MyCorePlugin extends CorePlugin<typeof MyCorePlugin> {
+      static commands = [] as const;
       static dependencies = [];
       validators = {
         "*allCommands": (cmd: CoreCommand) => {
@@ -160,6 +165,7 @@ describe("Model", () => {
   test("Core plugins handle don't receive UI commands", () => {
     const receivedCommands: CommandTypes[] = [];
     class MyCorePlugin extends CorePlugin<typeof MyCorePlugin> {
+      static commands = [] as const;
       static dependencies = [];
       handlers = {
         "*allCommands": (cmd: CoreCommand) => {
@@ -259,7 +265,8 @@ describe("Model", () => {
   test("core plugins handlers don't receive UI commands declared explicitly", () => {
     const receivedCommands: CommandTypes[] = [];
     class MyCorePlugin extends CorePlugin<typeof MyCorePlugin> {
-      static dependencies = [];
+      static commands = [] as const;
+      static dependencies = [CellPlugin];
       handlers = {
         UPDATE_LOCALE: () => {},
         ACTIVATE_SHEET: () => receivedCommands.push("ACTIVATE_SHEET"),
@@ -289,6 +296,7 @@ describe("Model", () => {
 
   test("a plugin still defining the removed handle method is rejected", () => {
     class MyCorePlugin extends CorePlugin<typeof MyCorePlugin> {
+      static commands = [] as const;
       static dependencies = [];
       handle() {}
     }
@@ -321,7 +329,8 @@ describe("Model", () => {
 
   test("canDispatch method is exposed and works", () => {
     class MyCorePlugin extends CorePlugin<typeof MyCorePlugin> {
-      static dependencies = [];
+      static commands = [] as const;
+      static dependencies = [SheetPlugin];
       validators = {
         CREATE_SHEET: () => CommandResult.CancelledForUnknownReason,
       };
@@ -409,6 +418,7 @@ describe("Model", () => {
 
   test("Cannot add Core plugin in the wrong registry", () => {
     class MyCorePlugin extends CorePlugin<typeof MyCorePlugin> {
+      static commands = [] as const;
       static dependencies = [];
     }
     expect(() => addTestPlugin(corePluginRegistry, MyCorePlugin)).not.toThrow();
@@ -453,6 +463,7 @@ describe("Model", () => {
 
   test("Cannot add an already existing core getters", () => {
     class MyCorePlugin1 extends CorePlugin<typeof MyCorePlugin1> {
+      static commands = [] as const;
       static getters = ["getSomething"];
       static dependencies = [];
 
@@ -460,6 +471,7 @@ describe("Model", () => {
     }
 
     class MyCorePlugin2 extends CorePlugin<typeof MyCorePlugin2> {
+      static commands = [] as const;
       static getters = ["getSomething"];
       static dependencies = [];
 
@@ -504,8 +516,10 @@ describe("Model", () => {
     addTestPlugin(featurePluginRegistry, MyUIPlugin);
 
     class MyCorePlugin extends CorePlugin<typeof MyCorePlugin> {
+      static commands = [] as const;
       static dependencies = [];
       public readonly state: number = 0;
+      //@ts-ignore
       handlers: CommandsHandlers<CoreCommand> = {
         //@ts-ignore
         MY_CMD_1: () => {
@@ -562,7 +576,9 @@ describe("Model", () => {
 
   test("Core commands which dispatch UPDATE_CELL should trigger evaluation", () => {
     class MyCorePlugin extends CorePlugin<typeof MyCorePlugin> {
-      static dependencies = [];
+      static commands = [] as const;
+      static dependencies = [CellPlugin];
+      //@ts-ignore
       handlers: CommandsHandlers<CoreCommand> = {
         //@ts-ignore
         MY_CMD_1: (cmd: { sheetId: UID }) => {
@@ -662,6 +678,7 @@ describe("Model", () => {
 
 function makeCorePlugin(name: string, deps: CorePluginConstructor[] = []): CorePluginConstructor {
   const cls = class extends CorePlugin<typeof cls, any> {
+    static commands = [] as const;
     static getters = [] as const;
     static readonly dependencies = deps;
     static readonly name = name;

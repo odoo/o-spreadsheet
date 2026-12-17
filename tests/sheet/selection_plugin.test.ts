@@ -4,6 +4,7 @@ import { numberToLetters, toCartesian, toXC } from "../../src/helpers/coordinate
 import { positionToZone, toZone, zoneToXc } from "../../src/helpers/zones";
 import { Model } from "../../src/model";
 import { ViewportsPluginInstance } from "../../src/owl_plugins/viewports_owl_plugin";
+import { HeaderSizePlugin } from "../../src/plugins/core/header_size";
 import { corePluginRegistry } from "../../src/plugins/plugin_registries";
 import { ResizeColumnsRowsCommand } from "../../src/types/commands";
 import {
@@ -1014,7 +1015,8 @@ describe("move elements(s)", () => {
   test("Move resized columns preserves their sizes", () => {
     const cmds: CoreCommand[] = [];
     class CommandSpy extends CorePlugin<typeof CommandSpy> {
-      static dependencies = [];
+      static commands = [] as const;
+      static dependencies = [HeaderSizePlugin];
       static getters = [];
       handlers = {
         RESIZE_COLUMNS_ROWS: (command: ResizeColumnsRowsCommand) => cmds.push(command),
@@ -1061,8 +1063,9 @@ describe("move elements(s)", () => {
   test("Move resized rows preserves their sizes", () => {
     const cmds: CoreCommand[] = [];
     class CommandSpy extends CorePlugin<typeof CommandSpy> {
+      static commands = [] as const;
       static getters = [];
-      static dependencies = [];
+      static dependencies = [HeaderSizePlugin];
       handlers = {
         RESIZE_COLUMNS_ROWS: (command: ResizeColumnsRowsCommand) => cmds.push(command),
       };

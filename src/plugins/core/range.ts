@@ -94,6 +94,9 @@ export class RangeAdapterPlugin implements CommandHandler<CoreCommand> {
   // Command Handling
   // ---------------------------------------------------------------------------
   private checkSingleTarget(cmd: MoveRangeCommand): CommandResult {
+    if (cmd.target.length === 0) {
+      return CommandResult.EmptyTarget;
+    }
     return cmd.target.length === 1 ? CommandResult.Success : CommandResult.InvalidZones;
   }
 

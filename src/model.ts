@@ -3,7 +3,12 @@ import { LocalTransportService } from "./collaborative/local_transport_service";
 import { ReadonlyTransportFilter } from "./collaborative/readonly_transport_filter";
 import { Session } from "./collaborative/session";
 import { CommandHandlerRegistryClass } from "./command_handler";
-import { allCommands, isCoreCommand, isDispatcheableEvaluationCommand } from "./command_registry";
+import {
+  allCommands,
+  commandSets,
+  isCoreCommand,
+  isDispatcheableEvaluationCommand,
+} from "./command_registry";
 import { DEFAULT_REVISION_ID } from "./constants";
 import { EventBus } from "./helpers/event_bus";
 import { deepCopy, deepEquals, lazy } from "./helpers/misc";
@@ -340,6 +345,7 @@ export class Model extends EventBus<any> implements CommandDispatcher {
     }
     this.corePluginGetters.set(Plugin, getters);
     plugin.import(data);
+    commandSets[`*${Plugin.name}Commands`] = new Set(Plugin.commands);
     this.coreCommandHandlers.registerPlugin(plugin);
     this.handlers.push(plugin);
     this.commandHandlers.registerPlugin(plugin);

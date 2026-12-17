@@ -27,10 +27,12 @@ export class HiddenHeaderPlugin extends CorePlugin<typeof HiddenHeaderPlugin, St
     "isRowHiddenByUser",
     "isColHiddenByUser",
   ] as const;
+  static commands = ["HIDE_COLUMNS_ROWS", "UNHIDE_COLUMNS_ROWS"] as const;
 
   private readonly hiddenHeaders: Record<UID, Record<Dimension, Array<boolean>>> = {};
 
   validators = {
+    "*HiddenHeaderPluginCommands": this.getters.isSheetCommandValid,
     HIDE_COLUMNS_ROWS: this.checkHideHeaders,
   };
 
