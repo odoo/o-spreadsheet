@@ -53,6 +53,7 @@ describe("Plain text format", () => {
     ["12/20/2015", "12/20/2015"],
     ["=SUM(3, 5)", "8"],
     ["=DATE(2022, 06, 30)", "44742"],
+    ["[2](https://odoo.com)", "2"],
   ])(
     "Set content to a cell formatted with plain text %s %s: text should be kept as is, not parsed",
     (inputValue: string, expectedCellValue: string) => {
@@ -71,7 +72,7 @@ describe("Plain text format", () => {
     expect(getEvaluatedCell(model, "A1").value).toBe("30/05/2015");
 
     setCellContent(model, "A2", "=A1+1");
-    expect(getEvaluatedCell(model, "A2").value).toBe("42155"); // Not pretty, but same behavior as Excel
+    expect(getEvaluatedCell(model, "A2").value).toBe(42155); // Not pretty, but same behavior as Excel
 
     updateLocale(model, DEFAULT_LOCALE);
     expect(getCell(model, "A1")?.content).toBe("30/05/2015");
@@ -91,6 +92,13 @@ describe("Plain text format", () => {
     const importedModel = new Model(exported);
     expect(getCell(importedModel, "A1")?.format).toBe("@");
     expect(getCellContent(importedModel, "A1")).toBe("00009");
+  });
+
+  test("Text format of a reference is not applied to a formula result", () => {
+    setCellContent(model, "A1", "2");
+    setFormat(model, "A1", "@");
+    setCellContent(model, "B1", "=A1+0");
+    expect(getEvaluatedCell(model, "B1")).toMatchObject({ value: 2, type: CellValueType.number });
   });
 
   test("Cells with no content stay empty with a text format", () => {

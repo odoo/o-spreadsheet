@@ -67,7 +67,7 @@ export function createEvaluatedCell(
   if (!link) {
     return _createEvaluatedCell(functionResult, locale, cell);
   }
-  const value = parseLiteral(link.label, locale);
+  const value = isTextFormat(functionResult.format) ? link.label : parseLiteral(link.label, locale);
   const format =
     functionResult.format ||
     (typeof value === "number"
@@ -98,7 +98,7 @@ function _createEvaluatedCell(
   if (value === null) {
     return emptyCell(format);
   }
-  if (isTextFormat(format)) {
+  if (isTextFormat(cell?.format)) {
     // TO DO:
     // with the next line, the value of the cell is transformed depending on the format.
     // This shouldn't happen, by doing this, the formulas handling numbers are not able
