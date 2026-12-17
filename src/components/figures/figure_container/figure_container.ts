@@ -364,7 +364,11 @@ export class FiguresContainer extends Component<SpreadsheetChildEnv> {
       overlappedFigure = undefined;
       const otherFigures = this.getOtherFigures(selectedFigures.map((f) => f.id));
       if (draggedFigure && !selectedFigures.find((f) => f.tag !== "chart")) {
-        overlappedFigure = getOverlappedFigure(draggedFigure, otherFigures, ["carousel", "chart"]);
+        overlappedFigure = getOverlappedFigure(
+          draggedFigure,
+          otherFigures.map((figure) => this.toBottomRightViewport(figure)),
+          ["carousel", "chart"]
+        );
       }
       this.chartDragStore.setHighlightedFigure(overlappedFigure?.id);
 
