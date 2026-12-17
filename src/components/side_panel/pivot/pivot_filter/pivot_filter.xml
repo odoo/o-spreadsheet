@@ -7,7 +7,7 @@
             pivotId="this.props.pivotId"
             definition="this.props.definition"
             filter="this.props.filter"
-            values="this.state.values"
+            values="this.values()"
             onClosed.bind="this.closeMenuFilter"
             onConfirmed.bind="this.updateFilterData"
           />

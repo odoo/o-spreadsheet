@@ -1,5 +1,4 @@
-import { onWillUpdateProps, proxy, useProps } from "@odoo/owl";
-import { deepEquals } from "../../../helpers/misc";
+import { proxy, useProps } from "@odoo/owl";
 import { ComponentConstructor } from "../../../owl3_compatibility_layer";
 import {
   criterionComponentRegistry,
@@ -7,7 +6,6 @@ import {
 } from "../../../registries/criterion_component_registry";
 import { _t } from "../../../translation";
 import { ValueAndLabel } from "../../../types/misc";
-import { PropsOf } from "../../../types/props_of";
 import { CriterionFilter } from "../../../types/table";
 import { OSComponent } from "../../os_component";
 import { types } from "../../props_validation";
@@ -30,12 +28,6 @@ export class FilterMenuCriterion extends OSComponent {
   private state!: State;
 
   setup() {
-    onWillUpdateProps((nextProps: PropsOf<FilterMenuCriterion>) => {
-      if (!deepEquals(nextProps.criterion, this.props.criterion)) {
-        this.state.criterion = nextProps.criterion;
-      }
-    });
-
     this.state = proxy({
       criterion: this.props.criterion,
     });
