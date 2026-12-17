@@ -235,4 +235,11 @@ export const GENERAL_CHART_CREATION_CONTEXT: Required<ChartCreationContext> = {
   bubbleColorMode: { color: FIRST_CHART_COLOR },
   annotationLink: "https://www.odoo.com",
   annotationText: "This is an annotation text",
+  sectionRule: {
+    colors: { lowerColor: "#111111", middleColor: "#999999", upperColor: "#dddddd" },
+    rangeMin: "0",
+    rangeMax: "500",
+    lowerInflectionPoint: { type: "number", value: "100", operator: "<=" },
+    upperInflectionPoint: { type: "number", value: "200", operator: "<=" },
+  },
 };
