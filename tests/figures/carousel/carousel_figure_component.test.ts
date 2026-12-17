@@ -16,10 +16,12 @@ import {
   createChart,
   createSheet,
   deleteSheet,
+  freezeRows,
   paste,
   selectCarouselItem,
   selectFigure,
   setCellContent,
+  setViewportOffset,
   undo,
   updateCarousel,
 } from "../../test_helpers/commands_helpers";
@@ -228,6 +230,34 @@ describe("Carousel figure component", () => {
       chartId: "chartId",
     });
     expect(model.getters.getFigures(sheetId)).toHaveLength(1);
+  });
+
+  test("Can drag & drop a chart on a carousel in a frozen pane while the sheet is scrolled", async () => {
+    freezeRows(model, 10);
+    createCarousel(model, { items: [] }, "carouselId", undefined, {
+      col: 0,
+      row: 0,
+      size: { width: 200, height: 200 },
+      figureId: "carouselId",
+    });
+    createChart(model, { type: "bar" }, "chartId", undefined, {
+      col: 0,
+      row: 0,
+      offset: { x: 0, y: 600 },
+      size: { width: 200, height: 200 },
+      figureId: "chartFigureId",
+    });
+    const { env } = await mountSpreadsheet({ model });
+    setViewportOffset(env, 0, 300);
+    await nextTick();
+
+    await clickAndDrag(".o-figure[data-id=chartFigureId]", { x: 0, y: -300 }, undefined, false);
+    expect(".o-figure[data-id=carouselId]").toHaveClass("o-add-to-carousel");
+
+    triggerMouseEvent(".o-figure[data-id=chartFigureId]", "pointerup");
+    expect(model.getters.getCarousel("carouselId")).toMatchObject({
+      items: [{ type: "chart", chartId: "chartId" }],
+    });
   });
 
   test("When drag & dropping a chart, the chart merges with the closest carousel rather than the first one", async () => {
