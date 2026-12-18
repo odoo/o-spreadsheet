@@ -31,7 +31,7 @@ export class FunctionDescriptionProvider extends OSComponent {
     const argSeparator = this.model().getters.getLocale().formulaArgSeparator + " ";
 
     const result: { content: string; focused?: boolean }[] = [
-      { content: functionDescription.name + " ( " },
+      { content: functionDescription.name + "(" },
     ];
 
     for (let i = 0; i < functionDescription.args.length; i++) {
@@ -50,7 +50,7 @@ export class FunctionDescriptionProvider extends OSComponent {
           .map((arg) => arg.name);
 
         if (repeatingArgGroupIndex) {
-          result.push({ content: "... " + argSeparator });
+          result.push({ content: "..." + argSeparator });
         }
         if (displayBrackets) {
           result.push({ content: "[" });
@@ -80,7 +80,7 @@ export class FunctionDescriptionProvider extends OSComponent {
           }
           result.push({ content: "]" });
         }
-        result.push({ content: argSeparator + "... " });
+        result.push({ content: argSeparator + "..." });
 
         // Skip the processed repeating args
         i += functionDescription.nbrArgRepeating - 1;
@@ -97,7 +97,7 @@ export class FunctionDescriptionProvider extends OSComponent {
       }
     }
 
-    result.push({ content: " )" });
+    result.push({ content: ")" });
 
     return result;
   }

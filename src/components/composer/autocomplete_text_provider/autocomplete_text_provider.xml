@@ -7,7 +7,7 @@
           'o-autocomplete-wrapper': this.props.proposals.length}">
       <t t-foreach="this.props.proposals" t-as="proposal" t-key="proposal.text + proposal_index">
         <div
-          class="o-autocomplete-content d-flex flex-column text-start"
+          class="o-autocomplete-content d-flex flex-column text-start m-1 rounded"
           t-att-class="{'o-autocomplete-value-focus': this.props.selectedIndex === proposal_index}"
           t-on-click="() => this.props.onValueSelected(proposal)"
           t-on-pointermove="() => this.props.onValueHovered(proposal_index)">
