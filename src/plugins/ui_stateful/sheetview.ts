@@ -906,15 +906,17 @@ export class SheetViewPlugin extends UIPlugin {
     const { scrollX, scrollY } = this.getters.getActiveSheetScrollInfo();
     const x = position.x - scrollX;
     const y = position.y - scrollY;
-    const col = x >= 0 ? this.getColIndex(x) : this.getColIndexLeftOfMainViewport(x);
-    const row = y >= 0 ? this.getRowIndex(y) : this.getRowIndexTopOfMainViewport(y);
+    const colResult = x >= 0 ? this.getColIndex(x) : this.getColIndexLeftOfMainViewport(x);
+    const rowResult = y >= 0 ? this.getRowIndex(y) : this.getRowIndexTopOfMainViewport(y);
+    const col = Math.max(colResult, 0);
+    const row = Math.max(rowResult, 0);
     const { x: colX, y: rowY } = this.getRect(positionToZone({ col, row }));
     return {
       col,
       row,
       offset: {
-        x: Math.max(x - colX + this.gridOffsetX, 0),
-        y: Math.max(y - rowY + this.gridOffsetY, 0),
+        x: colResult === -1 ? 0 : Math.max(x - colX + this.gridOffsetX, 0),
+        y: rowResult === -1 ? 0 : Math.max(y - rowY + this.gridOffsetY, 0),
       },
     };
   }
