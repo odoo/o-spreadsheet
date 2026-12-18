@@ -558,7 +558,7 @@ describe("Selection arrow icon in grid", () => {
     await clickGridIcon(env, "A1");
     expect(composerPlugin.editionMode()).toBe("editing");
     expect(composerPlugin.currentEditedCell).toEqual({ sheetId, col: 0, row: 0 });
-    const suggestions = fixture.querySelectorAll(".o-autocomplete-dropdown .o-autocomplete-value");
+    const suggestions = fixture.querySelectorAll(".o-autocomplete-wrapper .o-autocomplete-value");
     expect(suggestions.length).toBe(3);
     expect(suggestions[0].textContent).toBe("ok");
     expect(suggestions[1].textContent).toBe("hello");

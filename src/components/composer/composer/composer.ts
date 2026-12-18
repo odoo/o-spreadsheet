@@ -28,7 +28,7 @@ import { isIOS, isMobileOS, keyboardEventToShortcutString } from "../../helpers/
 import { useElementFocusing } from "../../helpers/element_focusing_hook";
 import { updateSelectionWithArrowKeys } from "../../helpers/selection_helpers";
 import { types } from "../../props_validation";
-import { TextValueProvider } from "../autocomplete_dropdown/autocomplete_dropdown";
+import { AutoCompleteTextProvider } from "../autocomplete_text_provider/autocomplete_text_provider";
 import { ContentEditableHelper } from "../content_editable_helper";
 import { FunctionDescriptionProvider } from "../formula_assistant/formula_assistant";
 import { SpeechBubble } from "../speech_bubble/speech_bubble";
@@ -67,7 +67,7 @@ interface FunctionDescriptionState {
 
 export class Composer extends OSComponent {
   static template = "o-spreadsheet-Composer";
-  static components = { TextValueProvider, FunctionDescriptionProvider, SpeechBubble };
+  static components = { AutoCompleteTextProvider, FunctionDescriptionProvider, SpeechBubble };
 
   protected props = useProps({
     focus: types.ComposerFocusType(),

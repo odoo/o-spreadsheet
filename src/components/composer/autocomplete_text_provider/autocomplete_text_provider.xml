@@ -1,10 +1,10 @@
 <templates>
-  <t t-name="o-spreadsheet-TextValueProvider">
+  <t t-name="o-spreadsheet-AutoCompleteTextProvider">
     <div
       t-ref="this.autoCompleteListRef"
       t-on-pointerdown.prevent=""
       t-att-class="{
-          'o-autocomplete-dropdown': this.props.proposals.length}">
+          'o-autocomplete-wrapper': this.props.proposals.length}">
       <t t-foreach="this.props.proposals" t-as="proposal" t-key="proposal.text + proposal_index">
         <div
           class="o-autocomplete-content d-flex flex-column text-start"

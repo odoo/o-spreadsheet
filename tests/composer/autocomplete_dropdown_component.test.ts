@@ -96,7 +96,7 @@ describe("Functions autocomplete", () => {
 
     test("simple snapshot with =S", async () => {
       await typeInComposer("=S");
-      expect(fixture.querySelector(".o-autocomplete-dropdown")).toMatchSnapshot();
+      expect(fixture.querySelector(".o-autocomplete-wrapper")).toMatchSnapshot();
     });
 
     test("=S show autocomplete functions starting with S", async () => {
@@ -201,7 +201,7 @@ describe("Functions autocomplete", () => {
 
     test("click on a autocomplete does the autocomplete", async () => {
       await typeInComposer("=S");
-      await click(fixture, ".o-autocomplete-dropdown > div:nth-child(2)");
+      await click(fixture, ".o-autocomplete-wrapper > div:nth-child(2)");
       expect(composerEl.textContent).toBe("=SZZ(");
       expect(composerEl.querySelector(".selector-flag")).toBeTruthy();
       expect(getInputSelection()).toEqual({
@@ -262,7 +262,7 @@ describe("Functions autocomplete", () => {
       const activeElement = document.activeElement;
       expect(activeElement?.classList).toContain("o-composer");
 
-      const dropDownEl = fixture.querySelector(".o-autocomplete-dropdown")!;
+      const dropDownEl = fixture.querySelector(".o-autocomplete-wrapper")!;
       expect(document.activeElement).toEqual(activeElement);
 
       await simulateClick(dropDownEl);
@@ -346,17 +346,17 @@ describe("Functions autocomplete", () => {
       await keyDown({ key: "Escape" });
       await nextTick();
       await nextTick();
-      expect(fixture.querySelector(".o-autocomplete-dropdown")).toBeFalsy();
+      expect(fixture.querySelector(".o-autocomplete-wrapper")).toBeFalsy();
 
       await typeInComposer("", true);
-      expect(fixture.querySelector(".o-autocomplete-dropdown")).toBeFalsy();
+      expect(fixture.querySelector(".o-autocomplete-wrapper")).toBeFalsy();
     });
 
     test("show auto-complete and assistant at the same time", async () => {
       restoreDefaultFunctions();
       addPivot(model, "A1:A2");
       await typeInComposer("=PIVOT.VALUE(", true);
-      expect(fixture.querySelector(".o-autocomplete-dropdown")).toBeTruthy();
+      expect(fixture.querySelector(".o-autocomplete-wrapper")).toBeTruthy();
       expect(fixture.querySelector(".o-formula-assistant-container")).toBeTruthy();
     });
 
