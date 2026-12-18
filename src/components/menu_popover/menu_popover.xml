@@ -11,7 +11,7 @@
       </div>
       <MenuPopover
         t-if="this.subMenuParent"
-        t-key="this.subMenuParent.id"
+        t-key="this.subMenu.parentMenu.id"
         anchorRect="this.subMenuAnchorRect"
         menuItems="this.subMenuItems"
         depth="this.props.depth + 1"
