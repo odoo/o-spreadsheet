@@ -33,6 +33,14 @@ const PRINT_IFRAME_CSS = /* css */ `
     font-style: italic;
   }
 
+  .o-first-page {
+    box-sizing: border-box;
+    margin: 1rem;
+    background-color: #ffffff;
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+    overflow: hidden; 
+  }
+
   @media print {
     body {
       display: block;
@@ -55,11 +63,22 @@ const PRINT_IFRAME_CSS = /* css */ `
     .o-empty-print-page {
       display: none;
     }
+
+    .o-first-page {
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      box-shadow: none;
+      break-after: page;
+    }
   }
 `;
 
 interface PrintIframeArgs {
   iframeRef: Signal<HTMLIFrameElement | null>;
+  isDashboard: boolean;
+  printFirstPage: Function;
   pageCount: Signal<number>;
   /** Dimensions/padding of a page */
   pageStyle: Signal<string>;
@@ -110,7 +129,9 @@ export function usePrintIframe(args: PrintIframeArgs): PrintIframe {
 
     styleElement = doc.createElement("style");
     doc.head.appendChild(styleElement);
-    doc.body.replaceChildren();
+    args.isDashboard
+      ? doc.body.replaceChildren(createFirstPageElement(args.printFirstPage))
+      : doc.body.replaceChildren();
 
     doc.addEventListener("keydown", (ev: KeyboardEvent) => {
       if (keyboardEventToShortcutString(ev) === "Ctrl+P") {
@@ -142,7 +163,9 @@ export function usePrintIframe(args: PrintIframeArgs): PrintIframe {
       }
     } else {
       if (isEmptyPage) {
-        doc.body.replaceChildren();
+        args.isDashboard
+          ? doc.body.replaceChildren(createFirstPageElement(args.printFirstPage))
+          : doc.body.replaceChildren();
       }
       while (doc.body.children.length > pageCount) {
         doc.body.lastElementChild?.remove();
@@ -185,6 +208,12 @@ function createEmptyPageElement() {
   message.textContent = _t("No content to print");
   page.appendChild(message);
   return page;
+}
+
+function createFirstPageElement(printFirstPage: Function) {
+  const firstPage = document.createElement("div");
+  firstPage.classList.add("o-first-page");
+  return printFirstPage(firstPage);
 }
 
 function areSameCanvases(a: HTMLCanvasElement[], b: HTMLCanvasElement[]): boolean {
