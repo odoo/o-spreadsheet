@@ -1,9 +1,12 @@
 import { canChartParseLabels } from "../../../../helpers/figures/charts/runtime/chart_data_extractor";
 import { AxesDesign } from "../../../../types/chart/chart";
 import { LineChartDefinition } from "../../../../types/chart/line_chart";
-import { GenericChartConfigPanel } from "../building_blocks/generic_side_panel/config_panel";
+import {
+  LabelRangeOption,
+  MultiLabelsChartConfigPanel,
+} from "../building_blocks/generic_side_panel/multi_labels_config_panel";
 
-export class ScatterConfigPanel extends GenericChartConfigPanel {
+export class ScatterConfigPanel extends MultiLabelsChartConfigPanel {
   static template = "o-spreadsheet-ScatterConfigPanel";
 
   get canTreatLabelsAsText() {
@@ -36,16 +39,17 @@ export class ScatterConfigPanel extends GenericChartConfigPanel {
     });
   }
 
-  getLabelRangeOptions() {
-    const options = [this.getAggregateLabelRangeOption()];
-    if (this.canTreatLabelsAsText) {
-      options.push({
+  protected getChartSpecificLabelRangeOptions(): LabelRangeOption[] {
+    if (!this.canTreatLabelsAsText) {
+      return [];
+    }
+    return [
+      {
         name: "labelsAsText",
         value: (this.props.definition as LineChartDefinition<string>).labelsAsText,
         label: this.chartTerms.TreatLabelsAsText,
         onChange: this.onUpdateLabelsAsText.bind(this),
-      });
-    }
-    return options;
+      },
+    ];
   }
 }

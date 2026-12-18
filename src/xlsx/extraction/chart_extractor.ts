@@ -1,4 +1,6 @@
 import { isColorValid, toHex } from "../../helpers/color";
+import { getFullReference, splitReference } from "../../helpers/references";
+import { getZonesByColumns, toZone, zoneToXc } from "../../helpers/zones";
 import {
   AxesDesign,
   ExcelChartDataset,
@@ -98,7 +100,7 @@ export class XlsxChartExtractor extends XlsxBaseExtractor {
             this.querySelectorAll(rootChartElement, `c:${chartType}`)!,
             chartType
           ),
-          labelRange: this.extractLabelRange(chartType, rootChartElement),
+          labelRanges: this.extractLabelRanges(chartType, rootChartElement),
           backgroundColor: this.extractChildAttr(
             rootChartElement,
             "c:chartSpace > c:spPr a:srgbClr",
@@ -125,14 +127,27 @@ export class XlsxChartExtractor extends XlsxBaseExtractor {
     )[0];
   }
 
-  private extractLabelRange(chartType: XLSXChartType, rootChartElement: Element) {
+  private extractLabelRanges(
+    chartType: XLSXChartType,
+    rootChartElement: Element
+  ): string[] | undefined {
     if (chartType === "scatterChart") {
-      return (
+      const range =
         this.extractChildTextContent(rootChartElement, `c:ser c:strRef c:f`) ||
-        this.extractChildTextContent(rootChartElement, `c:ser c:numRef c:f`)
-      );
+        this.extractChildTextContent(rootChartElement, `c:ser c:numRef c:f`);
+      return range ? [range] : undefined;
     }
-    return this.extractChildTextContent(rootChartElement, `c:ser c:cat c:f`);
+    // Check for multi-level categories: <c:multiLvlStrRef><c:f>Sheet1!A2:B10</c:f>
+    const multiLvlEl = this.querySelector(rootChartElement, "c:ser c:cat c:multiLvlStrRef");
+    if (multiLvlEl) {
+      const formula = this.extractChildTextContent(multiLvlEl, "c:f");
+      if (formula) {
+        return splitMultiColumnRange(formula);
+      }
+    }
+    // Single label range
+    const single = this.extractChildTextContent(rootChartElement, `c:ser c:cat c:f`);
+    return single ? [single] : undefined;
   }
 
   private extractComboChart(chartElement: Element): ExcelChartDefinition {
@@ -168,7 +183,7 @@ export class XlsxChartExtractor extends XlsxBaseExtractor {
           "comboChart"
         ),
       ],
-      labelRange: this.extractChildTextContent(chartElement, "c:ser c:cat c:f"),
+      labelRanges: this.extractLabelRanges("comboChart", chartElement),
       backgroundColor: this.extractChildAttr(
         chartElement,
         "c:chartSpace > c:spPr a:srgbClr",
@@ -424,5 +439,21 @@ export class XlsxChartExtractor extends XlsxBaseExtractor {
       return globalTag;
     }
     throw new Error("Unknown chart type");
+  }
+}
+
+/**
+ * Split a multi-column Excel range (e.g. "Sheet1!A2:C10") back into individual
+ * column ranges (["Sheet1!A2:A10", "Sheet1!B2:B10", "Sheet1!C2:C10"]).
+ * Returns [range] unchanged if it cannot be parsed.
+ */
+function splitMultiColumnRange(range: string): string[] {
+  try {
+    const { sheetName, xc } = splitReference(range);
+    return getZonesByColumns([toZone(xc)]).map((zone) =>
+      getFullReference(sheetName, zoneToXc(zone))
+    );
+  } catch {
+    return [range];
   }
 }
