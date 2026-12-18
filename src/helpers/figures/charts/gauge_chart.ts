@@ -187,7 +187,7 @@ export class GaugeChart extends AbstractChart {
       title: context.title || { text: "" },
       type: "gauge",
       dataRange: context.range?.[0]?.dataRange,
-      sectionRule: {
+      sectionRule: context.sectionRule ?? {
         colors: {
           lowerColor: DEFAULT_GAUGE_LOWER_COLOR,
           middleColor: DEFAULT_GAUGE_MIDDLE_COLOR,
