@@ -17,6 +17,7 @@ import { toScalar } from "../../src/functions/helper_matrices";
 import { toString } from "../../src/functions/helpers";
 import { toCartesian } from "../../src/helpers/coordinates";
 import { fontSizeInPixels, getCellContentHeight } from "../../src/helpers/text_helper";
+import { zoneToXc } from "../../src/helpers/zones";
 import { Model } from "../../src/model";
 import {
   autoresizeColumns,
@@ -771,6 +772,15 @@ describe("Autoresize", () => {
       MIN_CELL_TEXT_MARGIN +
       2 * PADDING_AUTORESIZE_VERTICAL;
     expect(model.getters.getRowSize(sheetId, 0)).toBe(expectedHeight);
+  });
+
+  test("Can autoresize a row with evaluated content wrapped by a column style", () => {
+    setCellContent(model, "A1", '="This is a very long text that should be wrapped"');
+    setFormatting(model, zoneToXc(model.getters.getColsZone(sheetId, 0, 0)), { wrapping: "wrap" });
+    expect(model.getters.getRowSize(sheetId, 0)).toBe(DEFAULT_CELL_HEIGHT);
+
+    autoresizeRows(model, [0]);
+    expect(model.getters.getRowSize(sheetId, 0)).toBeGreaterThan(DEFAULT_CELL_HEIGHT);
   });
 
   test("Evaluated multi-line content have no impact on autoresize if it's not taller than non-evaluated content", () => {

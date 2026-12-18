@@ -168,7 +168,7 @@ export class DefaultPlugin extends CorePlugin<defaultState> implements defaultSt
   }
 
   private setSheetFormat(sheetId: UID, zone: Zone, format: Format | null) {
-    this.history.update("format", sheetId, "sheetDefault", format ?? undefined);
+    this.history.update("format", sheetId, "sheetDefault", format || undefined);
     const rows = Object.keys(this.format[sheetId]?.rowDefault ?? {});
     for (const rowIdx of rows) {
       const row = parseInt(rowIdx);
@@ -193,8 +193,11 @@ export class DefaultPlugin extends CorePlugin<defaultState> implements defaultSt
   }
 
   private setRowsFormat(sheetId: UID, zone: Zone, format: Format) {
+    const hasColFormat = Object.keys(this.format[sheetId]?.colDefault ?? {}).length !== 0;
+    const rowFormat =
+      hasColFormat || format !== (this.format[sheetId]?.sheetDefault ?? "") ? format : undefined;
     for (let row = zone.top; row <= zone.bottom; row++) {
-      this.history.update("format", sheetId, "rowDefault", row, format);
+      this.history.update("format", sheetId, "rowDefault", row, rowFormat);
     }
   }
 

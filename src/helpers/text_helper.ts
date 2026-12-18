@@ -10,6 +10,7 @@ import {
 import { Canvas2DContext } from "../types/canvas";
 import { Cell } from "../types/cells";
 import { CellErrorType } from "../types/errors";
+import { Format } from "../types/format";
 import { Locale } from "../types/locale";
 import { Pixel, PixelPosition, Style } from "../types/misc";
 import { parseLiteral } from "./cells/cell_evaluation";
@@ -26,10 +27,13 @@ export function getCanvas(width: number = 100, height: number = 100): Canvas2DCo
 }
 /**
  * Get the default height of the cell given its style.
+ * It depends on the full format and style of the cells (including their default)
  */
 export function getDefaultCellHeight(
   ctx: Canvas2DContext,
   cell: Cell | undefined,
+  style: Style | undefined,
+  format: Format | undefined,
   locale: Locale,
   colSize: number
 ) {
@@ -40,13 +44,13 @@ export function getDefaultCellHeight(
 
   try {
     if (!cell.isFormula) {
-      const localeFormat = { format: cell.format, locale };
+      const localeFormat = { format, locale };
       content = formatValue(parseLiteral(cell.content, locale), localeFormat);
     }
   } catch {
     content = CellErrorType.GenericError;
   }
-  return getCellContentHeight(ctx, content, cell.style, colSize);
+  return getCellContentHeight(ctx, content, style, colSize);
 }
 
 export function getCellContentHeight(
