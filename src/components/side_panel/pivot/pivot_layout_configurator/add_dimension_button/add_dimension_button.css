@@ -18,7 +18,6 @@
 
   .o-pivot-add-dimension-popover {
     .o-autocomplete-wrapper {
-      padding-bottom: var(--os-menu-item-padding-vertical);
       .o-autocomplete-content {
         padding: var(--os-menu-item-padding-vertical) 20px;
         &:hover {

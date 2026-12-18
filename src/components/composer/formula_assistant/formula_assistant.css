@@ -9,7 +9,7 @@
   }
   .o-formula-assistant-focus {
     color: var(--os-composer-assistant-color);
-    text-shadow: 0px 0px 1px var(--os-composer-assistant-color);
+    font-weight: bold;
     & + div {
       color: var(--os-black);
     }

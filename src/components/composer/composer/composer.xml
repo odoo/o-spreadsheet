@@ -46,7 +46,7 @@
         />
       </div>
       <div
-        class="o-composer-assistant-container shadow position-absolute z-1"
+        class="o-composer-assistant-container position-absolute z-1"
         t-att-style="this.assistantContainerStyle"
         t-if="this.props.focus !== 'inactive' and assistantIsAvailable and !(canBeToggled and this.assistant.forcedClosed)"
         t-on-wheel.stop=""
@@ -62,7 +62,9 @@
           <i class="oi oi-filled oi-stack-1x o-composer-assistant-icon-bg" data-icon="circle_f"/>
           <i class="oi oi-filled oi-stack-1x" data-icon="cancel_f"/>
         </span>
-        <div class="o-composer-assistant overflow-auto" t-att-style="this.assistantStyle">
+        <div
+          class="o-composer-assistant overflow-auto rounded border shadow-sm"
+          t-att-style="this.assistantStyle">
           <FunctionDescriptionProvider
             t-if="this.functionDescriptionState.showDescription"
             functionDescription="this.functionDescriptionState.functionDescription"

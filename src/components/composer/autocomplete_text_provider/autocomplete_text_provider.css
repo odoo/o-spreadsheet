@@ -8,6 +8,9 @@
     .o-autocomplete-value-focus {
       background-color: var(--os-hovered-menu-item-color);
     }
+    padding-top: var(--os-menu-item-padding-vertical);
+    padding-bottom: var(--os-menu-item-padding-vertical);
+
     .o-autocomplete-content {
       padding: 1px 5px 5px 5px;
       .o-autocomplete-description {
