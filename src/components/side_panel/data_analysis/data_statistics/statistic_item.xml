@@ -10,15 +10,21 @@
       t-on-contextmenu.prevent="(ev) => this.openContextMenu(this.props.stat, ev)"
       t-on-mouseenter="() => this.props.onHover?.(this.props.stat, true)"
       t-on-mouseleave="() => this.props.onHover?.(this.props.stat, false)">
-      <span class="text-muted" data-test-id="stat-name" t-out="this.props.stat.name"/>
       <span
-        class="o-fw-bold ms-auto"
+        class="text-muted text-truncate"
+        data-test-id="stat-name"
+        t-att-title="this.props.stat.name"
+        t-out="this.props.stat.name"
+      />
+      <span
+        class="o-stat-value o-fw-bold text-truncate text-end ms-auto ps-2"
         t-att-data-test-id="this.props.stat.id"
+        t-att-title="this.props.stat.value"
         t-out="this.props.stat.value"
       />
       <span
         t-if="this.props.stat.percentage"
-        class="o-item-percentage text-muted small mx-1 text-end"
+        class="o-item-percentage text-muted small mx-1 text-end flex-shrink-0"
         t-out="this.props.stat.percentage"
       />
     </div>
