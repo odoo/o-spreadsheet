@@ -103,7 +103,7 @@ let model: Model;
 let plugin: PluginInstance<typeof ClipboardPlugin>;
 let getPlugin: OwlPluginGetter;
 
-function makeClipboardPlugin(model = new Model()) {
+export function makeClipboardPlugin(model = new Model()) {
   const { getPlugin } = makeOwlPluginManager([], { model });
   const plugin = getPlugin(ClipboardPlugin);
   return { model, plugin, getPlugin };
