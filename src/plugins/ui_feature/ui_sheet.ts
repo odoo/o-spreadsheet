@@ -260,7 +260,8 @@ export class SheetUIPlugin extends UIPlugin {
   private autoResizeRows(sheetId: UID, rows: HeaderIndex[]) {
     const rowSizes: (number | null)[] = [];
     for (const row of rows) {
-      let evaluatedRowSize = 0;
+      let evaluatedRowSize = DEFAULT_CELL_HEIGHT;
+      let dynamicRowSize = DEFAULT_CELL_HEIGHT;
       for (const cellId of this.getters.getRowCells(sheetId, row)) {
         const cell = this.getters.getCellById(cellId);
         if (!cell) {
@@ -272,19 +273,12 @@ export class SheetUIPlugin extends UIPlugin {
         if (cell.isFormula || this.getters.getArrayFormulaSpreadingOn(position)) {
           const content = this.getters.getEvaluatedCell(position).formattedValue;
           const evaluatedSize = getCellContentHeight(this.ctx, content, cell?.style, colSize);
-          if (evaluatedSize > evaluatedRowSize && evaluatedSize > DEFAULT_CELL_HEIGHT) {
-            evaluatedRowSize = evaluatedSize;
-          }
+          evaluatedRowSize = Math.max(evaluatedRowSize, evaluatedSize);
         } else {
-          const content = cell.content;
-          const dynamicRowSize = getCellContentHeight(this.ctx, content, cell?.style, colSize);
-          // Only keep the size of evaluated cells if it's bigger than the dynamic row size
-          if (dynamicRowSize >= evaluatedRowSize && dynamicRowSize > DEFAULT_CELL_HEIGHT) {
-            evaluatedRowSize = 0;
-          }
+          dynamicRowSize = Math.max(dynamicRowSize, this.getters.getCellHeight(position));
         }
       }
-      rowSizes.push(evaluatedRowSize || null);
+      rowSizes.push(evaluatedRowSize > dynamicRowSize ? evaluatedRowSize : null);
     }
 
     const groupedSizes = new Map<number | null, HeaderIndex[]>(rowSizes.map((size) => [size, []]));

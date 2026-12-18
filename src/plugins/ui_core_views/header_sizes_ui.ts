@@ -22,7 +22,7 @@ interface CellWithSize {
 }
 
 export class HeaderSizeUIPlugin extends UIPlugin<HeaderSizeState> implements HeaderSizeState {
-  static getters = ["getRowSize", "getHeaderSize"] as const;
+  static getters = ["getRowSize", "getHeaderSize", "getCellHeight"] as const;
 
   readonly tallestCellInRow: Immutable<Record<UID, Array<CellWithSize | undefined>>> = {};
 
@@ -164,9 +164,9 @@ export class HeaderSizeUIPlugin extends UIPlugin<HeaderSizeState> implements Hea
 
   /**
    * Return the height the cell should have in the sheet, which is either DEFAULT_CELL_HEIGHT if the cell is in a multi-row
-   * merge, or the height of the cell computed based on its style/content.
+   * merge, or the height of the cell computed based on its style/content. Formula results are not taken into account.
    */
-  private getCellHeight(position: CellPosition): Pixel {
+  getCellHeight(position: CellPosition): Pixel {
     if (this.isInMultiRowMerge(position)) {
       return DEFAULT_CELL_HEIGHT;
     }
