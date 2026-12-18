@@ -8,13 +8,14 @@ import { escapeRegExp, memoize } from "./misc";
  * - it tolerates extra characters at the end. This is useful because the tokenizer
  *   only needs to find the number at the start of a string
  * - it does not support % symbol, in formulas % is an operator
+ * - it does not consume a "." followed by ":", which is the start of a range operator (".:" or ".:.")
  */
 export const getFormulaNumberRegex = memoize(function getFormulaNumberRegex(
   decimalSeparator: string
 ) {
   decimalSeparator = escapeRegExp(decimalSeparator);
   return new RegExp(
-    `(?:^-?\\d+(?:${decimalSeparator}?\\d*(?:(E|e)(\\+|-)?\\d+)?)?|^-?${decimalSeparator}\\d+)(?!\\w|!)`
+    `(?:^-?\\d+(?:(?:(?!\\.:)${decimalSeparator})?\\d*(?:(E|e)(\\+|-)?\\d+)?)?|^-?${decimalSeparator}\\d+)(?!\\w|!)`
   );
 });
 

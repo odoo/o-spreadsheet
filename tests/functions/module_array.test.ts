@@ -1437,6 +1437,95 @@ describe("TRANSPOSE function", () => {
   });
 });
 
+describe("TRIMRANGE function", () => {
+  // Data block C3:D4 surrounded by an empty border in B2:E5
+  const grid = { C3: "a", D3: "b", C4: "c", D4: "d" };
+
+  test("TRIMRANGE takes 1-3 arguments", () => {
+    expect(evaluateCell("A1", { A1: "=TRIMRANGE()" })).toBe("#BAD_EXPR");
+    expect(evaluateCell("A1", { A1: "=TRIMRANGE(B1, 3, 3, 3)" })).toBe("#BAD_EXPR");
+  });
+
+  test("trim_rows and trim_cols must be between 0 and 3", () => {
+    expect(evaluateCell("A1", { ...grid, A1: "=TRIMRANGE(B2:E5, 4)" })).toBe("#ERROR");
+    expect(evaluateCell("A1", { ...grid, A1: "=TRIMRANGE(B2:E5, -1)" })).toBe("#ERROR");
+    expect(evaluateCell("A1", { ...grid, A1: "=TRIMRANGE(B2:E5, 3, 4)" })).toBe("#ERROR");
+    expect(evaluateCell("A1", { ...grid, A1: "=TRIMRANGE(B2:E5, 3, -1)" })).toBe("#ERROR");
+  });
+
+  test("trims leading and trailing empty rows and columns by default", () => {
+    const model = createModelFromGrid({
+      ...grid,
+      G1: "=TRIMRANGE(B2:E5)",
+      G10: "=ROWS(TRIMRANGE(B2:E5))",
+      H10: "=COLUMNS(TRIMRANGE(B2:E5))",
+    });
+    expect(getRangeValuesAsMatrix(model, "G1:H2")).toEqual([
+      ["a", "b"],
+      ["c", "d"],
+    ]);
+    expect(getRangeValuesAsMatrix(model, "G10:H10")).toEqual([[2, 2]]);
+  });
+
+  test.each([
+    ["0, 0", 4, 4],
+    ["1, 0", 3, 4],
+    ["2, 0", 3, 4],
+    ["3, 0", 2, 4],
+    ["0, 1", 4, 3],
+    ["0, 2", 4, 3],
+    ["0, 3", 4, 2],
+    ["1, 2", 3, 3],
+  ])("TRIMRANGE(B2:E5, %s) has the expected dimensions", (args, rows, cols) => {
+    const model = createModelFromGrid({
+      ...grid,
+      G1: `=ROWS(TRIMRANGE(B2:E5, ${args}))`,
+      H1: `=COLUMNS(TRIMRANGE(B2:E5, ${args}))`,
+    });
+    expect(getRangeValuesAsMatrix(model, "G1:H1")).toEqual([[rows, cols]]);
+  });
+
+  test("trim_rows=1 trims leading rows only", () => {
+    const model = createModelFromGrid({ ...grid, G1: "=TRIMRANGE(B2:E5, 1, 0)" });
+    expect(getEvaluatedCell(model, "H1").value).toBe("a");
+  });
+
+  test("trim_rows=2 trims trailing rows only", () => {
+    const model = createModelFromGrid({ ...grid, G1: "=TRIMRANGE(B2:E5, 2, 0)" });
+    expect(getEvaluatedCell(model, "H2").value).toBe("a");
+  });
+
+  test("trim_cols=1 trims leading columns only", () => {
+    const model = createModelFromGrid({ ...grid, G1: "=TRIMRANGE(B2:E5, 0, 1)" });
+    expect(getEvaluatedCell(model, "G2").value).toBe("a");
+  });
+
+  test("trim_cols=2 trims trailing columns only", () => {
+    const model = createModelFromGrid({ ...grid, G1: "=TRIMRANGE(B2:E5, 0, 2)" });
+    expect(getEvaluatedCell(model, "H2").value).toBe("a");
+  });
+
+  test("empty rows and columns inside the data are kept", () => {
+    const model = createModelFromGrid({
+      B2: "a",
+      D4: "b",
+      G1: "=ROWS(TRIMRANGE(A1:E5))",
+      H1: "=COLUMNS(TRIMRANGE(A1:E5))",
+    });
+    expect(getRangeValuesAsMatrix(model, "G1:H1")).toEqual([[3, 3]]);
+  });
+
+  test("a formula returning an empty string is not trimmed", () => {
+    const model = createModelFromGrid({
+      B2: '=""',
+      C3: "a",
+      G1: "=ROWS(TRIMRANGE(A1:D4))",
+      H1: "=COLUMNS(TRIMRANGE(A1:D4))",
+    });
+    expect(getRangeValuesAsMatrix(model, "G1:H1")).toEqual([[2, 2]]);
+  });
+});
+
 describe("VSTACK function", () => {
   test("VSTACK takes at least 1 argument", () => {
     expect(evaluateCell("A1", { A1: "=VSTACK()" })).toBe("#BAD_EXPR"); // @compatibility: on google sheets, return #N/A

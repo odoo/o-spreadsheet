@@ -830,7 +830,15 @@ describe("We did not add properties to Range without adding the behavior in Squi
       model.getters.getSheetSize
     );
     expect(Object.keys(range).sort()).toEqual(
-      ["zone", "unboundedZone", "parts", "prefixSheet", "sheetId", "invalidSheetName"].sort()
+      [
+        "zone",
+        "unboundedZone",
+        "parts",
+        "prefixSheet",
+        "sheetId",
+        "invalidSheetName",
+        "operator",
+      ].sort()
     );
     expect(Object.keys(range.zone).sort()).toEqual(["left", "top", "right", "bottom"].sort());
     expect(Object.keys(range.unboundedZone).sort()).toEqual(
