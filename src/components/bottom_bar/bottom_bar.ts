@@ -1,10 +1,12 @@
 import { Component, onWillUpdateProps, useRef, useState } from "@odoo/owl";
 import { deepEquals } from "../../helpers";
 import { MenuItemRegistry } from "../../registries/menu_items_registry";
+import { Store, useStore } from "../../store_engine";
 import { _t } from "../../translation";
 import { MenuMouseEvent, Pixel, Rect, UID } from "../../types";
 import { SpreadsheetChildEnv } from "../../types/spreadsheet_env";
 import { Ripple } from "../animation/ripple";
+import { CellComposerStore } from "../composer/composer/cell_composer_store";
 import { useDragAndDropListItems } from "../helpers/drag_and_drop_dom_items_hook";
 import { MenuPopover, MenuState } from "../menu_popover/menu_popover";
 import { BottomBarSheet } from "./bottom_bar_sheet/bottom_bar_sheet";
@@ -27,6 +29,7 @@ interface Props {
 
 interface BottomBarMenuState extends MenuState {
   menuId: UID | undefined;
+  disableKeyboardNavigation: boolean;
 }
 
 export class BottomBar extends Component<Props, SpreadsheetChildEnv> {
@@ -44,6 +47,7 @@ export class BottomBar extends Component<Props, SpreadsheetChildEnv> {
     isSheetListScrollableLeft: false,
     isSheetListScrollableRight: false,
   });
+  private composerStore!: Store<CellComposerStore>;
 
   menuMaxHeight = MENU_MAX_HEIGHT;
 
@@ -52,11 +56,13 @@ export class BottomBar extends Component<Props, SpreadsheetChildEnv> {
     menuId: undefined,
     anchorRect: null,
     menuItems: [],
+    disableKeyboardNavigation: false,
   });
 
   sheetList = this.getVisibleSheets();
 
   setup() {
+    this.composerStore = useStore(CellComposerStore);
     onWillUpdateProps(() => {
       this.updateScrollState();
       const visibleSheets = this.getVisibleSheets();
@@ -120,6 +126,7 @@ export class BottomBar extends Component<Props, SpreadsheetChildEnv> {
     this.menuState.menuId = menuId;
     this.menuState.menuItems = registry.getMenuItems();
     this.menuState.anchorRect = { x, y, width: 0, height: 0 };
+    this.menuState.disableKeyboardNavigation = this.composerStore.editionMode !== "inactive";
   }
 
   onSheetContextMenu(sheetId: UID, registry: MenuItemRegistry, ev: MenuMouseEvent) {
