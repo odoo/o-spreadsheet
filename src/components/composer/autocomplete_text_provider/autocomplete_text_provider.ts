@@ -5,8 +5,8 @@ import { cssPropertiesToCss } from "../../helpers/css";
 import { types } from "../../props_validation";
 import { HtmlContent } from "../composer/composer";
 
-export class TextValueProvider extends Component<any> {
-  static template = "o-spreadsheet-TextValueProvider";
+export class AutoCompleteTextProvider extends Component<any> {
+  static template = "o-spreadsheet-AutoCompleteTextProvider";
 
   protected props = useProps({
     proposals: types.array(types.AutoCompleteProposal()),

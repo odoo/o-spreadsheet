@@ -28,7 +28,7 @@ import { TrimWhitespacePlugin } from "../../owl_plugins/trim_whitespace_owl_plug
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { Registry } from "../../registries/registry";
-import { AutoCompletePlugin } from "../composer/autocomplete_dropdown/autocomplete_dropdown_plugin";
+import { AutoCompletePlugin } from "../composer/autocomplete_text_provider/autocomplete_text_provider_plugin";
 import { CellComposerPlugin } from "../composer/composer/cell_composer_owl_plugin";
 import { ComposerFocusPlugin } from "../composer/composer_focus_owl_plugin";
 import { ChartAnimationPlugin } from "../figures/chart/chartJs/chartjs_animation_owl_plugin";

@@ -73,7 +73,7 @@
             t-if="this.functionDescriptionState.showDescription and autoCompleteProposals.length"
             class="border-top"
           />
-          <TextValueProvider
+          <AutoCompleteTextProvider
             t-if="autoCompleteProposals.length"
             proposals="autoCompleteProposals"
             selectedIndex="this.composerPlugin.autoCompleteSelectedIndex"

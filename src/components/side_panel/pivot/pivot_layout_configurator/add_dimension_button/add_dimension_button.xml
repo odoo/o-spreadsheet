@@ -19,7 +19,7 @@
           t-ref="this.autofocusRef"
         />
       </div>
-      <TextValueProvider
+      <AutoCompleteTextProvider
         proposals="this.autoCompletePlugin.provider()?.proposals"
         selectedIndex="this.autoCompletePlugin.selectedIndex()"
         onValueSelected="this.autoCompletePlugin.provider()?.selectProposal"

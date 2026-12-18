@@ -41,7 +41,7 @@ import {
   Zone,
 } from "../../../types/misc";
 import { Range, RangePart } from "../../../types/range";
-import { AutoCompletePlugin } from "../autocomplete_dropdown/autocomplete_dropdown_plugin";
+import { AutoCompletePlugin } from "../autocomplete_text_provider/autocomplete_text_provider_plugin";
 
 export interface ComposerSelection {
   start: number;

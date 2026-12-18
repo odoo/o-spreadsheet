@@ -156,9 +156,9 @@ describe("Composer interactions", () => {
     await keyDown({ key: "Enter" });
     const topBarComposer = document.querySelector(".o-spreadsheet-topbar .o-composer")!;
     await typeInComposerGrid("=SU");
-    expect(fixture.querySelector(".o-grid .o-autocomplete-dropdown")).not.toBeNull();
+    expect(fixture.querySelector(".o-grid .o-autocomplete-wrapper")).not.toBeNull();
     await click(topBarComposer);
-    expect(fixture.querySelector(".o-grid .o-autocomplete-dropdown")).toBeNull();
+    expect(fixture.querySelector(".o-grid .o-autocomplete-wrapper")).toBeNull();
   });
 
   test("autocomplete disappear when selecting a cell in the grid", async () => {
@@ -172,9 +172,9 @@ describe("Composer interactions", () => {
     });
     await keyDown({ key: "Enter" });
     await typeInComposerGrid("=PIVOT(");
-    expect(fixture.querySelector(".o-grid .o-autocomplete-dropdown")).not.toBeNull();
+    expect(fixture.querySelector(".o-grid .o-autocomplete-wrapper")).not.toBeNull();
     await clickCell(env, "B3");
-    expect(fixture.querySelector(".o-grid .o-autocomplete-dropdown")).toBeNull();
+    expect(fixture.querySelector(".o-grid .o-autocomplete-wrapper")).toBeNull();
     await keyDown({ key: "Enter" });
     expect(getCellRawContent(model, "A1")).toBe("=PIVOT(B3)");
   });
@@ -182,13 +182,13 @@ describe("Composer interactions", () => {
   test("autocomplete disappears when there is no match with an unknown character", async () => {
     await typeInComposerGrid("=éSUM");
     await nextTick();
-    expect(fixture.querySelector(".o-grid .o-autocomplete-dropdown")).toBeNull();
+    expect(fixture.querySelector(".o-grid .o-autocomplete-wrapper")).toBeNull();
   });
 
   test("autocomplete disappear when typing an unknown character", async () => {
     await typeInComposerGrid("=SéSUM");
     await nextTick();
-    expect(fixture.querySelector(".o-grid .o-autocomplete-dropdown")).toBeNull();
+    expect(fixture.querySelector(".o-grid .o-autocomplete-wrapper")).toBeNull();
   });
 
   test("focus top bar composer does not resize grid composer when autocomplete is displayed", async () => {
@@ -542,10 +542,10 @@ describe("Composer interactions", () => {
     expect(fixture.querySelectorAll(".o-autocomplete-value")).toHaveLength(10);
 
     await clickCell(env, "B2");
-    expect(fixture.querySelector(".o-autocomplete-dropdown")).toBeFalsy();
+    expect(fixture.querySelector(".o-autocomplete-wrapper")).toBeFalsy();
 
     await startGridComposition();
-    expect(fixture.querySelector(".o-autocomplete-dropdown")).toBeFalsy();
+    expect(fixture.querySelector(".o-autocomplete-wrapper")).toBeFalsy();
   });
 
   test("Confirming topbar composer ends up focusing the grid composer", async () => {
@@ -912,7 +912,7 @@ describe("TopBar composer", () => {
   test("click on a autocomplete with multi-line topbar composer does the autocomplete", async () => {
     ({ model, fixture } = await mountSpreadsheet());
     const composerEl = await typeInComposerTopBar("=\nS");
-    await click(fixture, ".o-autocomplete-dropdown > div:nth-child(2)");
+    await click(fixture, ".o-autocomplete-wrapper > div:nth-child(2)");
     expect(composerEl.childNodes[0].textContent).toBe("=");
     expect(composerEl.childNodes[1].textContent).toBe("SIN(");
     expect(composerEl.querySelector(".selector-flag")).toBeTruthy();

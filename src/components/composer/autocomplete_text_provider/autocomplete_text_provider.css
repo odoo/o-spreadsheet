@@ -1,5 +1,5 @@
 .o-spreadsheet {
-  .o-autocomplete-dropdown {
+  .o-autocomplete-wrapper {
     pointer-events: auto;
     cursor: pointer;
     max-width: 400px;

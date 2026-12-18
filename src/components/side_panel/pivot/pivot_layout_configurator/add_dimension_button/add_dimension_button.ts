@@ -7,8 +7,8 @@ import {
   AutoCompleteProvider,
 } from "../../../../../registries/auto_completes/auto_complete_registry";
 import { PivotField } from "../../../../../types/pivot";
-import { TextValueProvider } from "../../../../composer/autocomplete_dropdown/autocomplete_dropdown";
-import { AutoCompletePlugin } from "../../../../composer/autocomplete_dropdown/autocomplete_dropdown_plugin";
+import { AutoCompleteTextProvider } from "../../../../composer/autocomplete_text_provider/autocomplete_text_provider";
+import { AutoCompletePlugin } from "../../../../composer/autocomplete_text_provider/autocomplete_text_provider_plugin";
 import { useAutofocus } from "../../../../helpers/autofocus_hook";
 import { getHtmlContentFromPattern } from "../../../../helpers/html_content_helpers";
 import { OSComponent } from "../../../../os_component";
@@ -17,7 +17,7 @@ import { types } from "../../../../props_validation";
 
 export class AddDimensionButton extends OSComponent {
   static template = "o-spreadsheet-AddDimensionButton";
-  static components = { Popover, TextValueProvider };
+  static components = { Popover, AutoCompleteTextProvider };
   protected props = useProps({
     onFieldPicked: types.function<(field: string) => void>(),
     fields: types.array(),

@@ -2,7 +2,7 @@
 
 exports[`Functions autocomplete autocomplete simple snapshot with =S 1`] = `
 <div
-  class="o-autocomplete-dropdown"
+  class="o-autocomplete-wrapper"
 >
   <div
     class="o-autocomplete-content d-flex flex-column text-start o-autocomplete-value-focus"
@@ -93,7 +93,7 @@ exports[`composer Assistant render above the cell when not enough place below 1`
   
   
   <div
-    class="o-autocomplete-dropdown"
+    class="o-autocomplete-wrapper"
   >
     <div
       class="o-autocomplete-content d-flex flex-column text-start o-autocomplete-value-focus"
@@ -186,7 +186,7 @@ exports[`composer Assistant render below the cell by default 1`] = `
   
   
   <div
-    class="o-autocomplete-dropdown"
+    class="o-autocomplete-wrapper"
   >
     <div
       class="o-autocomplete-content d-flex flex-column text-start o-autocomplete-value-focus"

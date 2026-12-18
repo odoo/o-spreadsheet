@@ -26,22 +26,22 @@ describe("Add dimension button", () => {
       onFieldPicked,
     });
     await click(fixture.querySelector(".add-dimension")!);
-    let options = [...fixture.querySelectorAll(".o-popover .o-autocomplete-dropdown > div")];
+    let options = [...fixture.querySelectorAll(".o-popover .o-autocomplete-wrapper > div")];
     expect(
       options.every((el) => !el.className.includes("o-autocomplete-value-focus"))
     ).toBeTruthy();
     await keyDown({ key: "ArrowDown" });
-    options = [...fixture.querySelectorAll(".o-popover .o-autocomplete-dropdown > div")];
+    options = [...fixture.querySelectorAll(".o-popover .o-autocomplete-wrapper > div")];
     expect(options[0].className.includes("o-autocomplete-value-focus")).toBeTruthy();
     expect(options[1].className.includes("o-autocomplete-value-focus")).toBeFalsy();
 
     await keyDown({ key: "ArrowDown" });
-    options = [...fixture.querySelectorAll(".o-popover .o-autocomplete-dropdown > div")];
+    options = [...fixture.querySelectorAll(".o-popover .o-autocomplete-wrapper > div")];
     expect(options[0].className.includes("o-autocomplete-value-focus")).toBeFalsy();
     expect(options[1].className.includes("o-autocomplete-value-focus")).toBeTruthy();
 
     await keyDown({ key: "ArrowUp" });
-    options = [...fixture.querySelectorAll(".o-popover .o-autocomplete-dropdown > div")];
+    options = [...fixture.querySelectorAll(".o-popover .o-autocomplete-wrapper > div")];
     expect(options[0].className.includes("o-autocomplete-value-focus")).toBeTruthy();
     expect(options[1].className.includes("o-autocomplete-value-focus")).toBeFalsy();
 
@@ -60,7 +60,7 @@ describe("Add dimension button", () => {
     });
     await click(fixture.querySelector(".add-dimension")!);
     await setInputValueAndTrigger(fixture.querySelector("input")!, "tech");
-    const options = [...fixture.querySelectorAll(".o-popover .o-autocomplete-dropdown > div")];
+    const options = [...fixture.querySelectorAll(".o-popover .o-autocomplete-wrapper > div")];
     expect(options.length).toBe(1);
     expect(options[0].textContent?.trim()).toBe("Amount");
   });
