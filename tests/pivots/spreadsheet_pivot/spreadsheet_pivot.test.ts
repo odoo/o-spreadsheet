@@ -881,8 +881,8 @@ describe("Spreadsheet Pivot", () => {
     });
 
     expect(getEvaluatedCell(model, "E1")).toMatchObject({ value: 2024, format: "0* " });
-    expect(getEvaluatedCell(model, "E2")).toMatchObject({ value: "TRUE", format: "@* " });
-    expect(getEvaluatedCell(model, "F2")).toMatchObject({ value: "FALSE", format: "@* " });
+    expect(getEvaluatedCell(model, "E2")).toMatchObject({ value: true, format: "@* " });
+    expect(getEvaluatedCell(model, "F2")).toMatchObject({ value: false, format: "@* " });
   });
 
   test("PIVOT.HEADER grand total", () => {
