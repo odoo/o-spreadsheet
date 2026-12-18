@@ -70,6 +70,18 @@
                   />
                 </div>
               </div>
+              <div class="row mb-2 align-items-center">
+                <div class="col-6">Empty values:</div>
+                <div class="col-6 d-flex align-items-center">
+                  <Select
+                    class="'o-pivot-empty-value-display'"
+                    name="'emptyValueDisplay'"
+                    values="this.emptyValueDisplayOptions"
+                    selectedValue="this.pivotStyle.emptyValueDisplay ?? this.defaultStyle.emptyValueDisplay"
+                    onChange="(val) => this.updatePivotStyleProperty('emptyValueDisplay', val)"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </Section>

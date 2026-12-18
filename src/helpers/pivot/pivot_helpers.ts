@@ -23,6 +23,7 @@ import {
   PivotCustomGroupedField,
   PivotDimension,
   PivotDomain,
+  PivotEmptyValueDisplay,
   PivotField,
   PivotFields,
   PivotSortedColumn,
@@ -47,7 +48,10 @@ export const DEFAULT_PIVOT_STYLE: Required<PivotStyle> = {
   bandedColumns: false,
   hasFilters: false,
   tabularForm: false,
+  emptyValueDisplay: "empty",
 };
+
+const PIVOT_EMPTY_VALUE_DASH = "—";
 
 const AGGREGATOR_NAMES = {
   count: _t("Count"),
@@ -316,14 +320,21 @@ export function getFieldDisplayName(field: PivotDimension) {
   return field.displayName + (field.granularity ? ` (${ALL_PERIODS[field.granularity]})` : "");
 }
 
-export function addAlignFormatToPivotHeader(
-  domain: PivotDomain,
-  functionResult: FunctionResultObject
+export function applyPivotEmptyValueDisplay(
+  result: FunctionResultObject,
+  emptyValueDisplay: PivotEmptyValueDisplay
 ): FunctionResultObject {
-  if (domain.length === 0) {
-    return functionResult;
+  if (result.value !== "" || result.message) {
+    return result;
   }
-  return { ...functionResult, format: (functionResult.format || "@") + "* " };
+  switch (emptyValueDisplay) {
+    case "dash":
+      return { ...result, value: PIVOT_EMPTY_VALUE_DASH };
+    case "zero":
+      return { ...result, value: 0 };
+    case "empty":
+      return result;
+  }
 }
 
 export function isSortedColumnValid(sortedColumn: PivotSortedColumn, pivot: Pivot): boolean {
@@ -517,6 +528,7 @@ export function getPivotStyleFromFnArgs(
     bandedColumns: style?.bandedColumns ?? DEFAULT_PIVOT_STYLE.bandedColumns,
     hasFilters: style?.hasFilters ?? DEFAULT_PIVOT_STYLE.hasFilters,
     tabularForm: style?.tabularForm ?? DEFAULT_PIVOT_STYLE.tabularForm,
+    emptyValueDisplay: style?.emptyValueDisplay ?? DEFAULT_PIVOT_STYLE.emptyValueDisplay,
   };
 }
 

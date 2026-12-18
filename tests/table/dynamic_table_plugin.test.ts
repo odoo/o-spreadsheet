@@ -340,8 +340,12 @@ describe("Dynamic tables", () => {
       });
     });
 
-    test("A pivot formula with style does create a dynamic table", () => {
-      expect(getTables(model, sheetId)).toHaveLength(0);
+    test("A pivot formula does create a dynamic table, styled or not", () => {
+      expect(getTables(model, sheetId)).toHaveLength(1);
+      expect(getTables(model, sheetId)[0]).toMatchObject({
+        config: { styleId: "None" },
+        zone: "A3:B5",
+      });
 
       updatePivot(model, "1", { style: { tableStyleId: "PivotTableStyleMedium9" } });
       expect(getTables(model, sheetId)).toHaveLength(1);
@@ -352,7 +356,7 @@ describe("Dynamic tables", () => {
     });
 
     test("A single pivot can generate multiple tables", () => {
-      expect(getTables(model, sheetId)).toHaveLength(0);
+      expect(getTables(model, sheetId)).toHaveLength(1);
 
       updatePivot(model, "1", { style: { tableStyleId: "PivotTableStyleMedium9" } });
       setCellContent(model, "E25", "=PIVOT(1)");
@@ -371,8 +375,9 @@ describe("Dynamic tables", () => {
 
     test("Table from pivot takes precedence over standard dynamic table", () => {
       createDynamicTable(model, "A3", { styleId: "TableStyleMedium2" });
+      expect(getTables(model, sheetId)).toHaveLength(1);
       expect(getTables(model, sheetId)[0]).toMatchObject({
-        config: { styleId: "TableStyleMedium2" },
+        config: { styleId: "None" }, // Pivot table initially has no style
         zone: "A3:B5",
       });
 
