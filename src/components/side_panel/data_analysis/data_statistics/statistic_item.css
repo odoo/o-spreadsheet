@@ -16,6 +16,11 @@
     }
   }
 
+  .o-stat-value {
+    flex-shrink: 0;
+    max-width: 50%;
+  }
+
   .o-item-percentage {
     width: 40px;
   }
