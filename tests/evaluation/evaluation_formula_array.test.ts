@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, ErrorCell, UID } from "../../src";
+import { Arg, DEFAULT_LOCALE, ErrorCell, UID } from "../../src";
 import { arg } from "../../src/functions/arguments";
 import { functionRegistry } from "../../src/functions/function_registry";
 import { toScalar } from "../../src/functions/helper_matrices";
@@ -38,7 +38,7 @@ describe("evaluate formulas that use/return an array", () => {
         arg("m (number)", "number of row of the matrix"),
         arg("v (number)", "value to fill matrix"),
       ],
-      computeArray: function (n, m, v) {
+      computeArray: function (n: Arg, m: Arg, v: Arg) {
         const _n = toNumber(toScalar(n), DEFAULT_LOCALE);
         const _m = toNumber(toScalar(m), DEFAULT_LOCALE);
         const _v = toNumber(toScalar(v), DEFAULT_LOCALE);
@@ -188,7 +188,7 @@ describe("evaluate formulas that use/return an array", () => {
       addToRegistry(functionRegistry, "MATRIX", {
         description: "Return the matrix passed as argument",
         args: [arg("matrix (range<number>)", "a matrix")],
-        computeArray: function (matrix) {
+        computeArray: function (matrix: Arg) {
           return toMatrix(matrix);
         },
       });

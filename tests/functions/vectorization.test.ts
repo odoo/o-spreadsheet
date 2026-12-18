@@ -1,3 +1,4 @@
+import { Arg } from "../../src";
 import { OPERATOR_MAP, UNARY_OPERATOR_MAP } from "../../src/formulas/compiler";
 import { functionRegistry } from "../../src/functions/function_registry";
 import { toScalar } from "../../src/functions/helper_matrices";
@@ -26,7 +27,7 @@ describe("vectorization", () => {
         { name: "arg1", description: "", type: ["ANY"] },
         { name: "arg2", description: "", type: ["ANY"] },
       ],
-      compute: function (arg1, arg2) {
+      compute: function (arg1: Arg, arg2: Arg) {
         return { value: toString(toScalar(arg1)) + toString(toScalar(arg2)) };
       },
     });
@@ -34,7 +35,7 @@ describe("vectorization", () => {
     addToRegistry(functionRegistry, "FUNCTION.THAT.SPREADS", {
       description: "a function that spreads a matrix",
       args: [{ name: "arg1", description: "", type: ["ANY"] }],
-      computeArray: function (arg1) {
+      computeArray: function (arg1: Arg) {
         const value = { value: toString(toScalar(arg1)) };
         return [
           [value, value],

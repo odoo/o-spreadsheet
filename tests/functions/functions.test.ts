@@ -20,7 +20,7 @@ describe("functions", () => {
     expect(val).toBe("#NAME?");
     addToRegistry(functionRegistry, "DOUBLEDOUBLE", {
       description: "Double the first argument",
-      compute: function (arg) {
+      compute: function (arg: Arg) {
         return { value: 2 * toNumber(toScalar(arg), DEFAULT_LOCALE) };
       },
       args: [arg("number (number)", "my number")],
@@ -56,7 +56,7 @@ describe("functions", () => {
     const model = new Model();
     addToRegistry(functionRegistry, "RETURN.VALUE.DEPENDING.ON.INPUT.VALUE", {
       description: "return value depending on input value",
-      compute: function (arg) {
+      compute: function (arg: Arg) {
         return { value: toNumber(toScalar(arg), DEFAULT_LOCALE) * 2 };
       },
       args: [arg("number (number)", "blabla")],
@@ -89,7 +89,7 @@ describe("functions", () => {
     const model = new Model();
     addToRegistry(functionRegistry, "RETURN.ERROR.DEPENDING.ON.INPUT.VALUE", {
       description: "return value depending on input error",
-      compute: function (arg) {
+      compute: function (arg: Arg) {
         const error = new EvaluationError("Les calculs sont pas bons KEVIN !");
         return toBoolean(toScalar(arg)) ? error : { value: "ceci n'est pas une erreur" };
       },
@@ -106,7 +106,7 @@ describe("functions", () => {
     const model = new Model();
     addToRegistry(functionRegistry, "RETURN.ERROR.DEPENDING.ON.INPUT.ERROR", {
       description: "return value depending on input error",
-      compute: function (arg) {
+      compute: function (arg: Arg) {
         return {
           value:
             toScalar(arg)?.value === CellErrorType.BadExpression
@@ -127,7 +127,7 @@ describe("functions", () => {
     const model = new Model();
     addToRegistry(functionRegistry, "RETURN.FORMAT.DEPENDING.ON.INPUT.FORMAT", {
       description: "return format depending on input format",
-      compute: function (arg) {
+      compute: function (arg: Arg) {
         return { value: 42, format: toScalar(arg)?.format };
       },
       args: [arg("number (number)", "blabla")],
@@ -146,7 +146,7 @@ describe("functions", () => {
     const model = new Model();
     addToRegistry(functionRegistry, "RETURN.FORMAT.DEPENDING.ON.INPUT.VALUE", {
       description: "return format depending on input value",
-      compute: function (arg) {
+      compute: function (arg: Arg) {
         const value = toNumber(toScalar(arg), DEFAULT_LOCALE);
         return {
           value,
@@ -169,14 +169,14 @@ describe("functions", () => {
       addToRegistry(functionRegistry, "GET.VALUE", {
         args: [arg("cell (any)", "blabla")],
         description: "Get the value of a cell",
-        computeArray: function (arg) {
+        computeArray: function (arg: Arg) {
           return arg || { value: 0 };
         },
       });
       addToRegistry(functionRegistry, "GET.POSITION", {
         args: [arg("cell (any)", "blabla")],
         description: "Get the position of a cell if argument is a reference",
-        compute: function (arg) {
+        compute: function (arg: Arg) {
           const _arg = toScalar(arg);
           const position = _arg?.position;
           if (position === undefined) {
