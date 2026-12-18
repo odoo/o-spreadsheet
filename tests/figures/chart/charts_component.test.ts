@@ -287,6 +287,7 @@ describe("charts", () => {
     expect(".o-chart-menu-item[data-id='chartInfo']").toHaveCount(1);
   });
 
+<<<<<<< 1c584115314315810f828b3fe3ed17d578443c44
   test.each(TEST_CHART_TYPES)(
     "charts don't have a menu button in readonly mode",
     async (chartType) => {
@@ -300,6 +301,28 @@ describe("charts", () => {
       expect(fixture.querySelector(".o-chart-menu-item")).toBeNull();
     }
   );
+||||||| 5737aa46f8c238307b5f714b82e44e8491442b3c
+  test.each(TEST_CHART_TYPES)(
+    "charts don't have a menu button in readonly mode",
+    async (chartType) => {
+      await mountSpreadsheet();
+      createTestChart(chartType);
+      model.updateMode("readonly");
+      await nextTick();
+      expect(fixture.querySelector(".o-figure")).not.toBeNull();
+      expect(fixture.querySelector(".o-chart-menu-item")).toBeNull();
+    }
+  );
+=======
+  test.each(TEST_CHART_TYPES)("%s have a menu button in readonly mode", async (chartType) => {
+    await mountSpreadsheet();
+    createTestChart(chartType);
+    model.updateMode("readonly");
+    await nextTick();
+    expect(fixture.querySelector(".o-figure")).not.toBeNull();
+    expect(".o-chart-menu-item").toHaveCount(1);
+  });
+>>>>>>> 0c9395f223989dd5062c11e5e6bed59b8820430f
 
   test.each(TEST_CHART_TYPES)("%s have an info button in readonly mode", async (chartType) => {
     await ({ env, model, fixture, app, getPlugin } = await mountSpreadsheet({

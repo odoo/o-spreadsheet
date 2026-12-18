@@ -39,6 +39,12 @@ export class ImageFigure extends OSComponent {
   }
 
   get shouldShowMenuButton(): boolean {
+<<<<<<< 1c584115314315810f828b3fe3ed17d578443c44
     return !this.model().getters.isReadonly() && !this.model().getters.isDashboard();
+||||||| 5737aa46f8c238307b5f714b82e44e8491442b3c
+    return !this.env.model.getters.isReadonly() && !this.env.model.getters.isDashboard();
+=======
+    return !this.env.model.getters.isDashboard();
+>>>>>>> 0c9395f223989dd5062c11e5e6bed59b8820430f
   }
 }

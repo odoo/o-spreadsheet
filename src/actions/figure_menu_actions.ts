@@ -1,4 +1,5 @@
 import { UID } from "..";
+import { convertImageToPng } from "../components/helpers/convert_image_to_png";
 import { downloadFile } from "../components/helpers/dom_helpers";
 import { SidePanelStore } from "../components/side_panel/side_panel/side_panel_store";
 import { getPoppedOutChartAnchor } from "../helpers/carousel_helpers";
@@ -11,7 +12,14 @@ import { IsSmallPlugin } from "../owl_plugins/is_small_plugin";
 import { NavigatorClipboardPlugin } from "../owl_plugins/navigator_clipboard_plugin";
 import { NotificationPlugin } from "../owl_plugins/notification_owl_plugin";
 import { _t } from "../translation";
+<<<<<<< 1c584115314315810f828b3fe3ed17d578443c44
 import { SpreadsheetActionEnv } from "../types/spreadsheet_env";
+||||||| 5737aa46f8c238307b5f714b82e44e8491442b3c
+import { SpreadsheetChildEnv } from "../types/spreadsheet_env";
+=======
+import { SpreadsheetChildEnv } from "../types/spreadsheet_env";
+import { xmlEscape } from "../xlsx/helpers/xml_helpers";
+>>>>>>> 0c9395f223989dd5062c11e5e6bed59b8820430f
 import { Action, ActionSpec, createActions } from "./action";
 
 export function getChartMenuActions(figureId: UID, env: SpreadsheetActionEnv): Action[] {
@@ -45,6 +53,7 @@ export function getChartMenuActions(figureId: UID, env: SpreadsheetActionEnv): A
 export function getImageMenuActions(figureId: UID, env: SpreadsheetActionEnv): Action[] {
   const menuItemSpecs: ActionSpec[] = [
     getCopyMenuItem(figureId, env, _t("Image copied to clipboard")),
+    getReadonlyImageCopyMenuItem(figureId, env),
     getCutMenuItem(figureId, env),
     {
       id: "reset_size",
@@ -86,10 +95,13 @@ export function getImageMenuActions(figureId: UID, env: SpreadsheetActionEnv): A
         downloadFile(path, "image");
       },
       icon: "o-spreadsheet-Icon.DOWNLOAD",
+      isReadonlyAllowed: true,
     },
     getDeleteMenuItem(figureId, env),
   ];
-  return createActions(menuItemSpecs);
+  return createActions(menuItemSpecs).filter((action) =>
+    env.model.getters.isReadonly() ? action.isReadonlyAllowed : true
+  );
 }
 
 export function getCarouselMenuActions(figureId: UID, env: SpreadsheetActionEnv): Action[] {
@@ -214,7 +226,36 @@ function getCopyMenuItem(
   };
 }
 
+<<<<<<< 1c584115314315810f828b3fe3ed17d578443c44
 function getCutMenuItem(figureId: UID, env: SpreadsheetActionEnv): ActionSpec {
+||||||| 5737aa46f8c238307b5f714b82e44e8491442b3c
+function getCutMenuItem(figureId: UID, env: SpreadsheetChildEnv): ActionSpec {
+=======
+function getReadonlyImageCopyMenuItem(figureId: UID, env: SpreadsheetChildEnv): ActionSpec {
+  return {
+    id: "copy_image_readonly",
+    name: _t("Copy"),
+    icon: "o-spreadsheet-Icon.CLIPBOARD",
+    isVisible: (env) => env.model.getters.isReadonly(),
+    execute: async () => {
+      const imagePath = env.model.getters.getImage(figureId).path;
+      const innerHTML = `<img src="${xmlEscape(imagePath)}" />`;
+      const png = await convertImageToPng(imagePath);
+      if (!png) {
+        return;
+      }
+      await env.clipboard.write({
+        "text/html": innerHTML,
+        "image/png": png,
+      });
+      env.notifyUser({ sticky: false, type: "success", text: _t("Image copied to clipboard") });
+    },
+    isReadonlyAllowed: true,
+  };
+}
+
+function getCutMenuItem(figureId: UID, env: SpreadsheetChildEnv): ActionSpec {
+>>>>>>> 0c9395f223989dd5062c11e5e6bed59b8820430f
   return {
     id: "cut",
     name: _t("Cut"),
