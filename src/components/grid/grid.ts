@@ -98,6 +98,7 @@ import {
 } from "../helpers/selection_helpers";
 import { useTouchHandlers } from "../helpers/touch_handlers_hook";
 import { useWheelHandler } from "../helpers/wheel_hook";
+import { isZoomWheelEvent, useWheelZoom } from "../helpers/wheel_zoom_hook";
 import { ZoomedMouseEvent } from "../helpers/zoom";
 import { Highlight } from "../highlight/highlight/highlight";
 import { MenuPopover, MenuState } from "../menu_popover/menu_popover";
@@ -166,6 +167,7 @@ export class Grid extends OSComponent {
   protected props = useProps({
     exposeFocus: types.function<(focus: () => void) => void>(),
     getGridSize: types.function<() => DOMDimension>(),
+    getGridPosition: types.function<(zoom: number) => DOMCoordinates>(),
   });
 
   readonly HEADER_HEIGHT = HEADER_HEIGHT;
@@ -230,10 +232,19 @@ export class Grid extends OSComponent {
         ...this.model().getters.getSelectionState(),
       }),
     });
-    this.onMouseWheel = useWheelHandler((deltaX, deltaY) => {
-      this.moveCanvas(deltaX, deltaY);
-      this.hoveredCell.clear();
+    const scrollOnWheel = useWheelHandler((deltaX, deltaY) => this.moveCanvas(deltaX, deltaY));
+    const zoomOnWheel = useWheelZoom({
+      getGridPosition: (zoom) => this.props.getGridPosition(zoom),
+      resizeSheetView: () => this.onGridResized(),
     });
+    this.onMouseWheel = (ev: WheelEvent) => {
+      if (isZoomWheelEvent(ev)) {
+        zoomOnWheel(ev);
+      } else {
+        scrollOnWheel(ev);
+      }
+      this.hoveredCell.clear();
+    };
 
     useLayoutEffect(
       (isMainPanelOpen, isSecondaryPanelOpen) => {

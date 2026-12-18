@@ -91,6 +91,7 @@ import {
   hoverCell,
   hoverGridIcon,
   keyDown,
+  mockBrowserScrollTop,
   rightClickCell,
   scrollGrid,
   simulateClick,
@@ -1196,6 +1197,32 @@ describe("Grid component", () => {
       await scrollGrid({ deltaY: 1500, shiftKey: true });
       expect(getVerticalScroll()).toBe(0);
       expect(getHorizontalScroll()).toBe(1500);
+    });
+
+    test("The browser rounding the scrollbar is not a user scroll", async () => {
+      const scrollbar = fixture.querySelector<HTMLElement>(".o-scrollbar.vertical")!;
+      mockBrowserScrollTop(scrollbar, Math.round);
+      setViewportOffset(env, 0, 100.4);
+      await nextTick();
+      scrollbar.dispatchEvent(new Event("scroll"));
+      expect(viewPlugin.activeSheetScrollInfo.scrollY).toBe(100.4);
+
+      scrollbar.scrollTop = 150;
+      scrollbar.dispatchEvent(new Event("scroll"));
+      expect(viewPlugin.activeSheetScrollInfo.scrollY).toBe(150);
+    });
+
+    test("The scrollbar catches up with the grid when a zoom grows its range", async () => {
+      const scrollbar = fixture.querySelector<HTMLElement>(".o-scrollbar.vertical")!;
+      let maxScroll = 174;
+      mockBrowserScrollTop(scrollbar, (scroll) => Math.min(scroll, maxScroll));
+      setViewportOffset(env, 0, 218);
+      await nextTick();
+      expect(scrollbar.scrollTop).toBe(174);
+
+      maxScroll = 1000;
+      window.resizers.resize();
+      expect(scrollbar.scrollTop).toBe(218);
     });
 
     test("A1 is not set as hovered by default when opening the spreadsheet without mouse events", async () => {

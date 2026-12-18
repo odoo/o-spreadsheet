@@ -18,6 +18,7 @@
         </div>
         <div
           class="o-grid-container"
+          t-ref="this.gridContainerRef"
           t-att-class="{'o-two-columns': !this.sidePanelPlugin.isMainPanelOpen()}"
           t-att-style="this.gridContainerStyle"
           t-on-click="this.focusGrid">
@@ -32,6 +33,7 @@
             <Grid
               exposeFocus="(focus) => this._focusGrid = focus"
               getGridSize.bind="this.getGridSize"
+              getGridPosition.bind="this.getGridPosition"
             />
           </div>
         </div>
