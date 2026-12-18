@@ -28,6 +28,7 @@ import {
 import {
   addCfRule,
   createScorecardChart,
+  selectCell,
   setCellContent,
   setFormat,
   setFormatting,
@@ -971,4 +972,21 @@ describe("Scorecard chart side panel", () => {
       },
     });
   });
+});
+
+test("Scorecard is only re-drawn when its runtime changes", async () => {
+  const model = new Model();
+  createScorecardChart(model, { keyValue: "A1" });
+  const { fixture } = await mountSpreadsheet({ model });
+
+  const canvas = fixture.querySelector<HTMLCanvasElement>("canvas.o-scorecard")!;
+  const spy = jest.spyOn(canvas.getContext("2d")!, "scale"); // first call of the scorecard rendering
+
+  selectCell(model, "D4");
+  await nextTick();
+  expect(spy).not.toHaveBeenCalled();
+
+  setCellContent(model, "A1", "42");
+  await nextTick();
+  expect(spy).toHaveBeenCalledTimes(1);
 });

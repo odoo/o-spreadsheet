@@ -1,4 +1,4 @@
-import { signal, usePlugin, useProps } from "@odoo/owl";
+import { shallowEqual, signal, usePlugin, useProps } from "@odoo/owl";
 import { drawScoreChart } from "../../../../helpers/figures/charts/scorecard_chart";
 import { getScorecardConfiguration } from "../../../../helpers/figures/charts/scorecard_chart_config_builder";
 import { useEffectAfterPatch } from "../../../../helpers/owl3_helpers";
@@ -22,6 +22,7 @@ export class ScorecardChart extends OSComponent {
   private canvasRect = useElementRect(this.canvas);
   private zoomPlugin = usePlugin(ZoomPlugin);
   private devicePixelRatioPlugin = usePlugin(DevicePixelRatioPlugin);
+  private lastDrawingInputs: unknown[] = [];
 
   get runtime(): ScorecardChartRuntime {
     return this.model().getters.getChartRuntime(this.props.chartId) as ScorecardChartRuntime;
@@ -33,7 +34,26 @@ export class ScorecardChart extends OSComponent {
   }
 
   setup() {
-    useEffectAfterPatch(this.createChart.bind(this));
+    useEffectAfterPatch(() => {
+      if (this.haveDrawingInputsChanged()) {
+        this.lastDrawingInputs = this.drawingInputs;
+        this.createChart();
+      }
+    });
+  }
+
+  private get drawingInputs(): unknown[] {
+    return [
+      this.runtime,
+      this.canvas(),
+      this.canvasRect(),
+      this.zoomPlugin.zoomLevel(),
+      this.devicePixelRatioPlugin.devicePixelRatio(),
+    ];
+  }
+
+  private haveDrawingInputsChanged(): boolean {
+    return !shallowEqual(this.drawingInputs, this.lastDrawingInputs);
   }
 
   config(canvasRect: Rect, zoom: number) {
