@@ -2,8 +2,15 @@ import { ChartMeta } from "chart.js";
 import { Range } from "../../../..";
 import { ChartShowValuesPluginOptions } from "../../../../components/figures/chart/chartJs/chartjs_show_values_plugin";
 import { ChartSunburstLabelsPluginOptions } from "../../../../components/figures/chart/chartJs/chartjs_sunburst_labels_plugin";
-import { ChartDefinition, ChartRuntimeGenerationArgs } from "../../../../types/chart/chart";
-import { ColorGridChartDefinition } from "../../../../types/chart/common_chart";
+import { BarChartDefinition } from "../../../../types/chart/bar_chart";
+import {
+  ChartDefinition,
+  ChartRuntimeGenerationArgs,
+  ChartShowValues,
+  ColorGridChartDefinition,
+} from "../../../../types/chart/chart";
+import { ColorGridChartDefaults } from "../../../../types/chart/common_chart";
+import { LineChartDefinition } from "../../../../types/chart/line_chart";
 import { PyramidChartDefinition } from "../../../../types/chart/pyramid_chart";
 import {
   SunburstChartDefaults,
@@ -16,19 +23,51 @@ import { formatChartDatasetValue } from "../chart_common";
 
 export function getChartShowValues(
   definition: ChartDefinition<Range>,
-  args: ChartRuntimeGenerationArgs
+  args: ChartRuntimeGenerationArgs,
+  defaultOptions: ChartShowValues = {}
 ): ChartShowValuesPluginOptions {
   const { axisFormats, locale } = args;
+  const showData: ChartShowValues | undefined = definition["showData"];
   return {
     type: definition.type,
     horizontal: "horizontal" in definition && definition.horizontal,
-    showValues: "showValues" in definition ? !!definition.showValues : false,
+    display: {
+      ...defaultOptions,
+      ...showData,
+      valuesDesign: { ...defaultOptions.valuesDesign, ...showData?.valuesDesign },
+    },
     background: () => definition.background,
+    locale: args.locale,
     callback: (value: number | string, dataset: ChartMeta) => {
       const axisId = getDatasetAxisId(definition, dataset);
       return formatChartDatasetValue(axisFormats, locale, definition.humanize)(value, axisId);
     },
   };
+}
+
+export function getBarChartShowValues(
+  definition: BarChartDefinition,
+  args: ChartRuntimeGenerationArgs
+): ChartShowValuesPluginOptions {
+  const canShowPercentages = definition.stacked || args.dataSetsValues.length === 1;
+  return withPercentagesIf(getChartShowValues(definition, args), canShowPercentages);
+}
+
+export function getLineChartShowValues(
+  definition: LineChartDefinition,
+  args: ChartRuntimeGenerationArgs
+): ChartShowValuesPluginOptions {
+  return withPercentagesIf(getChartShowValues(definition, args), !!definition.cumulative);
+}
+
+function withPercentagesIf(
+  options: ChartShowValuesPluginOptions,
+  canShowPercentages: boolean
+): ChartShowValuesPluginOptions {
+  if (canShowPercentages || !options.display?.percentages) {
+    return options;
+  }
+  return { ...options, display: { ...options.display, percentages: false } };
 }
 
 export function getColorGridChartShowValues(
@@ -39,8 +78,9 @@ export function getColorGridChartShowValues(
   return {
     type: definition.type,
     horizontal: false,
-    showValues: "showValues" in definition ? !!definition.showValues : false,
+    display: { ...ColorGridChartDefaults.showData, ...definition.showData },
     background: () => definition.background,
+    locale: args.locale,
     callback: (_value: number | string, dataset: ChartMeta, index) => {
       const cell = dataSetsValues[dataset.index]?.data[index];
       return isNumberResult(cell) ? humanizeNumber(cell, locale) : "";
@@ -53,16 +93,23 @@ export function getSunburstShowValues(
   args: ChartRuntimeGenerationArgs
 ): ChartSunburstLabelsPluginOptions {
   const { axisFormats, locale } = args;
+  const design = {
+    ...SunburstChartDefaults.showData.valuesDesign,
+    ...definition.showData?.valuesDesign,
+  };
   return {
     callback: formatChartDatasetValue(axisFormats, locale, definition.humanize),
-    showLabels: definition.showLabels ?? SunburstChartDefaults.showLabels,
-    showValues: definition.showValues ?? SunburstChartDefaults.showValues,
+    locale,
+    display: {
+      ...SunburstChartDefaults.showData,
+      ...definition.showData,
+    },
     style: {
-      fontSize: definition.valuesDesign?.fontSize ?? SunburstChartDefaults.valuesDesign.fontSize,
-      align: definition.valuesDesign?.align ?? SunburstChartDefaults.valuesDesign.align,
-      bold: definition.valuesDesign?.bold ?? SunburstChartDefaults.valuesDesign.bold,
-      italic: definition.valuesDesign?.italic ?? SunburstChartDefaults.valuesDesign.italic,
-      textColor: definition.valuesDesign?.color ?? SunburstChartDefaults.valuesDesign.color,
+      fontSize: design.fontSize,
+      align: design.align,
+      bold: design.bold,
+      italic: design.italic,
+      textColor: design.color,
     },
   };
 }
@@ -75,8 +122,9 @@ export function getPyramidChartShowValues(
   return {
     type: "pyramid",
     horizontal: true,
-    showValues: "showValues" in definition ? !!definition.showValues : false,
+    display: definition.showData ?? {},
     background: () => definition.background,
+    locale: args.locale,
     callback: (value: number | string, dataset: ChartMeta) => {
       value = Math.abs(Number(value));
       return value === 0
@@ -99,8 +147,9 @@ export function getWaterfallChartShowValues(
 
   return {
     type: "waterfall",
-    showValues: "showValues" in definition ? !!definition.showValues : false,
+    display: definition.showData ?? {},
     background: () => definition.background,
+    locale: args.locale,
     callback: (value: number | string, dataset: any, index: number) => {
       const raw = dataset._dataset.data[index];
       const delta = raw[1] - raw[0];

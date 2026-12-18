@@ -1,11 +1,14 @@
-import { BubbleDataPoint, Chart, Point, TooltipItem, TooltipModel, TooltipOptions } from "chart.js";
+import { Chart, TooltipItem, TooltipModel, TooltipOptions } from "chart.js";
 import { toNumber } from "../../../../functions/helpers";
 import { _t } from "../../../../translation";
 import { CellValue } from "../../../../types/cells";
 import { BarChartDefinition } from "../../../../types/chart/bar_chart";
 import { BubbleChartDefinition } from "../../../../types/chart/bubble_chart";
-import { ChartRuntimeGenerationArgs, GenericDefinition } from "../../../../types/chart/chart";
-import { ColorGridChartDefinition } from "../../../../types/chart/common_chart";
+import {
+  ChartRuntimeGenerationArgs,
+  ColorGridChartDefinition,
+  GenericDefinition,
+} from "../../../../types/chart/chart";
 import { GeoChartDefinition } from "../../../../types/chart/geo_chart";
 import { LineChartDefinition } from "../../../../types/chart/line_chart";
 import { PieChartDefinition } from "../../../../types/chart/pie_chart";
@@ -24,7 +27,11 @@ import { formatOrHumanizeValue, humanizeNumber } from "../../../format/format";
 import { isDefined } from "../../../misc";
 import { isNumber } from "../../../numbers";
 import { BubbleChartData } from "../bubble_chart";
-import { formatChartDatasetValue, isTrendLineAxis } from "../chart_common";
+import {
+  formatChartDatasetValue,
+  formatValueWithPercentage,
+  isTrendLineAxis,
+} from "../chart_common";
 import { renderToString } from "./chart_custom_tooltip";
 import { GHOST_SUNBURST_VALUE } from "./chartjs_dataset";
 
@@ -221,15 +228,12 @@ export function getPieChartTooltip(
       },
       beforeLabel: (tooltipItem) => tooltipItem.label || tooltipItem.dataset.label,
       label: function (tooltipItem) {
-        const data = tooltipItem.dataset.data;
-        const dataIndex = tooltipItem.dataIndex;
-        const percentage = calculatePercentage(data, dataIndex);
-
+        const percentage = tooltipItem.dataset.percentages?.[tooltipItem.dataIndex];
         const yLabel = tooltipItem.parsed.y ?? tooltipItem.parsed;
         const toolTipFormat = !format && yLabel >= 1000 ? "#,##" : format;
         const yLabelStr = formatOrHumanizeValue(yLabel, toolTipFormat, locale, definition.humanize);
 
-        return `${yLabelStr} (${percentage}%)`;
+        return formatValueWithPercentage(yLabelStr, percentage, locale) ?? "";
       },
     },
   };
@@ -406,21 +410,6 @@ export function getTreeMapChartTooltip(
       },
     },
   };
-}
-
-function calculatePercentage(
-  dataset: (number | [number, number] | Point | BubbleDataPoint | null)[],
-  dataIndex: number
-): string {
-  const numericData: number[] = dataset.filter((value) => typeof value === "number") as number[];
-  const total = numericData.reduce((sum, value) => sum + value, 0);
-
-  if (!total) {
-    return "";
-  }
-  const percentage = ((dataset[dataIndex] as number) / total) * 100;
-
-  return percentage.toFixed(2);
 }
 
 function customTooltipHandler({ chart, tooltip }: ChartContext) {

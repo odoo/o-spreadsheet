@@ -11,7 +11,7 @@ import { chartFontColor, getDefinedAxis } from "./chart_common";
 import { getChartData } from "./chart_data_sources";
 import { CHART_COMMON_OPTIONS } from "./chart_ui_common";
 import { getPyramidChartData } from "./runtime/chart_data_extractor";
-import { getBarChartDatasets } from "./runtime/chartjs_dataset";
+import { getPyramidChartDatasets } from "./runtime/chartjs_dataset";
 import { getChartLayout } from "./runtime/chartjs_layout";
 import { getPyramidChartLegend } from "./runtime/chartjs_legend";
 import { getPyramidChartScales } from "./runtime/chartjs_scales";
@@ -27,7 +27,7 @@ export const PyramidChart: ChartTypeBuilder<"pyramid"> = {
     "dataSource",
     "legendPosition",
     "dataSetStyles",
-    "showValues",
+    "showData",
     "aggregated",
     "axesDesign",
     "stacked",
@@ -68,7 +68,7 @@ export const PyramidChart: ChartTypeBuilder<"pyramid"> = {
       axesDesign: context.axesDesign,
       horizontal: true,
       stacked: true,
-      showValues: context.showValues,
+      showData: context.showData,
       humanize: context.humanize,
       annotationLink: context.annotationLink,
       annotationText: context.annotationText,
@@ -98,6 +98,7 @@ export const PyramidChart: ChartTypeBuilder<"pyramid"> = {
       labelRange,
       verticalAxis: getDefinedAxis(definition),
       maxValue,
+      showValues: definition.showData?.values ?? false,
     };
   },
 
@@ -116,7 +117,7 @@ export const PyramidChart: ChartTypeBuilder<"pyramid"> = {
       type: "bar",
       data: {
         labels: chartData.labels,
-        datasets: getBarChartDatasets(definition, chartData) as ChartDataset<"bar">[],
+        datasets: getPyramidChartDatasets(definition, chartData) as ChartDataset<"bar">[],
       },
       options: {
         ...CHART_COMMON_OPTIONS,
