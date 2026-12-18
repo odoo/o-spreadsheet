@@ -1,4 +1,5 @@
-import { computed, signal } from "@odoo/owl";
+import { computed, signal, untrack } from "@odoo/owl";
+import { invalidateEvaluationCommands } from "../../../command_registry";
 import { analyzeColumns, hasSameRowSpan } from "../../../helpers/data_statistics/data_analysis";
 import { DateGranularity, StatValue } from "../../../helpers/data_statistics/statistics_items";
 import {
@@ -8,9 +9,12 @@ import {
   buildOccurrencesItems,
 } from "../../../helpers/data_statistics/statistics_suggestion";
 import { getChartSuggestions } from "../../../helpers/figures/charts/chart_suggestion_engine";
+import { deepEquals } from "../../../helpers/misc";
 import { cellsSortingCriterion } from "../../../helpers/sort";
 import { OwlPluginWithModel } from "../../../owl_plugins/owl_plugin_with_model";
 import { CellValueType } from "../../../types/cells";
+import { Command } from "../../../types/commands";
+import { Getters } from "../../../types/getters";
 
 const OCCURRENCES_PAGE_SIZE = 50;
 
@@ -21,35 +25,82 @@ export interface OccurrencesSortType {
 }
 
 export class DataAnalysisPlugin extends OwlPluginWithModel {
-  hasSameRowSpan = computed(() => {
-    const zones = this.model().getters.getSelectedZones();
-    return hasSameRowSpan(zones);
+  /**
+   * The analysis must not be recomputed on every model update: it is expensive, and
+   * each new chart suggestion re-creates a chart preview in the panel. The analysis
+   * only depends on `analyzedData` (the selection, and a signal triggered by the
+   * commands that can change the analyzed data) and reads the model untracked.
+   */
+  private dataChanged = signal(undefined);
+  private isDirty = false;
+
+  private selection = computed(
+    () => {
+      const getters = this.model().getters;
+      return { sheetId: getters.getActiveSheetId(), zones: getters.getSelectedZones() };
+    },
+    { equals: deepEquals }
+  );
+
+  private analyzedData = computed(() => {
+    this.dataChanged();
+    return { ...this.selection() };
   });
+
+  /** Getters read without subscribing to every model update */
+  private get getters(): Getters {
+    return untrack(() => this.model()).getters;
+  }
+
+  protected handle(cmd: Command) {
+    if (
+      invalidateEvaluationCommands.has(cmd.type) ||
+      (cmd.type === "UPDATE_CELL" && ("content" in cmd || "format" in cmd))
+    ) {
+      this.isDirty = true;
+    }
+    switch (cmd.type) {
+      case "HIDE_COLUMNS_ROWS":
+      case "UNHIDE_COLUMNS_ROWS":
+      case "GROUP_HEADERS":
+      case "UNGROUP_HEADERS":
+      case "EVALUATE_CELLS":
+      case "SET_FORMATTING":
+      case "CLEAR_FORMATTING":
+        this.isDirty = true;
+        break;
+    }
+  }
+
+  protected finalize() {
+    if (this.isDirty) {
+      this.isDirty = false;
+      signal.trigger(this.dataChanged);
+    }
+  }
+
+  hasSameRowSpan = computed(() => hasSameRowSpan(this.analyzedData().zones));
 
   hasData = computed(() => {
     if (!this.hasSameRowSpan()) {
       return false;
     }
-    const sheetId = this.model().getters.getActiveSheetId();
-    const zones = this.model().getters.getSelectedZones();
+    const { sheetId, zones } = this.analyzedData();
     return zones.some((zone) =>
-      this.model()
-        .getters.getEvaluatedCellsInZone(sheetId, zone)
+      this.getters
+        .getEvaluatedCellsInZone(sheetId, zone)
         .some((cell) => cell.type !== CellValueType.empty)
     );
   });
 
-  private analyzedColumns = computed(() => {
-    const zones = this.model().getters.getSelectedZones();
-    return analyzeColumns(zones, this.model().getters);
-  });
+  private analyzedColumns = computed(() => analyzeColumns(this.analyzedData().zones, this.getters));
 
   hasHeader = computed(() => {
     return this.analyzedColumns().some((c) => c.headerInZone);
   });
 
   chartSuggestions = computed(() => {
-    return this.hasData() ? getChartSuggestions(this.analyzedColumns(), this.model().getters) : [];
+    return this.hasData() ? getChartSuggestions(this.analyzedColumns(), this.getters) : [];
   });
 
   // ---------------------------------------------------------------------------
@@ -59,11 +110,7 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
   generalStatItems = computed(() => {
     if (this.hasData() && this.analyzedColumns().length === 1) {
       const col = this.analyzedColumns()[0];
-      return buildGeneralStatItems(
-        this.model().getters,
-        col,
-        this.model().getters.getActiveSheetId()
-      );
+      return buildGeneralStatItems(this.getters, col, this.analyzedData().sheetId);
     }
     return [];
   });
@@ -83,12 +130,12 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
   occurrencesItems = computed(() => {
     if (this.hasData() && this.analyzedColumns().length === 1) {
       const col = this.analyzedColumns()[0];
-      const sheetId = this.model().getters.getActiveSheetId();
+      const sheetId = this.analyzedData().sheetId;
       switch (col.type) {
         case "boolean":
-          return buildBooleanItems(this.model().getters, col, sheetId);
+          return buildBooleanItems(this.getters, col, sheetId);
         default:
-          return buildOccurrencesItems(this.model().getters, col, sheetId);
+          return buildOccurrencesItems(this.getters, col, sheetId);
       }
     }
     return [];
@@ -146,10 +193,10 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
   dateStatSections = computed(() => {
     if (this.hasData() && this.analyzedColumns().length === 1) {
       const col = this.analyzedColumns()[0];
-      const sheetId = this.model().getters.getActiveSheetId();
+      const sheetId = this.analyzedData().sheetId;
       switch (col.type) {
         case "date":
-          return buildDateStatSections(this.model().getters, col, sheetId);
+          return buildDateStatSections(this.getters, col, sheetId);
         default:
           return this.defaultDateSections;
       }

@@ -5,6 +5,7 @@ import { StatValue } from "../../src/helpers/data_statistics/statistics_items";
 import { buildOccurrencesItems } from "../../src/helpers/data_statistics/statistics_suggestion";
 import { toZone } from "../../src/helpers/zones";
 import {
+  resizeColumns,
   setCellContent,
   setFormat,
   setSelection,
@@ -69,6 +70,27 @@ describe("data analysis plugin", () => {
     expect(plugin.hasData()).toBe(false);
     expect(plugin.generalStatItems()).toEqual([]);
     expect(plugin.occurrencesItems()).toEqual([]);
+  });
+
+  test("chart suggestions are kept when the update cannot change the analyzed data", () => {
+    const model = createModelFromGrid({ A1: "1", A2: "2", A3: "3" });
+    const plugin = createDataAnalysisPlugin(model);
+    setSelection(model, ["A1:A3"]);
+    const suggestions = plugin.chartSuggestions();
+    expect(suggestions.length).toBeGreaterThan(0);
+
+    resizeColumns(model, ["B"], 200);
+    expect(plugin.chartSuggestions()).toBe(suggestions);
+  });
+
+  test("chart suggestions are recomputed when the content of an analyzed cell changes", () => {
+    const model = createModelFromGrid({ A1: "1", A2: "2", A3: "3" });
+    const plugin = createDataAnalysisPlugin(model);
+    setSelection(model, ["A1:A3"]);
+    const suggestions = plugin.chartSuggestions();
+
+    setCellContent(model, "A2", "5");
+    expect(plugin.chartSuggestions()).not.toBe(suggestions);
   });
 
   test("generalStatItems and occurrencesItems are empty when several columns are selected", () => {
