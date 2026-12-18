@@ -132,7 +132,14 @@ export class MenuPopover extends OSComponent {
    */
   get subMenuParent(): Action | undefined {
     const parentMenu = this.subMenu.parentMenu;
-    return parentMenu && this.props.menuItems.find((item) => item.id === parentMenu.id);
+    if (!parentMenu) {
+      return undefined;
+    }
+    // Ids of dynamically generated items change on every call of `children`, fallback on the name.
+    return (
+      this.props.menuItems.find((item) => item.id === parentMenu.id) ||
+      this.props.menuItems.find((item) => item.name(this.spEnv) === parentMenu.name(this.spEnv))
+    );
   }
 
   get subMenuItems(): Action[] {

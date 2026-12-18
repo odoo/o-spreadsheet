@@ -4,7 +4,7 @@ import { Action, createActions } from "../../src/actions/action";
 import { Menu } from "../../src/components/menu/menu";
 import { MenuPopover } from "../../src/components/menu_popover/menu_popover";
 import { simulateClick } from "../test_helpers/dom_helper";
-import { mountComponent, nextTick } from "../test_helpers/helpers";
+import { mountComponent, mountSpreadsheet, nextTick } from "../test_helpers/helpers";
 
 function createMenuItemsWithSubMenu() {
   return createActions([
@@ -112,5 +112,31 @@ describe("Menu component", () => {
     state.menuItems = createMenuItemsWithSubMenu();
     await nextTick();
     expect(".o-menu div[data-name='child']").toHaveCount(1);
+  });
+
+  test("The sub menu stays open with auto-generated ids when clicking a stale menu item", async () => {
+    // no explicit ids: every call to the builder (and to createActions) generates new ids
+    const createDynamicItems = () =>
+      createActions([
+        {
+          name: "Parent",
+          children: [() => [{ name: "Child", execute: () => {} }]],
+        },
+      ]);
+    const state = await mountMenuPopoverWithItems(createDynamicItems());
+
+    state.menuItems = createDynamicItems();
+    // click before Owl renders: the handler is the one of the previous render
+    await simulateClick(".o-menu div[title='Parent']");
+    await nextTick();
+    expect(".o-menu div[title='Child']").toHaveCount(1);
+  });
+
+  test("Can open Insert > Functions > a category > a function", async () => {
+    await mountSpreadsheet();
+    await simulateClick(".o-topbar-menu[data-id='insert']");
+    await simulateClick(".o-menu div[data-name='insert_function']");
+    await simulateClick(".o-menu div[title='Math']");
+    expect(".o-menu-item[title='SUMIF']").toHaveCount(1);
   });
 });
