@@ -186,8 +186,8 @@ export class SelectionInput extends Component<Props, SpreadsheetChildEnv> {
 
   confirm() {
     this.store.confirm();
-    const anyValidInput = this.store.selectionInputs.some((range) =>
-      this.env.model.getters.isRangeValid(range.xc)
+    const anyValidInput = this.store.selectionInputs.some(
+      (range) => range.xc !== "" && range.isValidRange
     );
     if (this.props.required && !anyValidInput) {
       this.state.isMissing = true;

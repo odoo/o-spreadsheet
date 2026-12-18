@@ -1,4 +1,11 @@
-import { ColorGenerator, isEqual, positionToZone, splitReference } from "../../helpers/index";
+import {
+  ColorGenerator,
+  createValidRange,
+  isEqual,
+  isZoneInside,
+  positionToZone,
+  splitReference,
+} from "../../helpers/index";
 import { Get } from "../../store_engine";
 import { SpreadsheetStore } from "../../stores";
 import { HighlightStore } from "../../stores/highlight_store";
@@ -205,13 +212,11 @@ export class SelectionInputStore extends SpreadsheetStore {
     return this.ranges.map((input, index) =>
       Object.assign({}, input, {
         color:
-          this.hasMainFocus &&
-          this.focusedRangeIndex !== null &&
-          this.getters.isRangeValid(input.xc)
+          this.hasMainFocus && this.focusedRangeIndex !== null && this.isRangeValidInSheet(input.xc)
             ? generator.next()
             : null,
         isFocused: this.hasMainFocus && this.focusedRangeIndex === index,
-        isValidRange: input.xc === "" || this.getters.isRangeValid(input.xc),
+        isValidRange: input.xc === "" || this.isRangeValidInSheet(input.xc),
       })
     );
   }
@@ -352,9 +357,9 @@ export class SelectionInputStore extends SpreadsheetStore {
    * are ignored.
    */
   private inputToHighlights({ xc, color }: Pick<RangeInputValue, "xc" | "color">): Highlight[] {
-    const XCs = this.cleanInputs([xc])
-      .filter((range) => this.getters.isRangeValid(range))
-      .filter((reference) => this.shouldBeHighlighted(this.inputSheetId, reference));
+    const XCs = this.cleanInputs([xc]).filter((reference) =>
+      this.shouldBeHighlighted(this.inputSheetId, reference)
+    );
     return XCs.map((xc) => {
       const { sheetName } = splitReference(xc);
       return {
@@ -385,12 +390,18 @@ export class SelectionInputStore extends SpreadsheetStore {
     const { sheetName } = splitReference(reference);
     const sheetId = this.getters.getSheetIdByName(sheetName);
     const activeSheetId = this.getters.getActiveSheet().id;
-    const valid = this.getters.isRangeValid(reference);
+    const valid = this.isRangeValidInSheet(reference);
     return (
       valid &&
       (sheetId === activeSheetId || (sheetId === undefined && activeSheetId === inputSheetId))
     );
   }
+
+  private isRangeValidInSheet(reference: string): boolean {
+    const range = createValidRange(this.getters, this.inputSheetId, reference);
+    return !!range && isZoneInside(range.zone, this.getters.getSheetZone(range.sheetId));
+  }
+
   /**
    * Return the index of a range given its id
    * or `null` if the range is not found.
