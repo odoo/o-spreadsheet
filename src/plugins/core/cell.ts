@@ -78,6 +78,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
     "getCellStyle",
     "getCellFormat",
   ] as const;
+  static commands = ["UPDATE_CELL", "CLEAR_CELL"] as const;
   readonly nextId = 1;
   public readonly cells: { [sheetId: string]: { [id: string]: Cell } } = {};
   previousLocale: Locale | undefined;
