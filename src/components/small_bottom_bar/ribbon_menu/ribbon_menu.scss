@@ -15,17 +15,17 @@ $item-height: 40px;
 
     &.scroll-top::before {
       width: 100%;
-      height: 15px;
+      height: 10px;
       content: "";
-      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.2), transparent);
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.05), transparent);
       position: absolute;
       pointer-events: none;
     }
     &.scroll-bottom::after {
       width: 100%;
-      height: 15px;
+      height: 10px;
       content: "";
-      background: linear-gradient(to top, rgba(0, 0, 0, 0.2), transparent);
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.05), transparent);
       position: absolute;
       pointer-events: none;
       z-index: 1;
