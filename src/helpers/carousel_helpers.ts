@@ -7,6 +7,7 @@ import { Getters } from "../types/getters";
 import { UID } from "../types/misc";
 import { Rect } from "../types/rendering";
 import { SpreadsheetActionEnv } from "../types/spreadsheet_env";
+import { zoneToXc } from "./zones";
 
 /**
  * Compute the anchor of a chart popped out of a carousel: slightly offset from the
@@ -92,4 +93,29 @@ export function getCarouselLayout(
   };
 
   return { headerRect, separatorRect, contentRect, headerLineHeight: layout.headerLineHeight };
+}
+
+/**
+ * Built from the range, not the item index, so the key survives reordering,
+ * deletion and undo. The suffix separates data views sharing the same range.
+ */
+export function getCarouselDataViewKey(
+  items: readonly CarouselItem[],
+  itemIndex: number
+): string | undefined {
+  const rangeKey = getDataViewRangeKey(items[itemIndex]);
+  if (!rangeKey) {
+    return undefined;
+  }
+  const sameRangeIndex = items
+    .slice(0, itemIndex)
+    .filter((item) => getDataViewRangeKey(item) === rangeKey).length;
+  return `${rangeKey}#${sameRangeIndex}`;
+}
+
+function getDataViewRangeKey(item: CarouselItem | undefined): string | undefined {
+  if (item?.type !== "carouselDataView" || !item.range) {
+    return undefined;
+  }
+  return `${item.range.sheetId}!${zoneToXc(item.range.zone)}`;
 }
