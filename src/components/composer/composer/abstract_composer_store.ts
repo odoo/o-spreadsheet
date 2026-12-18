@@ -255,7 +255,11 @@ export abstract class AbstractComposerStore extends SpreadsheetStore {
   private _startEdition(str?: string, selection?: ComposerSelection) {
     const evaluatedCell = this.getters.getActiveCell();
     const locale = this.getters.getLocale();
-    if (str && evaluatedCell.format?.includes("%") && isNumber(str, locale)) {
+    if (
+      str &&
+      evaluatedCell.format?.includes("%") &&
+      (isNumber(str, locale) || str === "-" || str === locale.decimalSeparator)
+    ) {
       selection = selection || { start: str.length, end: str.length };
       str = `${str}%`;
     }

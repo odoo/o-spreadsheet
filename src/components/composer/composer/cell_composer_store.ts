@@ -198,6 +198,19 @@ export class CellComposerStore extends AbstractComposerStore {
     this.setContent("");
   }
 
+  protected getCurrentCanonicalContent(): string {
+    const { decimalSeparator } = this.getters.getLocale();
+    const content = this._currentContent;
+    if (
+      content !== this.initialContent &&
+      (content === `${decimalSeparator}%` || content === `-${decimalSeparator}%`) &&
+      this.getters.getEvaluatedCell(this.currentEditedCell).format?.includes("%")
+    ) {
+      return "0%";
+    }
+    return super.getCurrentCanonicalContent();
+  }
+
   protected getComposerContent(position: CellPosition): string {
     const locale = this.getters.getLocale();
     const cell = this.getters.getCell(position);
