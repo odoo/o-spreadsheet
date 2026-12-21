@@ -44,6 +44,20 @@
   .o-spreadsheet-bottombar-wrapper {
     overscroll-behavior: none;
   }
+  &.o-spreadsheet-mobile .o-spreadsheet-topbar-wrapper {
+    position: sticky;
+    top: 0;
+    background-color: var(--os-white-bg);
+    padding-top: env(safe-area-inset-top);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  &.o-spreadsheet-mobile .o-spreadsheet-bottombar-wrapper {
+    background-color: var(--os-background-gray-color);
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
   position: relative;
   display: grid;
   font-size: 14px;
