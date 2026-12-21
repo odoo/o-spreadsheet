@@ -511,9 +511,8 @@ describe("clipboard", () => {
     const sheetId = model.getters.getActiveSheetId();
     merge(model, "B2:C3");
     copy(model, "B2");
-    const result = plugin.isCommandValid({ type: "PASTE", target: target("A1") });
-    expect(result).toBeCancelledBecause(CommandResult.WillRemoveExistingMerge);
-    expect(model.getters.getMerges(sheetId).map(zoneToXc)).toEqual(["B2:C3"]);
+    paste(model, "A1");
+    expect(model.getters.getMerges(sheetId).map(zoneToXc)).toEqual(["A1:B2"]);
   });
 
   test("Can paste a single cell on a merge", () => {

@@ -183,15 +183,9 @@ export class CellClipboardHandler extends AbstractCellClipboardHandler<
         return CommandResult.WrongPasteSelection;
       }
     }
-    const clipboardHeight = cells.length;
-    const clipboardWidth = cells[0].length;
     for (const zone of getPasteZones(target, cells)) {
       if (this.getters.doesIntersectMerge(sheetId, zone)) {
-        if (
-          target.length > 1 ||
-          !this.getters.isSingleCellOrMerge(sheetId, target[0]) ||
-          clipboardHeight * clipboardWidth !== 1
-        ) {
+        if (target.length > 1 || !this.getters.isSingleCellOrMerge(sheetId, target[0])) {
           return CommandResult.WillRemoveExistingMerge;
         }
       }
