@@ -40,7 +40,11 @@ export class SheetUIPlugin extends UIPlugin {
   // ---------------------------------------------------------------------------
 
   allowDispatch(cmd: LocalCommand): CommandResult | CommandResult[] {
-    return this.chainValidations(this.checkSheetExists, this.checkZonesAreInSheet)(cmd);
+    return this.chainValidations(
+      this.checkSheetExists,
+      this.checkZonesAreInSheet,
+      this.checkNegativeIndexes
+    )(cmd);
   }
 
   handle(cmd: Command) {
@@ -254,6 +258,23 @@ export class SheetUIPlugin extends UIPlugin {
     if (sheetId && zones.length > 0) {
       return this.getters.checkZonesExistInSheet(sheetId, zones);
     }
+    return CommandResult.Success;
+  }
+
+  private checkNegativeIndexes(cmd: Command): CommandResult {
+    if (
+      cmd.type === "AUTORESIZE_COLUMNS" &&
+      !this.getters.doesHeadersExist(cmd.sheetId, "COL", cmd.cols)
+    ) {
+      return CommandResult.InvalidHeaderIndexes;
+    }
+    if (
+      cmd.type === "AUTORESIZE_ROWS" &&
+      !this.getters.doesHeadersExist(cmd.sheetId, "ROW", cmd.rows)
+    ) {
+      return CommandResult.InvalidHeaderIndexes;
+    }
+
     return CommandResult.Success;
   }
 
