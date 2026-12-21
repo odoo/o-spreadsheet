@@ -3,7 +3,6 @@ import { ClipboardHandler } from "../../clipboard_handlers/abstract_clipboard_ha
 import { SELECTION_BORDER_COLOR } from "../../constants";
 import {
   applyClipboardHandlersPaste,
-  expandHandlerData,
   getClipboardDataPositions,
   getPasteTargetFromHandlers,
   selectPastedZone,
@@ -110,15 +109,14 @@ export class PaintFormatPlugin extends OwlPluginWithModel {
       isCutOperation: false,
       pasteOption: "onlyFormat",
     };
-    const expandedData = expandHandlerData(this.clipboardHandlers, copiedData);
     const { target: pasteTarget, selectedZones } = getPasteTargetFromHandlers(
       sheetId,
       target,
       this.clipboardHandlers,
-      expandedData,
+      copiedData,
       options
     );
-    applyClipboardHandlersPaste(this.clipboardHandlers, expandedData, pasteTarget, options, {
+    applyClipboardHandlersPaste(this.clipboardHandlers, copiedData, pasteTarget, options, {
       sheetId: copiedData.sheetId,
       zones: copiedData.zones,
     });
