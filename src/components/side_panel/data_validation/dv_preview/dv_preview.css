@@ -4,6 +4,10 @@
       height: 70px;
       cursor: pointer;
 
+      .o-dv-container {
+        min-width: 0; /* otherwise flex won't shrink correctly */
+      }
+
       .o-dv-preview-description {
         font-size: 13px;
       }
