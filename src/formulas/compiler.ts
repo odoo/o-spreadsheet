@@ -200,6 +200,10 @@ export class CompiledFormula implements Omit<ICompiledFormula, "tokens" | "depen
     applyChange: ApplyRangeChange,
     applyUpdateNamedRange: ApplyRenameNamedRange
   ): CompiledFormula {
+    if (this.isBadExpression) {
+      // the formula is kept as written by the user: it cannot be rebuilt from its tokens
+      return this;
+    }
     const newDependencies: Range[] = [];
     let hasChanges = false;
     for (const range of this.rangeDependencies) {
