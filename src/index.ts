@@ -59,6 +59,7 @@ import {
   MIN_COL_WIDTH,
   MIN_ROW_HEIGHT,
   PIVOT_INSERT_TABLE_STYLE_ID,
+  PIVOT_MAX_NUMBER_OF_CELLS,
   PIVOT_STATIC_TABLE_CONFIG,
   SCROLLBAR_WIDTH,
 } from "./constants";
@@ -129,7 +130,7 @@ import { SidePanelCollapsible } from "./components/side_panel/components/collaps
 import { RadioSelection } from "./components/side_panel/components/radio_selection/radio_selection";
 import { PivotMeasureDisplayPanelPlugin } from "./components/side_panel/pivot/pivot_measure_display_panel/pivot_measure_display_panel_plugin";
 import { TextInput } from "./components/text_input/text_input";
-import { ChartTerms } from "./components/translations_terms";
+import { ChartTerms, getPivotTooBigErrorMessage } from "./components/translations_terms";
 import { arg } from "./functions/arguments";
 import { functionRegistry, NonSquishableFunctionRegistry } from "./functions/function_registry";
 import { chartJsExtensionRegistry } from "./helpers/figures/charts/chart_js_extension";
@@ -468,6 +469,7 @@ export const helpers = {
   insertTokenAfterLeftParenthesis,
   mergeContiguousZones,
   getPivotHighlights,
+  getPivotTooBigErrorMessage,
   pivotTimeAdapter,
   UNDO_REDO_PIVOT_COMMANDS,
   createPivotFormula,
@@ -655,6 +657,7 @@ export const constants = {
   HIGHLIGHT_COLOR,
   PIVOT_STATIC_TABLE_CONFIG,
   PIVOT_INSERT_TABLE_STYLE_ID,
+  PIVOT_MAX_NUMBER_OF_CELLS,
   ChartTerms,
   FIGURE_ID_SPLITTER,
   GRID_ICON_EDGE_LENGTH,
