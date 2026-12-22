@@ -286,6 +286,37 @@ describe("compile functions", () => {
     expect(Object.keys(functionCache)).toEqual(["=SUM(|C|)"]);
   });
 
+  test.each([
+    // placeholders of the cache key written by the user
+    ["=A1", "=|C|"],
+    ["=SUM(A1:A2)", "=SUM(|R|)"],
+    ["=SUM(1)", "=SUM(|N|)"],
+    ['=CONCAT("a", "b")', "=CONCAT(|S|, |S|)"],
+    // spaces splitting a function name, a symbol or an operator
+    ["=SUM(1)", "=SU M(1)"],
+    ["=TRUE", "=TR UE"],
+    ["=A1>=B1", "=A1> =B1"],
+    ["=A1<>B1", "=A1< >B1"],
+  ])(
+    "%s and the invalid formula %s do not share the same cache",
+    (validFormula, invalidFormula) => {
+      expect(compileFromCompleteFormula(invalidFormula).isBadExpression).toBe(true);
+      expect(compileFromCompleteFormula(validFormula).isBadExpression).toBe(false);
+      expect(compileFromCompleteFormula(invalidFormula).isBadExpression).toBe(true);
+    }
+  );
+
+  test("an invalid formula is never added to the function cache", () => {
+    expect(compiledBaseFunction("=SU M(A1)").isBadExpression).toBe(true);
+    expect(Object.keys(functionCache)).toEqual([]);
+
+    expect(compileFromCompleteFormula("=SUM(A1)").isBadExpression).toBe(false);
+    expect(Object.keys(functionCache)).toEqual(["=SUM(|C|)"]);
+
+    expect(compileFromCompleteFormula("=SU M(A1)").isBadExpression).toBe(true);
+    expect(Object.keys(functionCache)).toEqual(["=SUM(|C|)"]);
+  });
+
   test("simple symbol", () => {
     const compiledFormula = compiledBaseFunction("=Hello");
     expect(compiledFormula.execute.toString()).toMatchSnapshot();
