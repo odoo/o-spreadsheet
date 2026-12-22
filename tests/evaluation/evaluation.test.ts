@@ -617,7 +617,7 @@ describe("evaluateCells", () => {
     expect(evaluateCell("A1", { A1: "\n=D3", D3: "23" })).toBe("\n=D3");
     expect(evaluateCell("A1", { A1: "=SUM(\nD3\n)", D3: "23" })).toBe(23);
     expect(evaluateCell("A1", { A1: "=SUM(D3\n, 5)", D3: "23" })).toBe(28);
-    expect(evaluateCell("A1", { A1: "=SU\nM(D3)", D3: "23" })).toBe(23);
+    expect(evaluateCell("A1", { A1: "=SU\nM(D3)", D3: "23" })).toBe("#BAD_EXPR");
   });
 
   test("various expressions with dot", () => {
