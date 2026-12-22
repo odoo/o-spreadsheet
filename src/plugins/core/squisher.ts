@@ -107,6 +107,7 @@ export class Squisher {
    * - if the cell is not a formula, returns the content as is and resets the base formula
    * - if the cell is a formula:
    *   - if there is no previous formula, or the normalized formula is different from the previous one or it contains blacklisted functions (see NonSquishableFunctionRegistry),
+   *        or the formula is not valid (anymore) with its current dependencies,
    *        resets the base formula to this one and returns the full formula string
    *   - else, compares the literal values and range dependencies to the previous formula, and for each parameter:
    *     - for numbers: returns a relative change (+N or -N) if possible, else the full number or "=" if unchanged
@@ -122,7 +123,8 @@ export class Squisher {
     if (
       NonSquishableFunctionRegistry.getAll().some((functionName) =>
         cell.compiledFormula.usesSymbol(functionName)
-      )
+      ) ||
+      !cell.compiledFormula.isValidWithCurrentDependencies
     ) {
       this.resetBase();
       return cell.compiledFormula.toFormulaString(this.getters, this.rangeToStringOptions);
