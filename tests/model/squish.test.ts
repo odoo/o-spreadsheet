@@ -724,6 +724,29 @@ describe("formulas whose references are pushed past the maximum sheet size", () 
   });
 });
 
+test("only the formulas with a symbol that looks like a normalized reference are not squished", () => {
+  const model = createModelFromGrid({
+    A1: "='a|C|b'+B1",
+    A2: "='a|C|b'+B2",
+    A3: "=B3",
+    A4: "=B4",
+  });
+  const squished = model._exportData(true);
+  expect(squished.sheets[0].cells).toEqual({
+    A1: "='a|C|b'+B1",
+    A2: "='a|C|b'+B2",
+    A3: "=B3",
+    A4: { R: "+R1" },
+  });
+  const unsquished = new Model(squished)._exportData(false);
+  expect(unsquished.sheets[0].cells).toEqual({
+    A1: "='a|C|b'+B1",
+    A2: "='a|C|b'+B2",
+    A3: "=B3",
+    A4: "=B4",
+  });
+});
+
 test("export falls back on unsquished data when the squished data cannot be imported", () => {
   const model = createModelFromGrid({ A1: "=B1", A2: "=B2" });
   jest.spyOn(console, "error").mockImplementationOnce(() => {});

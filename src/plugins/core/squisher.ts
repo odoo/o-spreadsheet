@@ -124,7 +124,9 @@ export class Squisher {
       NonSquishableFunctionRegistry.getAll().some((functionName) =>
         cell.compiledFormula.usesSymbol(functionName)
       ) ||
-      !cell.compiledFormula.isValidWithCurrentDependencies
+      !cell.compiledFormula.isValidWithCurrentDependencies ||
+      // a symbol like 'a|C|b' would be mistaken for a reference placeholder of the normalized formula
+      cell.compiledFormula.symbols.some((symbol) => symbol.includes(SEPARATOR))
     ) {
       this.resetBase();
       return cell.compiledFormula.toFormulaString(this.getters, this.rangeToStringOptions);
