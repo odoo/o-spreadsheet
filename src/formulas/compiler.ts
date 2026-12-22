@@ -1,9 +1,10 @@
 import { argTargeting } from "../functions/arguments";
 import { functionRegistry } from "../functions/function_registry";
 import { concat, parseNumber, unquote } from "../helpers";
+import { MAX_COL, MAX_ROW } from "../helpers/coordinates";
 import { _t } from "../translation";
 import { CoreGetters } from "../types/core_getters";
-import { BadExpressionError, UnknownFunctionError } from "../types/errors";
+import { BadExpressionError, CellErrorType, UnknownFunctionError } from "../types/errors";
 import { DEFAULT_LOCALE } from "../types/locale";
 import { FormulaToExecute, LiteralValues, UID } from "../types/misc";
 import { Range, RangeStringOptions } from "../types/range";
@@ -174,6 +175,17 @@ export class CompiledFormula implements Omit<ICompiledFormula, "tokens" | "depen
     );
   }
 
+  /**
+   * `isBadExpression` is determined at compilation. The dependencies can be adapted afterwards without
+   * recompiling the formula (e.g. ZZZ1 becomes AAAA1 when a column is added), in which case the string representation
+   * of the formula might no longer be a valid formula.
+   *
+   * Return true if the formula is valid and all its current dependencies can still be parsed as references.
+   * */
+  get isValidWithCurrentDependencies(): boolean {
+    return !this.isBadExpression && this.rangeDependencies.every(isRangeCompilable);
+  }
+
   static IsBadExpression(formula: string): boolean {
     const tokens = rangeTokenize(formula);
     const compiledFormula = compileTokens(tokens);
@@ -278,6 +290,16 @@ export class CompiledFormula implements Omit<ICompiledFormula, "tokens" | "depen
       );
     });
   }
+}
+
+/**
+ * Check that the string representation of the range is recognized as a reference by the tokenizer.
+ */
+function isRangeCompilable({ zone, invalidXc }: Range): boolean {
+  if (invalidXc) {
+    return invalidXc === CellErrorType.InvalidReference;
+  }
+  return zone.left >= 0 && zone.top >= 0 && zone.right <= MAX_COL && zone.bottom <= MAX_ROW;
 }
 
 /**

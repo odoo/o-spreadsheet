@@ -650,17 +650,23 @@ export class Model extends EventBus<any> implements CommandDispatcher {
       transportService: new LocalTransportService(),
     };
 
-    const exportVerificationModel = new Model(
-      deepCopy(exportSquished), // the import itself modifies the data, so we need to deep copy it to keep the original one for comparison
-      verificationConfig
-    )._exportData(unsquished);
+    let isSquishable = false;
+    try {
+      const exportVerificationModel = new Model(
+        deepCopy(exportSquished), // the import itself modifies the data, so we need to deep copy it to keep the original one for comparison
+        verificationConfig
+      )._exportData(unsquished);
+      isSquishable = deepEquals(exportUnsquished, exportVerificationModel);
+    } catch (error) {
+      // the squished data cannot even be imported: export the unsquished data rather than crashing
+      console.error("The squished data could not be verified", error);
+    }
 
-    if (!deepEquals(exportUnsquished, exportVerificationModel)) {
+    if (!isSquishable) {
       exportUnsquished.isNotSquishable = true;
       return exportUnsquished;
-    } else {
-      return exportSquished;
     }
+    return exportSquished;
   }
 
   _exportData(shouldSquish: boolean): WorkbookData {
