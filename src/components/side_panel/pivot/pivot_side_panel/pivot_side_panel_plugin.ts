@@ -127,12 +127,10 @@ export class PivotSidePanelPlugin extends OwlPluginWithModel {
   });
 
   datetimeGranularities = computed(() => {
-    //ici
     return pivotRegistry.get(this.pivot.type).datetimeGranularities;
   });
 
   dateGranularities = computed(() => {
-    //iici
     return pivotRegistry.get(this.pivot.type).dateGranularities;
   });
 
