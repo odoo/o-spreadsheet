@@ -495,7 +495,17 @@ function compileTokensOrThrow(tokens: Token[]): ICompiledFormula {
  */
 function compilationCacheKey(tokens: Token[]): string {
   let cacheKey = "";
+  let previousNonSpaceToken: Token | undefined = undefined;
   for (const token of tokens) {
+    if (token.type === "SPACE") {
+      continue;
+    }
+    // "=SU M(A1)" is invalid and should not share the key of "=SUM(A1)"
+    // Same goes for  "= 1 >  =1" which should not share the key with "=1>=1"
+    if (previousNonSpaceToken?.type === token.type && ["SYMBOL", "OPERATOR"].includes(token.type)) {
+      cacheKey += " ";
+    }
+    previousNonSpaceToken = token;
     switch (token.type) {
       case "STRING":
         cacheKey += "|S|";
@@ -511,8 +521,9 @@ function compilationCacheKey(tokens: Token[]): string {
           cacheKey += "|C|";
         }
         break;
-      case "SPACE":
-        // ignore spaces
+      case "UNKNOWN":
+        // unknown can represent any token, like "|" which can be mistaken for normalized placeholders
+        cacheKey += "|UNKNOWN|";
         break;
       default:
         cacheKey += token.value;
