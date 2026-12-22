@@ -315,10 +315,10 @@ export class FindAndReplaceStore extends SpreadsheetStore implements HighlightPr
     const matches: CellPosition[] = [];
 
     const { left, right, top, bottom } = this.getters.getSheetZone(sheetId);
+    const isSheetHidden = this.getters.getInvisibleSheetIds().includes(sheetId);
 
     for (let row = top; row <= bottom; row++) {
       for (let col = left; col <= right; col++) {
-        const isSheetHidden = this.getters.getInvisibleSheetIds().includes(sheetId);
         const isColHidden = this.getters.isColHidden(sheetId, col);
         const isRowHidden = this.getters.isRowHidden(sheetId, row);
         if (!this.searchOptions.includeHidden && (isSheetHidden || isColHidden || isRowHidden)) {
