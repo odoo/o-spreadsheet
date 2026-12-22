@@ -120,14 +120,74 @@ export class Squisher {
    * - if the cell is not a formula, returns the content as is and resets the base formula
    * - if the cell is a formula:
    *   - if there is no previous formula, or the normalized formula is different from the previous one or it contains blacklisted functions (see NonSquishableFunctionRegistry),
+   *        or the formula is not valid (anymore) with its current dependencies,
    *        resets the base formula to this one and returns the full formula string
    *   - else, compares the literal values and range dependencies to the previous formula, and for each parameter:
    *     - for numbers: returns a relative change (+N or -N) if possible, else the full number or "=" if unchanged
    *     - for strings: returns the full string if changed, else "="
    *     - for references: returns a relative change (+Ck or +Rk) if possible, else the full reference or "=" if unchanged
    * */
+<<<<<<< 4355ecf9cfab347eb8b03b9ba1061b9ed8004ec9
   squish(cell: Cell, forSheetId: UID): SquishedContent {
     if (cell.isFormula) {
+||||||| 827f40cb0136ba3629911394e9ac6a7a23404454
+  squish(cell: Cell, forSheetId: UID): SquishedCell {
+    if (!cell.isFormula) {
+      this.resetBase();
+      return cell.content;
+    }
+
+    if (
+      NonSquishableFunctionRegistry.getAll().some((functionName) =>
+        cell.compiledFormula.usesSymbol(functionName)
+      )
+    ) {
+      this.resetBase();
+      return cell.compiledFormula.toFormulaString(this.getters, this.rangeToStringOptions);
+    }
+
+    let numbers: string[] = [];
+    let strings: string[] = [];
+    let references: string[] = [];
+
+    if (
+      !this.baseFormula ||
+      this.baseFormula.normalizedFormula !== cell.compiledFormula.normalizedFormula
+    ) {
+      this.resetBaseTo(cell.compiledFormula);
+      return cell.compiledFormula.toFormulaString(this.getters, this.rangeToStringOptions);
+    } else {
+=======
+  squish(cell: Cell, forSheetId: UID): SquishedCell {
+    if (!cell.isFormula) {
+      this.resetBase();
+      return cell.content;
+    }
+
+    if (
+      NonSquishableFunctionRegistry.getAll().some((functionName) =>
+        cell.compiledFormula.usesSymbol(functionName)
+      ) ||
+      !cell.compiledFormula.isValidWithCurrentDependencies ||
+      // a symbol like 'a|C|b' would be mistaken for a reference placeholder of the normalized formula
+      cell.compiledFormula.symbols.some((symbol) => symbol.includes(SEPARATOR))
+    ) {
+      this.resetBase();
+      return cell.compiledFormula.toFormulaString(this.getters, this.rangeToStringOptions);
+    }
+
+    let numbers: string[] = [];
+    let strings: string[] = [];
+    let references: string[] = [];
+
+    if (
+      !this.baseFormula ||
+      this.baseFormula.normalizedFormula !== cell.compiledFormula.normalizedFormula
+    ) {
+      this.resetBaseTo(cell.compiledFormula);
+      return cell.compiledFormula.toFormulaString(this.getters, this.rangeToStringOptions);
+    } else {
+>>>>>>> fce5b75083766956a27bd366cb4586d5dd54e1a0
       if (
         NonSquishableFunctionRegistry.getAll().some((functionName) =>
           cell.compiledFormula.usesSymbol(functionName)
