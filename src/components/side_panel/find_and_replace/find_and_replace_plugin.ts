@@ -320,16 +320,38 @@ export class FindAndReplacePlugin extends OwlPluginWithModel implements Highligh
 
   private findMatchesInSheet(sheetId: string) {
     const matches: CellPosition[] = [];
+<<<<<<< 8232364846b2c6262b85de032612c71e5b1d2c4e:src/components/side_panel/find_and_replace/find_and_replace_plugin.ts
     const { left, right, top, bottom } = this.model().getters.getSheetZone(sheetId);
     const isSheetVisible = this.model().getters.isSheetVisible(sheetId);
+||||||| 7f42147976f07fae17bda5604ed1a0fc0af557ba:src/components/side_panel/find_and_replace/find_and_replace_store.ts
+
+    const { left, right, top, bottom } = this.getters.getSheetZone(sheetId);
+
+=======
+
+    const { left, right, top, bottom } = this.getters.getSheetZone(sheetId);
+    const isSheetHidden = this.getters.getInvisibleSheetIds().includes(sheetId);
+
+>>>>>>> 9c21794f8f9507288545481c2b038a5a715d813c:src/components/side_panel/find_and_replace/find_and_replace_store.ts
     for (let row = top; row <= bottom; row++) {
       for (let col = left; col <= right; col++) {
+<<<<<<< 8232364846b2c6262b85de032612c71e5b1d2c4e:src/components/side_panel/find_and_replace/find_and_replace_plugin.ts
         const isColHidden = this.model().getters.isColHidden(sheetId, col);
         const isRowHidden = this.model().getters.isRowHidden(sheetId, row);
         if (
           !this.searchOptions().includeHidden &&
           (!isSheetVisible || isColHidden || isRowHidden)
         ) {
+||||||| 7f42147976f07fae17bda5604ed1a0fc0af557ba:src/components/side_panel/find_and_replace/find_and_replace_store.ts
+        const isSheetHidden = this.getters.getInvisibleSheetIds().includes(sheetId);
+        const isColHidden = this.getters.isColHidden(sheetId, col);
+        const isRowHidden = this.getters.isRowHidden(sheetId, row);
+        if (!this.searchOptions.includeHidden && (isSheetHidden || isColHidden || isRowHidden)) {
+=======
+        const isColHidden = this.getters.isColHidden(sheetId, col);
+        const isRowHidden = this.getters.isRowHidden(sheetId, row);
+        if (!this.searchOptions.includeHidden && (isSheetHidden || isColHidden || isRowHidden)) {
+>>>>>>> 9c21794f8f9507288545481c2b038a5a715d813c:src/components/side_panel/find_and_replace/find_and_replace_store.ts
           continue;
         }
         const cellPosition: CellPosition = { sheetId, col, row };
