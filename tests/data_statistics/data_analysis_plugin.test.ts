@@ -15,14 +15,19 @@ import { getEvaluatedCell } from "../test_helpers/getters_helpers";
 import { createModelFromGrid } from "../test_helpers/helpers";
 import { makeOwlPluginManager } from "../test_helpers/owl_plugins_helpers";
 
+export function setupDataAnalysis(grid: Record<string, string>, ...selection: string[]) {
+  const model = createModelFromGrid(grid);
+  const plugin = makeOwlPluginManager([DataAnalysisPlugin], { model }).getPlugin(
+    DataAnalysisPlugin
+  );
+  setSelection(model, selection);
+  return { model, plugin };
+}
+
 function occurrences(model: Model, xc: string) {
   const sheetId = model.getters.getActiveSheetId();
   const cols = analyzeColumns([toZone(xc)], model.getters);
   return buildOccurrencesItems(model.getters, cols[0], sheetId);
-}
-
-export function createDataAnalysisPlugin(model: Model) {
-  return makeOwlPluginManager([DataAnalysisPlugin], { model }).getPlugin(DataAnalysisPlugin);
 }
 
 function getNames(items: StatValue[]): string[] {
@@ -31,15 +36,14 @@ function getNames(items: StatValue[]): string[] {
 
 describe("data analysis plugin", () => {
   test("generalStatItems is recomputed when the content of a cell changes", () => {
-    const model = createModelFromGrid({
+    const grid = {
       A1: "apple",
       A2: "banana",
       A3: "apple",
       A4: "apple",
       A5: "apple",
-    });
-    const plugin = createDataAnalysisPlugin(model);
-    setSelection(model, ["A1:A5"]);
+    };
+    const { model, plugin } = setupDataAnalysis(grid, "A1:A5");
     expect(plugin.generalStatItems().find((item) => item.id === "unique")).toMatchObject({
       value: "2",
     });
@@ -50,9 +54,8 @@ describe("data analysis plugin", () => {
   });
 
   test("generalStatItems is recomputed when the selection changes", () => {
-    const model = createModelFromGrid({ A1: "apple", A2: "apple", A3: "banana" });
-    const plugin = createDataAnalysisPlugin(model);
-    setSelection(model, ["A1:A3"]);
+    const grid = { A1: "apple", A2: "apple", A3: "banana" };
+    const { model, plugin } = setupDataAnalysis(grid, "A1:A3");
     expect(plugin.generalStatItems().find((item) => item.id === "unique")).toMatchObject({
       value: "2",
     });
@@ -63,29 +66,73 @@ describe("data analysis plugin", () => {
   });
 
   test("generalStatItems and occurrencesItems are empty when the selection has no data", () => {
-    const model = createModelFromGrid({});
-    const plugin = createDataAnalysisPlugin(model);
-    setSelection(model, ["A1:A3"]);
+    const { plugin } = setupDataAnalysis({}, "A1:A3");
     expect(plugin.hasData()).toBe(false);
     expect(plugin.generalStatItems()).toEqual([]);
     expect(plugin.occurrencesItems()).toEqual([]);
   });
 
-  test("generalStatItems and occurrencesItems are empty when several columns are selected", () => {
-    const model = createModelFromGrid({ A1: "apple", A2: "banana", B1: "1", B2: "2" });
-    const plugin = createDataAnalysisPlugin(model);
-    setSelection(model, ["A1:B2"]);
-    expect(plugin.generalStatItems()).toEqual([]);
+  test("occurrencesItems is empty when several columns are selected", () => {
+    const { plugin } = setupDataAnalysis({ A1: "apple", B1: "1" }, "A1:B1");
     expect(plugin.occurrencesItems()).toEqual([]);
   });
 });
 
-function setupDataAnalysis(grid: Record<string, string>, selection: string) {
-  const model = createModelFromGrid(grid);
-  const plugin = createDataAnalysisPlugin(model);
-  setSelection(model, [selection]);
-  return { model, plugin };
+function getStatValues(items: StatValue[]): Record<string, string> {
+  return Object.fromEntries(items.map((item) => [item.id, item.value]));
 }
+
+describe("general statistics on any selection", () => {
+  test("statistics are computed on all the selected columns", () => {
+    const grid = { A1: "apple", A2: "banana", B1: "1", B2: "2" };
+    const { plugin } = setupDataAnalysis(grid, "A1:B2");
+    expect(getStatValues(plugin.generalStatItems())).toEqual({
+      non_empty: "4",
+      unique: "4",
+      sum: "3",
+      median: "1.5",
+      average: "1.5",
+      min: "1",
+      max: "2",
+    });
+  });
+
+  test("cells in overlapping zones are only counted once", () => {
+    const grid = { A1: "1", A2: "2", B1: "3", B2: "4" };
+    const { plugin } = setupDataAnalysis(grid, "A1:A2", "A1:B2");
+    expect(getStatValues(plugin.generalStatItems())).toMatchObject({ non_empty: "4", sum: "10" });
+  });
+
+  test("headers are ignored", () => {
+    const grid = { A1: "Price", A2: "10", A3: "20", B1: "Cost", B2: "1", B3: "2" };
+    const { plugin } = setupDataAnalysis(grid, "A1:B3");
+    expect(getStatValues(plugin.generalStatItems())).toMatchObject({
+      non_empty: "4",
+      unique: "4",
+      sum: "33",
+    });
+  });
+
+  test("cells in error are counted as non-empty", () => {
+    const { plugin } = setupDataAnalysis({ A1: "1", A2: "=1/0", B1: "3", B2: "4" }, "A1:B2");
+    expect(getStatValues(plugin.generalStatItems())).toMatchObject({ non_empty: "4" });
+  });
+
+  test("several date columns have date statistics and no sum", () => {
+    const grid = { A1: "2023-01-01", A2: "2023-01-02", B1: "2024-01-01", B2: "2024-01-02" };
+    const { plugin } = setupDataAnalysis(grid, "A1:B2");
+    const items = plugin.generalStatItems();
+    expect(items.find((item) => item.id === "sum")).toMatchObject({ formula: "", value: "—" });
+    expect(items.find((item) => item.id === "min")).toMatchObject({
+      name: "Earliest date",
+      value: "2023-01-01",
+    });
+    expect(items.find((item) => item.id === "max")).toMatchObject({
+      name: "Latest date",
+      value: "2024-01-02",
+    });
+  });
+});
 
 describe("data analysis plugin occurrences", () => {
   const grid = {
@@ -393,7 +440,9 @@ describe("data analysis for date", () => {
   test("date occurrences by date are named with the formatted value of the cells", () => {
     const model = createModelFromGrid({ A1: "2023-03-10", A2: "2023-01-15" });
     setFormat(model, "A1:A2", "dddd d mmmm yyyy");
-    const plugin = createDataAnalysisPlugin(model);
+    const plugin = makeOwlPluginManager([DataAnalysisPlugin], { model }).getPlugin(
+      DataAnalysisPlugin
+    );
     setSelection(model, ["A1:A2"]);
     plugin.setDateGranularity("date");
     expect(getNames(plugin.displayedDateItems())).toEqual([

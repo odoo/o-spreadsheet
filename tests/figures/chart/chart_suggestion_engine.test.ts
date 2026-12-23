@@ -1,4 +1,5 @@
 import { Model } from "../../../src";
+import { DataAnalysisPlugin } from "../../../src/components/side_panel/data_analysis/data_analysis_plugin";
 import { analyzeColumns } from "../../../src/helpers/data_statistics/data_analysis";
 import {
   ChartSuggestion,
@@ -8,7 +9,7 @@ import { toZone } from "../../../src/helpers/zones";
 import { ChartDefinition } from "../../../src/types/chart/chart";
 import { GaugeChartRuntime } from "../../../src/types/chart/gauge_chart";
 import { ScorecardChartRuntime } from "../../../src/types/chart/scorecard_chart";
-import { createDataAnalysisPlugin } from "../../data_statistics/data_analysis_plugin.test";
+import { setupDataAnalysis } from "../../data_statistics/data_analysis_plugin.test";
 import {
   createChart,
   setCellContent,
@@ -16,6 +17,7 @@ import {
   setSelection,
 } from "../../test_helpers/commands_helpers";
 import { createModelFromGrid } from "../../test_helpers/helpers";
+import { makeOwlPluginManager } from "../../test_helpers/owl_plugins_helpers";
 
 function suggestions(model: Model, xcs: string | string[]): ChartSuggestion[] {
   const zones = (Array.isArray(xcs) ? xcs : [xcs]).map(toZone);
@@ -62,9 +64,7 @@ describe("getChartSuggestions", () => {
 
   test("returns empty for non-contiguous zones in a column", () => {
     const grid = { A1: "alice", A2: "alice", A3: "bob", A4: "bob" };
-    const model = createModelFromGrid(grid);
-    const plugin = createDataAnalysisPlugin(model);
-    setSelection(model, ["A1:A2", "A4"]);
+    const { plugin } = setupDataAnalysis(grid, "A1:A2", "A4");
     expect(plugin.chartSuggestions()).toHaveLength(0);
   });
 
@@ -78,7 +78,9 @@ describe("getChartSuggestions", () => {
       B3: "3",
     };
     const model = createModelFromGrid(grid);
-    const plugin = createDataAnalysisPlugin(model);
+    const plugin = makeOwlPluginManager([DataAnalysisPlugin], { model }).getPlugin(
+      DataAnalysisPlugin
+    );
     const expected = suggestions(model, "A1:B3");
     expect(expected.length).toBeGreaterThan(0);
     setSelection(model, ["A1:A3", "B1:B2", "B3"]);

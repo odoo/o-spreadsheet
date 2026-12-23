@@ -50,16 +50,6 @@ test("shows a prompt to select data when the selection is empty", async () => {
   );
 });
 
-test("shows a message when the selection has data but no chart can be suggested", async () => {
-  const model = createModelFromGrid({ A1: "=1/0", B1: "=1/0" });
-  await mountSpreadsheet({ model });
-  setSelection(model, ["A1:B1"]);
-  await simulateClick(".o-data-analysis-button");
-  expect(".o-data-analysis-empty").toHaveText(
-    "No suggestions available for the selected data. Note that the order of selected columns can impact suggestions."
-  );
-});
-
 test("shows a message when the selected columns don't cover the same rows", async () => {
   const model = createModelFromGrid({ A1: "1", A2: "2", A3: "3", B2: "4", B3: "5", B4: "6" });
   await mountSpreadsheet({ model });
@@ -240,29 +230,16 @@ describe("drag and drop chart suggestions", () => {
     expect(".o-chart-drag-preview").toHaveCount(0);
   });
 
-  test("chart suggestions are replaced by a message in readonly mode", async () => {
+  test("chart suggestions are not displayed in readonly mode", async () => {
     const { model } = await mountSpreadsheet();
     setCellContent(model, "A1", "1");
     selectCell(model, "A1");
     await simulateClick(".o-data-analysis-button");
     expect(".o-suggestion-canvas-wrap").not.toHaveCount(0);
-    expect(".o-chart-suggestion-readonly").toHaveCount(0);
 
     model.updateMode("readonly");
     await nextTick();
     expect(".o-suggestion-canvas-wrap").toHaveCount(0);
-    expect(".o-chart-suggestion-readonly").toHaveCount(1);
-  });
-
-  test("empty-suggestions message is hidden in readonly mode", async () => {
-    const { model } = await mountSpreadsheet();
-    await simulateClick(".o-data-analysis-button");
-    expect(".o-data-analysis-empty").toHaveCount(1);
-
-    model.updateMode("readonly");
-    await nextTick();
-    expect(".o-chart-suggestion-readonly").toHaveCount(1);
-    expect(".o-data-analysis-empty").toHaveCount(0);
   });
 
   test("can drop the chart in another sheet", async () => {
