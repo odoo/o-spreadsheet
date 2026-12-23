@@ -28,8 +28,8 @@ export function getRangeAdapterFunctions(
       adaptStringRange(defaultSheetId, sheetXC, rangeAdapter),
     adaptFormulaString: (defaultSheetId: UID, formula: string) =>
       adaptFormulaString(defaultSheetId, formula, rangeAdapter, namedRangeAdapter),
-    adaptCompiledFormula: (compiledFormula) =>
-      compiledFormula.adaptCompiledFormula(applyChange, namedRangeAdapter),
+    adaptCompiledFormula: (compiledFormula, getters) =>
+      compiledFormula.adaptCompiledFormula(applyChange, namedRangeAdapter, getters),
   };
 }
 
