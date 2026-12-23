@@ -19,6 +19,7 @@ import { CommandResult, Format, SetDecimalStep, UID } from "../../src/types";
 import {
   createSheet,
   createTable,
+  merge,
   resizeColumns,
   resizeRows,
   selectCell,
@@ -778,6 +779,30 @@ describe("Autoresize", () => {
     expect(model.getters.getUserRowSize(sheetId, 0)).toBe(undefined);
 
     setCellContent(model, "B1", "Hello");
+    model.dispatch("AUTORESIZE_ROWS", { sheetId, rows: [0] });
+    expect(model.getters.getUserRowSize(sheetId, 0)).toBe(36);
+  });
+
+  test("Evaluated multi-line content does not shrink a row whose taller non-evaluated content is on its left", () => {
+    setCellContent(model, "A1", "Hello\nThere\nGeneral");
+    setCellContent(model, "B1", '="Hello\nThere"');
+    const nonEvaluatedContentHeight = model.getters.getRowSize(sheetId, 0);
+    model.dispatch("AUTORESIZE_ROWS", { sheetId, rows: [0] });
+    expect(model.getters.getUserRowSize(sheetId, 0)).toBe(undefined);
+    expect(model.getters.getRowSize(sheetId, 0)).toBe(nonEvaluatedContentHeight);
+  });
+
+  test("Empty styled cells have no impact on autoresize of evaluated multi-line content", () => {
+    setCellContent(model, "A1", '="Hello\nThere"');
+    setStyle(model, "B1", { fontSize: 36 });
+    model.dispatch("AUTORESIZE_ROWS", { sheetId, rows: [0] });
+    expect(model.getters.getUserRowSize(sheetId, 0)).toBe(36);
+  });
+
+  test("Non-evaluated content in a multi-row merge has no impact on autoresize of evaluated multi-line content", () => {
+    setCellContent(model, "A1", '="Hello\nThere"');
+    setCellContent(model, "B1", "Hello\nThere\nGeneral");
+    merge(model, "B1:B2");
     model.dispatch("AUTORESIZE_ROWS", { sheetId, rows: [0] });
     expect(model.getters.getUserRowSize(sheetId, 0)).toBe(36);
   });
