@@ -85,7 +85,6 @@ import {
   doubleClick,
   edgeScrollDelay,
   focusAndKeyDown,
-  getElComputedStyle,
   getGridIconEventPosition,
   gridMouseEvent,
   hoverCell,
@@ -174,8 +173,8 @@ describe("Grid component", () => {
   });
 
   test("scrollbars thickness should be set", async () => {
-    expect(getElComputedStyle(".o-scrollbar.horizontal", "height")).toBe(`${SCROLLBAR_WIDTH}px`);
-    expect(getElComputedStyle(".o-scrollbar.vertical", "width")).toBe(`${SCROLLBAR_WIDTH}px`);
+    expect(".o-scrollbar.horizontal").toHaveStyle({ height: "var(--os-scrollbar-width)" });
+    expect(".o-scrollbar.vertical").toHaveStyle({ width: "var(--os-scrollbar-width)" });
   });
 
   test("can click on a cell to select it", async () => {

@@ -364,6 +364,25 @@ describe("Zoom anchoring", () => {
     expect(y).toBeCloseTo(sheetPosition.y);
   });
 
+  test("the dashboard does not scroll when Firefox rescales the scrollbar", async () => {
+    ({ model, env, fixture } = await mountSpreadsheet());
+    model.updateMode("dashboard");
+    setViewportOffset(env, 0, 1000);
+    await nextTick();
+    const dashboard = fixture.querySelector<HTMLElement>(".o-dashboard-grid")!;
+    const scrollbar = fixture.querySelector<HTMLElement>(".o-scrollbar.vertical")!;
+    // Firefox rescales the scroll when the CSS zoom changes, jsdom does not
+    jest.spyOn(dashboard.style, "setProperty").mockImplementation(() => {
+      scrollbar.scrollTop /= getZoom();
+    });
+
+    zoomWithWheel(".o-grid", "in");
+    await nextTick();
+    scrollbar.dispatchEvent(new Event("scroll"));
+    expect(dashboard.style.setProperty).toHaveBeenCalledWith("zoom", "1.1");
+    expect(getScroll().scrollY).toBe(1000);
+  });
+
   test.each(["normal", "dashboard"] as const)(
     "a touch pinch keeps the part of the sheet under the middle of the fingers in place in %s mode",
     async (mode) => {
