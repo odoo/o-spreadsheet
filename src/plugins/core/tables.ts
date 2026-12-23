@@ -240,9 +240,6 @@ export class TablePlugin extends CorePlugin<TableState> implements TableState {
     if (!newCellContent) {
       return "none";
     }
-    if (this.isPivotFormula(newCellContent, sheetId)) {
-      return "none";
-    }
 
     const zone = table.range.zone;
     let direction: "down" | "right" | "none" = "none";
@@ -275,6 +272,9 @@ export class TablePlugin extends CorePlugin<TableState> implements TableState {
           return "none";
         }
       }
+    }
+    if (this.isPivotFormula(newCellContent, sheetId)) {
+      return "none";
     }
     return direction;
   }
