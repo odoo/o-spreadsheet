@@ -631,6 +631,16 @@ describe("Autoresize", () => {
     expect(model.getters.getColSize(sheetId, 0)).toBe(initCellWidth);
   });
 
+  test("Autoresize a column rejected with out-of-sheet indexes", () => {
+    expect(model.dispatch("AUTORESIZE_COLUMNS", { sheetId, cols: [-4, -3] })).toBeCancelledBecause(
+      CommandResult.InvalidHeaderIndexes
+    );
+    const colsNumber = model.getters.getNumberCols(sheetId);
+    expect(
+      model.dispatch("AUTORESIZE_COLUMNS", { sheetId, cols: [colsNumber + 10] })
+    ).toBeCancelledBecause(CommandResult.InvalidHeaderIndexes);
+  });
+
   test("Can autoresize a column with multiline content", () => {
     const content = `Hello this is \nmultiline content for test`;
     setCellContent(model, "A1", content);
@@ -735,6 +745,16 @@ describe("Autoresize", () => {
     model.dispatch("AUTORESIZE_ROWS", { sheetId, rows: [0, 2] });
     expect(model.getters.getRowSize(sheetId, 0)).toBe(DEFAULT_CELL_HEIGHT);
     expect(model.getters.getRowSize(sheetId, 2)).toBe(fontSizeInPixels(24) + vPadding);
+  });
+
+  test("Autoresize a row rejected with negative indexes", () => {
+    expect(model.dispatch("AUTORESIZE_ROWS", { sheetId, rows: [-4, -3] })).toBeCancelledBecause(
+      CommandResult.InvalidHeaderIndexes
+    );
+    const rowsNumber = model.getters.getNumberRows(sheetId);
+    expect(
+      model.dispatch("AUTORESIZE_ROWS", { sheetId, rows: [rowsNumber + 10] })
+    ).toBeCancelledBecause(CommandResult.InvalidHeaderIndexes);
   });
 
   test("Only a single resize command is dispatched when auto-resizing multiple rows", () => {
