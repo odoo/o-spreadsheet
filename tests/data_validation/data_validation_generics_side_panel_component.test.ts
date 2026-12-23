@@ -5,6 +5,7 @@ import {
   activateSheet,
   addDataValidation,
   createSheet,
+  deleteSheet,
   updateLocale,
 } from "../test_helpers/commands_helpers";
 import { FR_LOCALE } from "../test_helpers/constants";
@@ -216,6 +217,17 @@ describe("data validation sidePanel component", () => {
       },
     ]);
     expect(getDataValidationRules(model, "sh2")).toHaveLength(0);
+  });
+
+  test("Editor goes back to the list when the edited sheet is deleted", async () => {
+    createSheet(model, { sheetId: "sh2" });
+    await simulateClick(".o-dv-add");
+    expect(".o-dv-save").toHaveCount(1);
+
+    deleteSheet(model, sheetId);
+    await nextTick();
+    expect(".o-dv-save").toHaveCount(0);
+    expect(".o-dv-add").toHaveCount(1);
   });
 
   describe("Locale", () => {
