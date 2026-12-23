@@ -1,4 +1,5 @@
 import { Signal, useListener } from "@odoo/owl";
+import { DOMCoordinates } from "../../types/rendering";
 
 const friction = 0.95;
 
@@ -11,13 +12,12 @@ type touchCallBacks = {
   updateScroll: (offsetX: number, offsetY: number) => void;
   canMoveUp: () => boolean;
   canMoveDown: () => boolean;
-  getZoom: () => number;
-  setZoom: (scale: number) => void;
+  updateZoom: (factor: number, center: DOMCoordinates) => void;
 };
 
 export function useTouchHandlers(
   ref: Signal<HTMLElement | null>,
-  { updateScroll, canMoveUp, canMoveDown, getZoom, setZoom }: touchCallBacks
+  { updateScroll, canMoveUp, canMoveDown, updateZoom }: touchCallBacks
 ) {
   // Scroll state
   let lastX = 0;
@@ -175,9 +175,7 @@ export function useTouchHandlers(
 
       if (isZooming) {
         const ratio = (currentDistance / previousPointersDistance) ** 0.5;
-        // Rounding up to avoid floating point precision issues
-        const zoom = Math.round(getZoom() * ratio * 1000) / 1000;
-        setZoom(zoom);
+        updateZoom(ratio, computeMiddle(evCache[0], evCache[1]));
         previousPointersDistance = currentDistance;
       }
     }
@@ -188,4 +186,8 @@ function computeDistance(ev1: PointerEvent, ev2: PointerEvent) {
   const dx = ev1.clientX - ev2.clientX;
   const dy = ev1.clientY - ev2.clientY;
   return Math.sqrt(dx * dx + dy * dy);
+}
+
+function computeMiddle(ev1: PointerEvent, ev2: PointerEvent): DOMCoordinates {
+  return { x: (ev1.clientX + ev2.clientX) / 2, y: (ev1.clientY + ev2.clientY) / 2 };
 }

@@ -9,6 +9,7 @@ import {
 import { Pixel } from "../../types/misc";
 import { Rect } from "../../types/rendering";
 import { cssPropertiesToCss } from "../helpers/css";
+import { isZoomWheelEvent } from "../helpers/dom_helpers";
 import { OSComponent } from "../os_component";
 import { types } from "../props_validation";
 
@@ -60,6 +61,14 @@ export class Menu extends OSComponent {
         menuItemElement?.focus();
       }
     });
+  }
+
+  onWheel(ev: WheelEvent) {
+    ev.stopPropagation();
+    // ctrl+wheel over a menu zooms neither the page nor the spreadsheet
+    if (isZoomWheelEvent(ev)) {
+      ev.preventDefault();
+    }
   }
 
   get childrenHaveIcon(): boolean {

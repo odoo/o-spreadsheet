@@ -1198,6 +1198,20 @@ describe("Grid component", () => {
       expect(getHorizontalScroll()).toBe(1500);
     });
 
+    test("The browser rounding the scrollbar is not a user scroll", async () => {
+      const scrollbar = fixture.querySelector<HTMLElement>(".o-scrollbar.vertical")!;
+      setViewportOffset(env, 0, 100.4);
+      await nextTick();
+      // a browser rounds the scroll, jsdom does not
+      scrollbar.scrollTop = 100;
+      scrollbar.dispatchEvent(new Event("scroll"));
+      expect(viewPlugin.activeSheetScrollInfo.scrollY).toBe(100.4);
+
+      scrollbar.scrollTop = 150;
+      scrollbar.dispatchEvent(new Event("scroll"));
+      expect(viewPlugin.activeSheetScrollInfo.scrollY).toBe(150);
+    });
+
     test("A1 is not set as hovered by default when opening the spreadsheet without mouse events", async () => {
       setCellContent(model, "A1", "=1/0");
       jest.advanceTimersByTime(400);
@@ -1993,6 +2007,7 @@ describe("Events on Grid update viewport correctly", () => {
     extendMockGetBoundingClientRect({
       "o-spreadsheet": () => ({ x: 0, y: 0, width: 800, height: 650 }),
       "o-grid": () => ({ x: 0, y: 0, width: 800, height: 650 }),
+      "o-grid-container": () => ({ x: 0, y: 0, width: 800, height: 650 }),
     });
     // force a triggering of all resizeObservers to ensure the grid is resized
     //@ts-ignore
@@ -2864,6 +2879,17 @@ test("Can pinch to zoom in", async () => {
     bubbles: true,
   });
   expect(env.getPlugin(ZoomPlugin).zoomLevel()).toBeCloseTo(1);
+});
+
+test("Cannot pinch to zoom while editing a formula", async () => {
+  ({ fixture, env } = await mountSpreadsheet());
+  await typeInComposerGrid("=SUM(");
+  const grid = fixture.querySelector(".o-grid-overlay")!;
+  triggerPointerEvent(grid, "pointerdown", 100, 100, { pointerId: 1, bubbles: true });
+  triggerPointerEvent(grid, "pointerdown", 100, 100, { pointerId: 2, bubbles: true });
+  triggerPointerEvent(grid, "pointermove", 150, 150, { pointerId: 2, bubbles: true });
+  triggerPointerEvent(grid, "pointermove", 200, 200, { pointerId: 2, bubbles: true });
+  expect(env.getPlugin(ZoomPlugin).zoomLevel()).toBe(1);
 });
 
 test("pinch to zoom stops on pointerup", async () => {

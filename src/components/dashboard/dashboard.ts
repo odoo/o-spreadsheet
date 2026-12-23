@@ -1,24 +1,23 @@
-import { providePlugins, signal, usePlugin, useProps } from "@odoo/owl";
+import { providePlugins, signal, usePlugin } from "@odoo/owl";
+import { getVisibleSheetSize } from "../../helpers/rectangle";
 import { DevicePixelRatioPlugin } from "../../owl_plugins/device_pixel_ratio_owl_plugin";
-import { DelayedHoveredCellPlugin } from "../../owl_plugins/hovered_cell_owl_plugin";
 import { RendererPlugin } from "../../owl_plugins/renderer_plugin";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
 import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { Pixel } from "../../types/misc";
-import { DOMCoordinates, DOMDimension, OrderedLayers, Rect } from "../../types/rendering";
+import { DOMCoordinates, GridLayout, OrderedLayers, Rect } from "../../types/rendering";
 import { ClickableCellsOverlay } from "../clickable_cells_overlay/clickable_cells_overlay";
 import { FiguresContainer } from "../figures/figure_container/figure_container";
 import { GridOverlay } from "../grid_overlay/grid_overlay";
 import { GridPopover } from "../grid_popover/grid_popover";
 import { cssPropertiesToCss } from "../helpers/css";
-import { getElBoundingRect } from "../helpers/dom_helpers";
+import { getCssZoomedElementRect, getElBoundingRect } from "../helpers/dom_helpers";
 import { useGridDrawing } from "../helpers/draw_grid_hook";
 import { useTouchHandlers } from "../helpers/touch_handlers_hook";
 import { useWheelHandler } from "../helpers/wheel_hook";
 import { OSComponent } from "../os_component";
 import { CellPopoverPlugin } from "../popover/cell_popover_owl_plugin";
 import { Popover } from "../popover/popover";
-import { types } from "../props_validation";
 import { HorizontalScrollBar } from "../scrollbar/scrollbar_horizontal";
 import { VerticalScrollBar } from "../scrollbar/scrollbar_vertical";
 import { HoveredTablePlugin } from "../tables/hovered_table_plugin";
@@ -35,19 +34,15 @@ export class SpreadsheetDashboard extends OSComponent {
     FiguresContainer,
   };
 
-  protected props = useProps({
-    getGridSize: types.function<() => DOMDimension>(),
-  });
-
   protected cellPopovers = usePlugin(CellPopoverPlugin);
 
   onMouseWheel!: (ev: WheelEvent) => void;
   canvasPosition!: DOMCoordinates;
   private viewPlugin = usePlugin(ViewportsPlugin);
-  private hoveredCell = usePlugin(DelayedHoveredCellPlugin);
   private zoomPlugin = usePlugin(ZoomPlugin);
   private devicePixelRatioPlugin = usePlugin(DevicePixelRatioPlugin);
 
+  private dashboardRef = signal.ref();
   private gridRef = signal.ref();
   private canvasRef = signal.ref(HTMLCanvasElement);
 
@@ -66,9 +61,9 @@ export class SpreadsheetDashboard extends OSComponent {
       }),
       rendererPlugin,
     });
-    this.onMouseWheel = useWheelHandler((deltaX, deltaY) => {
-      this.moveCanvas(deltaX, deltaY);
-      this.hoveredCell.clear();
+    this.onMouseWheel = useWheelHandler({
+      onScroll: this.moveCanvas.bind(this),
+      onZoom: this.zoomAroundPoint.bind(this),
     });
 
     useTouchHandlers(this.gridRef, {
@@ -82,8 +77,8 @@ export class SpreadsheetDashboard extends OSComponent {
         const { scrollY } = this.viewPlugin.activeSheetScrollInfo;
         return scrollY < maxOffsetY;
       },
-      getZoom: () => this.zoomPlugin.zoomLevel(),
-      setZoom: (zoom: number) => this.zoomPlugin.setZoom(zoom),
+      updateZoom: (factor, center) =>
+        this.zoomAroundPoint(this.zoomPlugin.zoomLevel() * factor, center),
     });
   }
 
@@ -104,14 +99,12 @@ export class SpreadsheetDashboard extends OSComponent {
   }
 
   onGridResized() {
-    const { height, width } = this.props.getGridSize();
-    const maxWidth = this.getMaxSheetWidth();
-    this.viewPlugin.resizeSheetView({
-      height,
-      width: Math.min(maxWidth, width),
-      gridOffsetX: 0,
-      gridOffsetY: 0,
-    });
+    const zoom = this.zoomPlugin.zoomLevel();
+    this.viewPlugin.resizeSheetView(this.getGridLayout(zoom).sheetView);
+  }
+
+  private zoomAroundPoint(zoom: number, clientPoint: DOMCoordinates) {
+    this.viewPlugin.setZoomAroundPoint(zoom, clientPoint, (zoom) => this.getGridLayout(zoom));
   }
 
   private moveCanvas(deltaX: Pixel, deltaY: Pixel) {
@@ -123,6 +116,25 @@ export class SpreadsheetDashboard extends OSComponent {
     return {
       ...getElBoundingRect(this.gridRef()),
       ...this.viewPlugin.sheetViewDimensionWithHeaders,
+    };
+  }
+
+  /**
+   * Computed from the zoom argument rather than measured, because the page
+   * still shows the previous zoom while zooming.
+   */
+  private getGridLayout(zoom: number): GridLayout {
+    const dashboard = getCssZoomedElementRect(this.dashboardRef());
+    const maxSheetWidth = this.getMaxSheetWidth();
+    const centeringOffset = Math.max(0, (dashboard.width - maxSheetWidth * zoom) / 2);
+    return {
+      position: { x: dashboard.x + centeringOffset, y: dashboard.y },
+      sheetView: {
+        width: Math.min(maxSheetWidth, getVisibleSheetSize(dashboard.width, zoom)),
+        height: getVisibleSheetSize(dashboard.height, zoom),
+        gridOffsetX: 0,
+        gridOffsetY: 0,
+      },
     };
   }
 

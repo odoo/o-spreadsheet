@@ -40,6 +40,7 @@ import {
   simulateClick,
   triggerWheelEvent,
   updateCarousel,
+  zoomWithWheel,
 } from "../../test_helpers";
 import {
   mountComponent,
@@ -232,6 +233,22 @@ describe("Standalone viewport", () => {
     scrollBar.dispatchEvent(new Event("scroll"));
     await nextTick();
     expect(viewPlugin.activeSheetScrollInfo.scrollY).toBe(20);
+  });
+
+  test("Ctrl+wheel on a scrollable viewport zooms the spreadsheet instead of scrolling", async () => {
+    setGrid(model, { A1: "Hello", A2: "World", A3: "!" });
+    resizeRows(model, [0, 1, 2], 100);
+    const sheetId = model.getters.getActiveSheetId();
+    createCarouselWithDataView(model, toRangeData(sheetId, "A1:A3"), "carouselId", sheetId, {
+      size: { width: 200, height: 200 },
+    });
+    const { env } = await mountSpreadsheet({ model });
+    expect(".o-standalone-viewport .o-scrollbar").toHaveCount(1);
+
+    zoomWithWheel(".o-standalone-viewport", "out");
+    await nextTick();
+    expect(env.getPlugin(ZoomPlugin).zoomLevel()).toBe(0.9);
+    expect(document.querySelector(".o-standalone-viewport .o-scrollbar")!.scrollTop).toBe(0);
   });
 
   test("Scrollbar is re-synced after the browser resets its scroll", async () => {
