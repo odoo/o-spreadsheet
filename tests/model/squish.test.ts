@@ -5,7 +5,17 @@ import {
 } from "../../src/functions/function_registry";
 import { createRangeFromXc } from "../../src/helpers/range";
 import { Model } from "../../src/model";
-import { createSheet, deleteColumns, getCell, getCellContent, getCellText } from "../test_helpers";
+import { Unsquisher } from "../../src/plugins/core/unsquisher";
+import {
+  addColumns,
+  addRows,
+  createSheet,
+  deleteColumns,
+  getCell,
+  getCellContent,
+  getCellText,
+  setCellContent,
+} from "../test_helpers";
 import { addToRegistry, createModelFromGrid } from "../test_helpers/helpers";
 
 describe("squish - unsquish", () => {
@@ -669,6 +679,83 @@ describe("Models created from squished data behavior", () => {
       B4: "=AVERAGE(C1)",
     });
   });
+});
+
+describe("formulas whose references are pushed past the maximum sheet size", () => {
+  test.each([
+    ["=ZZZ1", "=ZZZ2", "=AAAA1", "=AAAA2"],
+    ["=SUM(B1:ZZZ1)", "=SUM(B2:ZZZ2)", "=SUM(B1:AAAA1)", "=SUM(B2:AAAA2)"],
+  ])("are not squished after adding a column: %s", (A1, A2, expectedA1, expectedA2) => {
+    const model = createModelFromGrid({ A1, A2 });
+    addColumns(model, "after", "F", 1);
+    const squished = model._exportData(true);
+    expect(squished.sheets[0].cells).toEqual({ A1: expectedA1, A2: expectedA2 });
+    const unsquished = new Model(squished)._exportData(false);
+    expect(unsquished.sheets[0].cells).toEqual({ A1: expectedA1, A2: expectedA2 });
+  });
+
+  test.each([
+    ["=B9999999", "=C9999999", "=B10000000", "=C10000000"],
+    ["=SUM(B1:B9999999)", "=SUM(C1:C9999999)", "=SUM(B1:B10000000)", "=SUM(C1:C10000000)"],
+  ])("are not squished after adding a row: %s", (A1, A2, expectedA1, expectedA2) => {
+    const model = createModelFromGrid({ A1, A2 });
+    addRows(model, "after", 5, 1);
+    const squished = model._exportData(true);
+    expect(squished.sheets[0].cells).toEqual({ A1: expectedA1, A2: expectedA2 });
+    const unsquished = new Model(squished)._exportData(false);
+    expect(unsquished.sheets[0].cells).toEqual({ A1: expectedA1, A2: expectedA2 });
+  });
+
+  test("references on the last supported column are still squished", () => {
+    const model = createModelFromGrid({ A1: "=ZZZ1", A2: "=ZZZ2" });
+    expect(model._exportData(true).sheets[0].cells).toEqual({ A1: "=ZZZ1", A2: { R: "+R1" } });
+  });
+
+  test("are not squished when they come from already squished data", () => {
+    const data = createModelFromGrid({}).exportData();
+    data.sheets[0].cells = { A1: "=SUM(B1:C1)", A2: { R: "B2:AAAA2" }, A3: { R: "B3:C3" } };
+    const model = new Model(data);
+    setCellContent(model, "A1", ""); // A2 is now the first formula, A3 would be squished against it
+    const expectedCells = { A2: "=SUM(B2:AAAA2)", A3: "=SUM(B3:C3)" };
+    const squished = model._exportData(true);
+    expect(squished.sheets[0].cells).toEqual(expectedCells);
+    const unsquished = new Model(squished)._exportData(false);
+    expect(unsquished.sheets[0].cells).toEqual(expectedCells);
+  });
+});
+
+test("only the formulas with a symbol that looks like a normalized reference are not squished", () => {
+  const model = createModelFromGrid({
+    A1: "='a|C|b'+B1",
+    A2: "='a|C|b'+B2",
+    A3: "=B3",
+    A4: "=B4",
+  });
+  const squished = model._exportData(true);
+  expect(squished.sheets[0].cells).toEqual({
+    A1: "='a|C|b'+B1",
+    A2: "='a|C|b'+B2",
+    A3: "=B3",
+    A4: { R: "+R1" },
+  });
+  const unsquished = new Model(squished)._exportData(false);
+  expect(unsquished.sheets[0].cells).toEqual({
+    A1: "='a|C|b'+B1",
+    A2: "='a|C|b'+B2",
+    A3: "=B3",
+    A4: "=B4",
+  });
+});
+
+test("export falls back on unsquished data when the squished data cannot be imported", () => {
+  const model = createModelFromGrid({ A1: "=B1", A2: "=B2" });
+  jest.spyOn(console, "error").mockImplementationOnce(() => {});
+  jest.spyOn(Unsquisher.prototype, "unsquishSheet").mockImplementationOnce(() => {
+    throw new Error("cannot unsquish");
+  });
+  const data = model.exportData();
+  expect(data.isNotSquishable).toBe(true);
+  expect(data.sheets[0].cells).toEqual({ A1: "=B1", A2: "=B2" });
 });
 
 describe("do not rely on order of keys in squished data", () => {
