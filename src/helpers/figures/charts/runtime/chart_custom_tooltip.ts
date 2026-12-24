@@ -52,8 +52,8 @@ const templates = /* xml */ `
 
 let app: App | undefined;
 
-export function renderToString(templateName: string, context: any = {}) {
-  return render(templateName, context).innerHTML;
+export function renderToElement(templateName: string, context: any = {}) {
+  return render(templateName, context).firstElementChild as HTMLElement;
 }
 
 function render(templateName: string, context: any = {}) {
