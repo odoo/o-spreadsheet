@@ -555,7 +555,6 @@ describe("Data validation registry", () => {
   });
 
   describe("Value is equal", () => {
-    const evaluator = criterionEvaluatorRegistry.get("isEqual");
     const criterion: DataValidationCriterion = {
       type: "isEqual",
       values: ["5"],
@@ -571,8 +570,29 @@ describe("Data validation registry", () => {
     });
 
     test("Error string", () => testErrorStringEqual(criterion, "The value must be equal to 5"));
+  });
 
-    test("Valid criterion values", () => testValidNumberCriterionValues(evaluator));
+  describe("Value is equal work with string", () => {
+    const evaluator = criterionEvaluatorRegistry.get("isEqual");
+    const criterion: DataValidationCriterion = {
+      type: "isEqual",
+      values: ["hello"],
+    };
+
+    test.each([
+      ["5", false],
+      ["ABD", false],
+      ["hello", true],
+      ['="hello"', true],
+    ])("Valid values %s", (testValue, expectedResult) => {
+      expect(isValueValid(testValue, criterion)).toEqual(expectedResult);
+    });
+
+    test("Error string", () => testErrorStringEqual(criterion, "The value must be equal to hello"));
+
+    test("Valid criterion values", () => {
+      expect(evaluator.isCriterionValueValid("hello")).toEqual(true);
+    });
   });
 
   describe("Value is not equal", () => {
@@ -594,7 +614,9 @@ describe("Data validation registry", () => {
 
     test("Error string", () => testErrorStringEqual(criterion, "The value must not be equal to 5"));
 
-    test("Valid criterion values", () => testValidNumberCriterionValues(evaluator));
+    test("Valid criterion values", () => {
+      expect(evaluator.isCriterionValueValid("hello")).toEqual(true);
+    });
   });
 
   describe("Value is greater than", () => {
