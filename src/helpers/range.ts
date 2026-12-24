@@ -149,22 +149,24 @@ export function getRangeString(
 
   let rangeString = getRangePartString(range, 0, options);
   if (range.parts && range.parts.length === 2) {
-    // range if converts A2:A2 into A2 except if any part of the original range had fixed row or column (with $)
-    if (
-      range.zone.top !== range.zone.bottom ||
-      range.zone.left !== range.zone.right ||
-      range.parts[0].rowFixed ||
-      range.parts[0].colFixed ||
-      range.parts[1].rowFixed ||
-      range.parts[1].colFixed ||
-      options.doNotSimplifyRange
-    ) {
+    if (options.doNotSimplifyRange || !canBeSimplifiedToCell(range)) {
       rangeString += ":";
       rangeString += getRangePartString(range, 1, options);
     }
   }
 
   return `${prefixSheet ? sheetName + "!" : ""}${rangeString}`;
+}
+
+/**
+ * A2:A2 can be simplified into A2, except if any part of the range has a fixed row or column (with $)
+ */
+export function canBeSimplifiedToCell({ zone, parts }: Range): boolean {
+  return (
+    zone.top === zone.bottom &&
+    zone.left === zone.right &&
+    !parts.some((part) => part.rowFixed || part.colFixed)
+  );
 }
 
 /**

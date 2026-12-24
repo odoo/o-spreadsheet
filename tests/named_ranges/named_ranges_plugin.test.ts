@@ -304,6 +304,13 @@ describe("Named range plugin", () => {
     expect(model.getters.evaluateFormula(sheetId, "=MultiCellRange")).toEqual([[42, 0]]);
   });
 
+  test("Renaming a named range does not alter invalid formulas", () => {
+    createNamedRange(model, "MyRange", "A1:A3");
+    setCellContent(model, "B1", '=SUM(MyRange, C1:C3, 12, "text"');
+    updateNamedRange(model, "MyRange", "RenamedRange", "A1:A3");
+    expect(getCellRawContent(model, "B1")).toBe('=SUM(MyRange, C1:C3, 12, "text"');
+  });
+
   test("Named range in compiled formulas are correctly transformed", () => {
     createNamedRange(model, "MyRange", "A1:A3");
     setCellContent(model, "B1", "=SUM(MyRange+1)");

@@ -68,7 +68,10 @@ export class CellPlugin extends CorePlugin<CoreState> implements CoreState {
     for (const sheet of Object.keys(this.cells)) {
       for (const cell of Object.values(this.cells[sheet] || {})) {
         if (cell.isFormula) {
-          const newCompiledFormula = adapters.adaptCompiledFormula(cell.compiledFormula);
+          const newCompiledFormula = adapters.adaptCompiledFormula(
+            cell.compiledFormula,
+            this.getters
+          );
           if (newCompiledFormula !== cell.compiledFormula) {
             this.history.update(
               "cells",

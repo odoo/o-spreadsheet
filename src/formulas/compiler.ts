@@ -3,6 +3,8 @@ import { functionRegistry } from "../functions/function_registry";
 import { canBeNamedRangeToken } from "../helpers/formulas";
 import { concat, unquote } from "../helpers/misc";
 import { parseNumber } from "../helpers/numbers";
+import { canBeSimplifiedToCell } from "../helpers/range";
+import { isZoneValid } from "../helpers/zones";
 import { _t } from "../translation";
 import { CoreGetters } from "../types/core_getters";
 import { BadExpressionError, UnknownFunctionError } from "../types/errors";
@@ -79,6 +81,13 @@ export class CompiledFormula implements Omit<ICompiledFormula, "tokens" | "depen
 
   private constructor(
     public readonly sheetId: UID,
+    /**
+     * The values of the references, numbers and strings in these tokens must be considered STALE until
+     * `getTokens` is called: they are either erased (see below) or left over from a previous `getTokens`
+     * call, possibly made by another formula as the tokens are shared between copies.
+     * Only the types of the tokens and the values of the other tokens (symbols, operators...) can be
+     * read directly.
+     */
     private readonly tokens: Token[],
     public readonly literalValues: LiteralValues,
     public readonly symbols: string[],
@@ -96,6 +105,15 @@ export class CompiledFormula implements Omit<ICompiledFormula, "tokens" | "depen
     this.rangeDependencies = dependencies;
   }
 
+  /**
+   * Return the tokens with the current references, numbers and strings.
+   *
+   * FIXME: this looks like a getter but it writes the values in `this.tokens`, which are shared with the
+   * copies of this formula. What can be read in `this.tokens` then depends on what was called before.
+   * Is it legitimate? It avoids allocating tokens at each call, but the written values are never reused
+   * (they are all recomputed at each call). We could return new tokens and not store any value for the
+   * references, numbers and strings, such that it's impossible to read a stale value.
+   */
   private getTokens(getters: CoreGetters, referenceOption?: RangeStringOptions): readonly Token[] {
     let referenceIndex = 0;
     let numberIndex = 0;
@@ -196,35 +214,72 @@ export class CompiledFormula implements Omit<ICompiledFormula, "tokens" | "depen
     );
   }
 
+  /**
+   * Adapt the dependencies and the named ranges of the formula.
+   *
+   * The compiled function and the normalized formula only depend on the structure of the formula. They are
+   * kept if the references are only moved or resized. The formula is compiled again if its structure changes:
+   * a range becomes a single cell or an invalid reference, or a named range is renamed.
+   */
   adaptCompiledFormula(
     applyChange: ApplyRangeChange,
-    applyUpdateNamedRange: ApplyRenameNamedRange
+    applyUpdateNamedRange: ApplyRenameNamedRange,
+    getters: CoreGetters
   ): CompiledFormula {
+    if (this.isBadExpression) {
+      // the formula is kept as written by the user: it cannot be rebuilt from its tokens
+      return this;
+    }
     const newDependencies: Range[] = [];
     let hasChanges = false;
+    let hasStructureChanged = false;
     for (const range of this.rangeDependencies) {
       const change = applyChange(range);
-      newDependencies.push(change.range);
-      if (change.changeType !== "NONE") {
-        hasChanges = true;
+      if (change.changeType === "NONE") {
+        newDependencies.push(change.range);
+        continue;
+      }
+      const newRange = simplifyRangeToCell(change.range);
+      newDependencies.push(newRange);
+      hasChanges = true;
+      if (isMultiCellReference(range) !== isMultiCellReference(newRange)) {
+        hasStructureChanged = true;
       }
     }
 
     const tokenChanges = this.renameNamedRangeTokens(applyUpdateNamedRange);
 
-    if (hasChanges || tokenChanges) {
-      return new CompiledFormula(
-        this.sheetId,
-        tokenChanges?.newTokens || this.tokens,
-        this.literalValues,
-        tokenChanges?.newSymbols || this.symbols,
-        newDependencies,
-        this.isBadExpression,
-        compilationCacheKey(tokenChanges?.newTokens || this.tokens),
-        this.execute
-      );
+    if (!hasChanges && !tokenChanges) {
+      return this;
     }
-    return this;
+    const adaptedFormula = new CompiledFormula(
+      this.sheetId,
+      tokenChanges?.newTokens || this.tokens,
+      this.literalValues,
+      tokenChanges?.newSymbols || this.symbols,
+      newDependencies,
+      this.isBadExpression,
+      this.normalizedFormula,
+      this.execute
+    );
+    return hasStructureChanged || tokenChanges ? adaptedFormula.recompile(getters) : adaptedFormula;
+  }
+
+  /** Compile the formula again, based on its current dependencies and symbols. */
+  private recompile(getters: CoreGetters): CompiledFormula {
+    const { isBadExpression, normalizedFormula, execute } = compileTokens([
+      ...this.getTokens(getters),
+    ]);
+    return new CompiledFormula(
+      this.sheetId,
+      this.tokens,
+      this.literalValues,
+      this.symbols,
+      this.rangeDependencies,
+      isBadExpression,
+      normalizedFormula,
+      execute
+    );
   }
 
   /** Change the symbols and tokens on a named range change. Return undefined if nothing has changed. */
@@ -358,6 +413,20 @@ export class CompiledFormula implements Omit<ICompiledFormula, "tokens" | "depen
       );
     });
   }
+}
+
+/** Whether the reference is written as a range (`A1:A2`), and not as a single cell or an invalid reference */
+function isMultiCellReference(range: Range): boolean {
+  return range.parts.length === 2 && !range.invalidXc && isZoneValid(range.zone);
+}
+
+/** A range reduced to a single cell (A1:A1) is written as a cell (A1) */
+function simplifyRangeToCell(range: Range): Range {
+  const isUnbounded =
+    range.unboundedZone.bottom === undefined || range.unboundedZone.right === undefined;
+  return range.parts.length === 2 && !isUnbounded && canBeSimplifiedToCell(range)
+    ? { ...range, parts: [range.parts[0]] }
+    : range;
 }
 
 /**
