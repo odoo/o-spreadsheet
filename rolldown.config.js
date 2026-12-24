@@ -37,6 +37,14 @@ function onLog(level, log, defaultHandler) {
   }
 }
 
+/**
+ * Rolldown prints `Infinity` as `1e400`, even without minification, and has no option
+ * to disable it. `Number.POSITIVE_INFINITY` is left untouched in non-minified bundles.
+ */
+const transform = {
+  define: { Infinity: "Number.POSITIVE_INFINITY" },
+};
+
 export default defineConfig((cliArgs) => {
   const format = cliArgs.format;
   if (format) {
@@ -49,6 +57,7 @@ export default defineConfig((cliArgs) => {
       },
       onLog,
       plugins: [],
+      transform,
       output: {
         name: "o_spreadsheet",
         extend: true,
@@ -76,6 +85,7 @@ export default defineConfig((cliArgs) => {
       circularDependency: true,
     },
     plugins: [],
+    transform,
     onLog,
     output: [
       getConfigForFormat("esm"),
