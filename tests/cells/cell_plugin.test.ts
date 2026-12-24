@@ -2,6 +2,7 @@ import { CellValueType, CommandResult, CorePlugin, Model } from "../../src";
 import { LINK_COLOR } from "../../src/constants";
 import { urlRepresentation } from "../../src/helpers/links";
 import { buildSheetLink } from "../../src/helpers/misc";
+import { CellPlugin } from "../../src/plugins/core/cell";
 import { corePluginRegistry } from "../../src/plugins/plugin_registries";
 import {
   addColumns,
@@ -568,8 +569,9 @@ describe("Cell dependencies and tokens are updated", () => {
   test("Do not dispatch UPDATE_CELL subcommands if the content is empty", () => {
     let counter = 0;
     class SubCommandCounterRange extends CorePlugin<typeof SubCommandCounterRange> {
+      static commands = [] as const;
       static getters = [];
-      static dependencies = [];
+      static dependencies = [CellPlugin];
       handlers = {
         UPDATE_CELL: () => counter++,
       };

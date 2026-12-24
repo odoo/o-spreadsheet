@@ -26,6 +26,7 @@ export class BasePlugin<State = any, C extends Command = Command>
   implements CommandHandler<C>, Validator
 {
   static getters: readonly string[] = [];
+  static commands: readonly string[] = [];
 
   /**
    * Before a command is accepted, the model runs the validators of every plugin.

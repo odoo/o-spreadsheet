@@ -31,6 +31,7 @@ import {
   DeleteContentCommand,
   DuplicateSheetCommand,
   PositionDependentCommand,
+  RemoveColumnsRowsCommand,
   SetFormattingCommand,
   UpdateCellCommand,
   UpdateCellPositionCommand,
@@ -87,6 +88,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
     "getCellStyle",
     "getCellFormat",
   ] as const;
+  static commands = ["UPDATE_CELL", "CLEAR_CELL", "CLEAR_CELLS", "DELETE_CONTENT"] as const;
   readonly nextId = 1;
   public readonly cells: { [sheetId: string]: { [id: string]: Cell } } = {};
   previousLocale: Locale | undefined;
@@ -95,6 +97,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
   private previousDefaultFormat: defaultValue<Format> | undefined;
 
   validators = {
+    "*CellPluginCommands": this.getters.isSheetCommandValid,
     UPDATE_CELL: this.checkUpdateCell,
     CLEAR_CELL: this.checkClearCell,
     UPDATE_CELL_POSITION: this.checkCellIdExists,
@@ -105,6 +108,7 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
     UPDATE_LOCALE: this.storePreviousLocale,
     SET_FORMATTING: this.storePreviousSheetDefaults,
     CLEAR_FORMATTING: this.storePreviousSheetDefaults,
+    REMOVE_COLUMNS_ROWS: this.onRemoveColumnsRows,
   };
 
   handlers = {
@@ -119,6 +123,31 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
     DUPLICATE_SHEET: this.onDuplicateSheet,
     UPDATE_LOCALE: this.onUpdateLocale,
   };
+
+  private onRemoveColumnsRows(cmd: RemoveColumnsRowsCommand) {
+    const target: Zone[] = [];
+    const sheet = this.getters.getSheet(cmd.sheetId);
+    if (cmd.dimension === "COL") {
+      for (const col of cmd.elements) {
+        target.push({
+          top: 0,
+          bottom: sheet.rows.length - 1,
+          left: col,
+          right: col,
+        });
+      }
+    } else {
+      for (const row of cmd.elements) {
+        target.push({
+          top: row,
+          bottom: row,
+          left: 0,
+          right: sheet.numberOfCols,
+        });
+      }
+    }
+    this.dispatch("CLEAR_CELLS", { sheetId: cmd.sheetId, target });
+  }
 
   private onAddColumnsRows(cmd: AddColumnsRowsCommand) {
     if (cmd.dimension === "COL") {

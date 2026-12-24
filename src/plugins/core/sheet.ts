@@ -99,6 +99,29 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
     "tryGetCellPosition",
     "isSheetLocked",
     "checkRangesExistInSheet",
+    "isSheetCommandValid",
+  ] as const;
+  static commands = [
+    "CREATE_SHEET",
+    "DELETE_SHEET",
+    "DUPLICATE_SHEET",
+    "MOVE_SHEET",
+    "RENAME_SHEET",
+    "COLOR_SHEET",
+    "SET_SHEET_BACKGROUND_COLOR",
+    "HIDE_SHEET",
+    "SHOW_SHEET",
+    "LOCK_SHEET",
+    "UNLOCK_SHEET",
+    "SET_GRID_LINES_VISIBILITY",
+    "ADD_COLUMNS_ROWS",
+    "REMOVE_COLUMNS_ROWS",
+    "FREEZE_COLUMNS",
+    "FREEZE_ROWS",
+    "UNFREEZE_COLUMNS",
+    "UNFREEZE_ROWS",
+    "UNFREEZE_COLUMNS_ROWS",
+    "UPDATE_CELL_POSITION",
   ] as const;
 
   readonly sheetIdsMapName: Record<string, UID | undefined> = {};
@@ -112,10 +135,7 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
    * sheet it targets does not even exist.
    */
   validators = {
-    "*allCommands": this.chainValidations(
-      this.warnDeprecatedMissingSheetName,
-      this.checkSheetIsValid
-    ),
+    "*SheetPluginCommands": this.isSheetCommandValid,
     HIDE_SHEET: this.chainValidations(this.checkSheetIsValid, this.checkEnoughVisibleSheets),
     CREATE_SHEET: this.chainValidations(this.checkSheetIsValid, this.checkCreateSheet),
     DUPLICATE_SHEET: this.chainValidations(this.checkSheetIsValid, this.checkDuplicateSheet),
@@ -337,10 +357,6 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
   private onUpdateCellPosition(cmd: UpdateCellPositionCommand) {
     this.updateCellPosition(cmd);
   }
-
-  // ---------------------------------------------------------------------------
-  // Command Handling
-  // ---------------------------------------------------------------------------
 
   // ---------------------------------------------------------------------------
   // Import/Export
@@ -597,6 +613,10 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
       panes.ySplit = base;
     }
     this.history.update("sheets", sheetId, "panes", panes);
+  }
+
+  isSheetCommandValid(cmd: CoreCommand) {
+    return this.chainValidations(this.warnDeprecatedMissingSheetName, this.checkSheetIsValid)(cmd);
   }
 
   /**
@@ -981,18 +1001,6 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
   }
 
   private moveCellOnColumnsDeletion(sheet: Sheet, deletedColumn: number) {
-    this.dispatch("CLEAR_CELLS", {
-      sheetId: sheet.id,
-      target: [
-        {
-          left: deletedColumn,
-          top: 0,
-          right: deletedColumn,
-          bottom: sheet.rows.length - 1,
-        },
-      ],
-    });
-
     for (let rowIndex = 0; rowIndex < sheet.rows.length; rowIndex++) {
       const row = sheet.rows[rowIndex];
       for (const i in row.cells) {
@@ -1055,18 +1063,6 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
     deleteFromRow: HeaderIndex,
     deleteToRow: HeaderIndex
   ) {
-    this.dispatch("CLEAR_CELLS", {
-      sheetId: sheet.id,
-      target: [
-        {
-          left: 0,
-          top: deleteFromRow,
-          right: this.getNumberCols(sheet.id),
-          bottom: deleteToRow,
-        },
-      ],
-    });
-
     const numberRows = deleteToRow - deleteFromRow + 1;
     for (let rowIndex = 0; rowIndex < sheet.rows.length; rowIndex++) {
       const row = sheet.rows[rowIndex];

@@ -179,6 +179,7 @@ export class BordersPlugin
 {
   static readonly dependencies = [MergePlugin] as const;
   static getters = ["getCellBorder", "getBordersColors", "getBorderClipboardData"] as const;
+  static commands = ["SET_BORDER", "SET_ZONE_BORDERS", "SET_BORDERS_ON_TARGET"] as const;
 
   public readonly bordersTop: BordersPluginState["bordersTop"] = {};
   public readonly bordersLeft: BordersPluginState["bordersLeft"] = {};
@@ -186,6 +187,7 @@ export class BordersPlugin
   public readonly defaultLeft: BordersPluginState["defaultLeft"] = {};
 
   validators = {
+    "*BordersPluginCommands": this.getters.isSheetCommandValid,
     SET_BORDER: this.checkBordersUnchanged,
   };
 

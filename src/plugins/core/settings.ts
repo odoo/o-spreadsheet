@@ -11,6 +11,7 @@ interface SettingsState {
 export class SettingsPlugin extends CorePlugin<typeof SettingsPlugin, SettingsState> {
   static readonly dependencies = [] as const;
   static getters = ["getLocale"] as const;
+  static commands = ["UPDATE_LOCALE"] as const;
   private locale: Locale = DEFAULT_LOCALE;
 
   validators = {

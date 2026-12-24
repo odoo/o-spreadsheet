@@ -53,8 +53,13 @@ export class DefaultPlugin
     "getDefaultFormat",
     "getDefaultStyleColors",
   ] as const;
+  static commands = ["SET_FORMATTING", "CLEAR_FORMATTING"] as const;
   public readonly style: defaultStyles = {};
   public readonly format: defaultValues<Format> = {};
+
+  validators = {
+    "*DefaultPluginCommands": this.getters.isSheetCommandValid,
+  };
 
   handlers = {
     SET_FORMATTING: this.onSetFormatting,
