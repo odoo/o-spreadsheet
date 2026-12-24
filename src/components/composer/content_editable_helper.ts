@@ -158,6 +158,9 @@ export class ContentEditableHelper {
         // Otherwise, it means that the node has been input by the user, through the keyboard or a copy/paste
         const childIsSpan = child && "tagName" in child && child.tagName === "SPAN";
         if (childIsSpan && compareContentToSpanElement(content, child as HTMLSpanElement)) {
+          // The span is kept, but its handlers must be updated: they are bound to the
+          // previous content, which might target another token (e.g. its index changed).
+          setSpanHoverHandlers(child as HTMLSpanElement, content);
           continue;
         }
         // this is an empty line in the content
@@ -170,12 +173,7 @@ export class ContentEditableHelper {
         const span = document.createElement("span");
         span.innerText = content.value;
         span.style.color = content.color || "";
-        span.addEventListener("mousemove", () => {
-          content.onHover?.(getBoundingRectAsPOJO(span));
-        });
-        span.addEventListener("mouseleave", () => {
-          content.onStopHover?.();
-        });
+        setSpanHoverHandlers(span, content);
         span.classList.add(...(content.classes || []));
 
         if (child) {
@@ -271,6 +269,11 @@ export class ContentEditableHelper {
     }
     return text;
   }
+}
+
+function setSpanHoverHandlers(span: HTMLSpanElement, content: HtmlContent) {
+  span.onmousemove = () => content.onHover?.(getBoundingRectAsPOJO(span));
+  span.onmouseleave = () => content.onStopHover?.();
 }
 
 function compareContentToSpanElement(content: HtmlContent, node: HTMLElement): boolean {
