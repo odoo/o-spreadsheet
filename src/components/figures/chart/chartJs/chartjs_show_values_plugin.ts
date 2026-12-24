@@ -1,8 +1,18 @@
 import type { Chart, ChartMeta, ChartType, Plugin, PointElement } from "chart.js";
 import { colorToRGBA } from "../../../../helpers/color";
-import { chartFontColor, isTrendLineAxis } from "../../../../helpers/figures/charts/chart_common";
-import { computeCachedTextDimension, computeTextFont } from "../../../../helpers/text_helper";
-import type { ChartType as AllChartType } from "../../../../types/chart/chart";
+import {
+  chartFontColor,
+  formatValueWithPercentage,
+  isTrendLineAxis,
+  sumFinite,
+} from "../../../../helpers/figures/charts/chart_common";
+import {
+  clipTextWithEllipsis,
+  computeCachedTextDimension,
+  computeTextFont,
+} from "../../../../helpers/text_helper";
+import type { ChartType as AllChartType, ChartShowValues } from "../../../../types/chart/chart";
+import { Locale } from "../../../../types/locale";
 import { Color } from "../../../../types/misc";
 
 interface Dimensions {
@@ -28,9 +38,10 @@ interface CallbackArgs {
 
 export interface ChartShowValuesPluginOptions {
   type: AllChartType;
-  showValues: boolean;
+  display?: ChartShowValues;
   background: (value: number | string, dataset: ChartMeta, index: number) => Color | undefined;
   horizontal?: boolean;
+  locale: Locale;
   callback: (value: number | string, dataset: ChartMeta, index: number) => string;
 }
 
@@ -42,6 +53,7 @@ declare module "chart.js" {
 
 const MINIMAL_VERTICAL_DISTANCE = 13;
 const HORIZONTAL_PADDING = 3;
+const VERTICAL_PADDING = 3;
 
 function isLineOverlayOnBarChart(
   options: ChartShowValuesPluginOptions,
@@ -53,8 +65,19 @@ function isLineOverlayOnBarChart(
 /** This is a chartJS plugin that will draw the values of each data next to the point/bar/pie slice */
 export const chartShowValuesPlugin: Plugin = {
   id: "chartShowValuesPlugin",
+  afterUpdate(chart: any, args, options: ChartShowValuesPluginOptions) {
+    if (!options.display?.percentages) {
+      return;
+    }
+    for (const meta of chart._metasets) {
+      const isStackedBar = options.type === "bar" && meta._stacked;
+      meta.percentages = isStackedBar
+        ? getStackedBarPercentages(chart, meta)
+        : meta._dataset.percentages;
+    }
+  },
   afterDatasetsDraw(chart: any, args, options: ChartShowValuesPluginOptions) {
-    if (!options.showValues) {
+    if (!options.display?.values && !options.display?.labels && !options.display?.percentages) {
       return;
     }
     const drawData = chart._metasets?.[0]?.data;
@@ -83,7 +106,7 @@ export const chartShowValuesPlugin: Plugin = {
           : drawVerticalBarValues(chart, options);
         break;
       case "pyramid":
-        drawHorizontalBarValues(chart, options);
+        drawPyramidValues(chart, options);
         break;
       case "calendar":
       case "heatmap":
@@ -103,14 +126,32 @@ function drawValues(args: {
   chart: any;
   options: ChartShowValuesPluginOptions;
   direction: "horizontal" | "vertical";
-  getNumberValue: (dataset: any, valueIndex: number) => number | undefined;
-  getValuePosition: (args: CallbackArgs) => { x: number; y: number };
+  getNumberValue: (dataset: any, valueIndex: number) => number;
+  getValuePosition: (args: CallbackArgs) => {
+    x: number;
+    y: number;
+    angle?: number;
+    maxWidth?: number;
+  };
+  getLabel?: (chart: any, dataset: any, valueIndex: number) => string;
   shouldSkipValue: (args: CallbackArgs) => boolean;
   getTextColors: (args: CallbackArgs) => TextStyle;
+  splitValueAndPercentage?: boolean;
 }) {
-  const { chart, options, getNumberValue, direction } = args;
+  const { chart, options, getNumberValue, getLabel, direction } = args;
+  const style = options.display?.valuesDesign;
   const ctx = chart.ctx as CanvasRenderingContext2D;
   ctx.save();
+
+  const font = computeTextFont(
+    {
+      fontSize: style?.fontSize ?? globalThis.Chart?.defaults.font.size ?? 12,
+      bold: style?.bold,
+      italic: style?.italic,
+    },
+    "px"
+  );
+  ctx.font = font;
 
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
@@ -124,9 +165,8 @@ function drawValues(args: {
 
     for (let i = 0; i < dataset._parsed.length; i++) {
       const numberValue = getNumberValue(dataset, i);
-      if (numberValue === undefined || isNaN(numberValue)) {
-        continue;
-      }
+      const label = options.display?.labels ? getLabel?.(chart, dataset, i) : undefined;
+      const percentage = options.display?.percentages ? dataset.percentages?.[i] : undefined;
       const chartElement = dataset.data[i]; // BarElement, PointElement or ArcElement depending on the chart type
 
       // Elements are transparent only when hovering a legend item, so we don't want to show the value in that case
@@ -134,9 +174,27 @@ function drawValues(args: {
       if (!elementColor || colorToRGBA(elementColor).a !== 1) {
         continue;
       }
+      const formattedValue =
+        options.display?.values && !isNaN(numberValue)
+          ? options.callback(numberValue, dataset, i)
+          : undefined;
+      const displayedValues = args.splitValueAndPercentage
+        ? [
+            formattedValue,
+            formatValueWithPercentage(
+              undefined,
+              percentage,
+              options.locale,
+              formattedValue !== undefined
+            ),
+          ]
+        : [formatValueWithPercentage(formattedValue, percentage, options.locale)];
+      const valuesToDisplay = [label, ...displayedValues].filter((text): text is string => !!text);
+      if (!valuesToDisplay.length) {
+        continue;
+      }
+      const textSize = getTextDimensions(valuesToDisplay, ctx, font);
 
-      const valueToDisplay = options.callback(numberValue, dataset, i);
-      const textSize = getTextDimensions(valueToDisplay, ctx);
       const callbackArgs = {
         dataset,
         chartElement,
@@ -181,19 +239,56 @@ function drawValues(args: {
         textsPositions[key].push(position.x);
       }
 
-      const { strokeColor, textColor } = args.getTextColors(callbackArgs);
+      const textColors = args.getTextColors(callbackArgs);
+      const strokeColor = style?.color ? undefined : textColors.strokeColor;
+      const textColor = style?.color || textColors.textColor;
+      let { x, y, angle, maxWidth } = position;
+      ctx.save();
+      ctx.translate(x, y);
+      if (label === undefined && percentage === undefined) {
+        angle = 0;
+      }
+      if (angle !== undefined) {
+        if (angle > Math.PI / 2) {
+          angle += Math.PI;
+        }
+        ctx.rotate(angle);
+      }
+      if (maxWidth !== undefined) {
+        for (const i in valuesToDisplay) {
+          valuesToDisplay[i] = clipTextWithEllipsis(ctx, valuesToDisplay[i], maxWidth);
+        }
+      }
+      const lineHeight = textSize.height / valuesToDisplay.length;
+      const getLineY = (lineIndex: number) =>
+        (lineIndex - (valuesToDisplay.length - 1) / 2) * lineHeight;
       if (!!strokeColor) {
         ctx.strokeStyle = strokeColor;
         ctx.lineWidth = 3; // Stroke the text with a big lineWidth width to have some kind of background
-        ctx.strokeText(valueToDisplay, position.x, position.y);
+        valuesToDisplay.forEach((text, lineIndex) => ctx.strokeText(text, 0, getLineY(lineIndex)));
       }
       ctx.fillStyle = textColor;
       ctx.lineWidth = 1;
-      ctx.fillText(valueToDisplay, position.x, position.y);
+      valuesToDisplay.forEach((text, lineIndex) => ctx.fillText(text, 0, getLineY(lineIndex)));
+      ctx.restore();
     }
   }
 
   ctx.restore();
+}
+
+function getStackedBarPercentages(chart: any, dataset: any): number[] {
+  const stackDatasets = chart._metasets.filter(
+    (meta: any) =>
+      meta.type === "bar" &&
+      chart.isDatasetVisible(meta.index) &&
+      meta.vScale?.id === dataset.vScale?.id &&
+      meta.stack === dataset.stack
+  );
+  return dataset._dataset.data.map((value: number, index: number) => {
+    const total = sumFinite(stackDatasets.map((meta: any) => meta._dataset.data[index]));
+    return total === 0 ? NaN : (value / total) * 100;
+  });
 }
 
 function drawVerticalBarValues(chart: any, options: ChartShowValuesPluginOptions) {
@@ -205,6 +300,7 @@ function drawVerticalBarValues(chart: any, options: ChartShowValuesPluginOptions
     getValuePosition: getVerticalBarValuePosition,
     shouldSkipValue: ({ dataset }) => isLineOverlayOnBarChart(options, dataset),
     getTextColors: chartBackgroundColoredTextWithElementColoredHalo,
+    splitValueAndPercentage: true,
   });
 }
 
@@ -229,12 +325,13 @@ function drawLineValues(chart: any, options: ChartShowValuesPluginOptions) {
     options,
     direction: "vertical",
     getNumberValue: (dataset, i) => Number(dataset._parsed[i].y),
-    getValuePosition: ({ chartElement }) => ({
+    getValuePosition: ({ chartElement, textSize }) => ({
       x: chartElement.x,
-      y: chartElement.y - 10,
+      y: chartElement.y - VERTICAL_PADDING - textSize.height / 2,
     }),
     shouldSkipValue: () => false,
     getTextColors: chartElementColoredTextWithChartBackgroundHalo,
+    splitValueAndPercentage: true,
   });
 }
 
@@ -272,6 +369,7 @@ function drawColorGridValues(chart: any, options: ChartShowValuesPluginOptions) 
       strokeColor: undefined,
       textColor: chartFontColor(chartElement.options.backgroundColor),
     }),
+    splitValueAndPercentage: true,
   });
 }
 
@@ -306,23 +404,21 @@ function drawHorizontalBarValues(chart: any, options: ChartShowValuesPluginOptio
     options,
     direction: "horizontal",
     getNumberValue: (dataset, i) => dataset._parsed[i].x,
-    getValuePosition: ({ chartElement, numberValue, textSize, dataset }) => {
-      const xAxisScale = chart.scales[dataset.xAxisID];
-      const xZeroLine = xAxisScale.getPixelForValue(0);
-      const distanceFromAxisOrigin = Math.abs(chartElement.x - xZeroLine);
-      let xPosition: number;
-      const sign = numberValue < 0 ? -1 : 1;
-      if (distanceFromAxisOrigin < textSize.width) {
-        xPosition = xZeroLine + sign * (textSize.width / 2 + HORIZONTAL_PADDING);
-      } else {
-        xPosition = chartElement.x - sign * (chartElement.width / 2);
-      }
-      return {
-        x: xPosition,
-        y: chartElement.y,
-      };
-    },
+    getValuePosition: getHorizontalBarValuePosition,
     shouldSkipValue: ({ dataset }) => isLineOverlayOnBarChart(options, dataset),
+    getTextColors: chartBackgroundColoredTextWithElementColoredHalo,
+  });
+}
+
+function drawPyramidValues(chart: any, options: ChartShowValuesPluginOptions) {
+  drawValues({
+    chart,
+    options,
+    direction: "horizontal",
+    getNumberValue: (dataset, i) => dataset._parsed[i].x,
+    getValuePosition: getHorizontalBarValuePosition,
+    shouldSkipValue: ({ chartElement, dataset }) =>
+      !chartElement.width || isLineOverlayOnBarChart(options, dataset),
     getTextColors: chartBackgroundColoredTextWithElementColoredHalo,
   });
 }
@@ -355,24 +451,53 @@ function drawPieValues(chart: any, options: ChartShowValuesPluginOptions) {
     direction: "vertical",
     getNumberValue: (dataset, i) => Number(dataset._parsed[i]),
     getValuePosition: ({ chartElement }) => {
-      const { midAngle, midRadius } = getSliceDimensions(chartElement);
-      const x = chartElement.x + midRadius * Math.cos(midAngle);
-      const y = chartElement.y + midRadius * Math.sin(midAngle);
-      return { x, y };
+      const { midAngle: angle, midRadius } = getSliceDimensions(chartElement);
+      const x = chartElement.x + midRadius * Math.cos(angle);
+      const y = chartElement.y + midRadius * Math.sin(angle);
+      return { x, y, angle, maxWidth: 0.9 * (chartElement.outerRadius - chartElement.innerRadius) };
     },
+    getLabel: (chart, dataset, valueIndex) => chart.data.labels[valueIndex],
     shouldSkipValue: ({ chartElement, textSize }) => {
-      const { midRadius } = getSliceDimensions(chartElement);
-      const sliceAngle = chartElement.endAngle - chartElement.startAngle;
-      const midWidth = 2 * midRadius * Math.tan(sliceAngle / 2);
-      return sliceAngle < Math.PI / 2 && (textSize.width >= midWidth || midWidth < textSize.height);
+      const { midAngle } = getSliceDimensions(chartElement);
+      const { innerRadius, outerRadius, endAngle, startAngle } = chartElement;
+      const { width, height } = textSize;
+      const deltaX = outerRadius + innerRadius - width;
+      const bottomLeft = {
+        x: deltaX * Math.cos(midAngle) + height * Math.sin(midAngle),
+        y: deltaX * Math.sin(midAngle) - height * Math.cos(midAngle),
+      };
+      const topLeft = {
+        x: deltaX * Math.cos(midAngle) - height * Math.sin(midAngle),
+        y: deltaX * Math.sin(midAngle) + height * Math.cos(midAngle),
+      };
+      let bottomLeftAngle = Math.atan(bottomLeft.y / bottomLeft.x);
+      let topLeftAngle = Math.atan(topLeft.y / topLeft.x);
+      if (bottomLeft.x < 0) {
+        bottomLeftAngle += Math.PI;
+      }
+      if (topLeft.x < 0) {
+        topLeftAngle += Math.PI;
+      }
+      return bottomLeftAngle < startAngle || topLeftAngle > endAngle;
     },
     getTextColors: chartBackgroundColoredTextWithElementColoredHalo,
   });
 }
 
-function getTextDimensions(text: string, ctx: CanvasRenderingContext2D): Dimensions {
-  const font = computeTextFont({ fontSize: globalThis.Chart?.defaults.font.size ?? 12 }, "px");
-  return computeCachedTextDimension(ctx, text, font);
+function getTextDimensions(
+  text: string[],
+  ctx: CanvasRenderingContext2D,
+  font: string
+): Dimensions {
+  return text
+    .map((text) => computeCachedTextDimension(ctx, text, font))
+    .reduce(
+      (acc, dim) => ({
+        width: Math.max(acc.width, dim.width),
+        height: acc.height + dim.height,
+      }),
+      { width: 0, height: 0 }
+    );
 }
 
 function chartBackgroundColoredTextWithElementColoredHalo(args: CallbackArgs) {
@@ -406,4 +531,22 @@ function getVerticalBarValuePosition(args: CallbackArgs) {
   }
 
   return { x: chartElement.x, y: yPosition };
+}
+
+function getHorizontalBarValuePosition(args: CallbackArgs) {
+  const { chartElement, numberValue, dataset, textSize, chart } = args;
+  const xAxisScale = chart.scales[dataset.xAxisID];
+  const xZeroLine = xAxisScale.getPixelForValue(0);
+  const distanceFromAxisOrigin = Math.abs(chartElement.x - xZeroLine);
+  let xPosition: number;
+  const sign = numberValue < 0 ? -1 : 1;
+  if (distanceFromAxisOrigin < textSize.width) {
+    xPosition = xZeroLine + sign * (textSize.width / 2 + HORIZONTAL_PADDING);
+  } else {
+    xPosition = chartElement.x - sign * (chartElement.width / 2);
+  }
+  return {
+    x: xPosition,
+    y: chartElement.y,
+  };
 }

@@ -23,9 +23,10 @@ import {
   ChartColorScale,
   ChartRuntimeGenerationArgs,
   ChartWithAxisDefinition,
+  ColorGridChartDefinition,
   GenericDefinition,
 } from "../../../../types/chart/chart";
-import { ColorGridChartDefinition, LegendPosition } from "../../../../types/chart/common_chart";
+import { LegendPosition } from "../../../../types/chart/common_chart";
 import { FunnelChartDefinition } from "../../../../types/chart/funnel_chart";
 import {
   GeoChartDefinition,

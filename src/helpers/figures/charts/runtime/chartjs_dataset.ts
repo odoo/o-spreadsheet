@@ -1,4 +1,4 @@
-import { ChartDataset, Point } from "chart.js";
+import { ChartDataset, ChartType, Point } from "chart.js";
 import {
   CHART_WATERFALL_NEGATIVE_COLOR,
   CHART_WATERFALL_POSITIVE_COLOR,
@@ -16,6 +16,7 @@ import { BarChartDefinition } from "../../../../types/chart/bar_chart";
 import { BubbleChartDefinition } from "../../../../types/chart/bubble_chart";
 import {
   ChartRuntimeGenerationArgs,
+  ColorGridChartDefinition,
   DataSetStyle,
   DatasetValues,
   GenericDefinition,
@@ -23,7 +24,6 @@ import {
   TrendConfiguration,
 } from "../../../../types/chart/chart";
 import { ComboChartDefinition } from "../../../../types/chart/combo_chart";
-import { ColorGridChartDefinition } from "../../../../types/chart/common_chart";
 import { FunnelChartColors, FunnelChartDefinition } from "../../../../types/chart/funnel_chart";
 import {
   GeoChartDefinition,
@@ -31,6 +31,7 @@ import {
 } from "../../../../types/chart/geo_chart";
 import { LineChartDefinition } from "../../../../types/chart/line_chart";
 import { PieChartDefinition } from "../../../../types/chart/pie_chart";
+import { PyramidChartDefinition } from "../../../../types/chart/pyramid_chart";
 import { RadarChartDefinition } from "../../../../types/chart/radar_chart";
 import { ScatterChartDefinition } from "../../../../types/chart/scatter_chart";
 import {
@@ -64,12 +65,21 @@ import { formatValue } from "../../../format/format";
 import { clip, isDefined, range } from "../../../misc";
 import { BubbleChartData } from "../bubble_chart";
 import {
+  formatValueWithPercentage,
   getPieColors,
   isTrendLineAxis,
   MOVING_AVERAGE_TREND_LINE_XAXIS_ID,
+  sumFinite,
+  toPercentages,
   TREND_LINE_XAXIS_ID,
 } from "../chart_common";
 import { getRuntimeColorScale } from "./chartjs_scales";
+
+declare module "chart.js" {
+  interface ChartDatasetProperties<TType extends ChartType, TData> {
+    percentages?: number[];
+  }
+}
 
 export const GHOST_SUNBURST_VALUE = "nullValue";
 
@@ -101,6 +111,9 @@ export function getBarChartDatasets(
       categoryPercentage: dataSetsValues.length > 1 ? 0.8 : 1,
       borderRadius: 2,
     };
+    if (definition.showData?.percentages && !definition.stacked) {
+      dataset.percentages = toPercentages(dataset.data as number[]);
+    }
     dataSets.push(dataset);
 
     const trendConfig = definition.dataSetStyles?.[dataSetId]?.trend;
@@ -118,6 +131,21 @@ export function getBarChartDatasets(
     dataSets.push(totalLineDataset);
   }
 
+  return dataSets;
+}
+
+export function getPyramidChartDatasets(
+  definition: GenericDefinition<PyramidChartDefinition>,
+  args: ChartRuntimeGenerationArgs
+): ChartDataset<"bar" | "line">[] {
+  const dataSets = getBarChartDatasets(definition, args);
+  if (definition.showData?.percentages) {
+    const absoluteValues = dataSets.map((dataset) => (dataset.data as number[]).map(Math.abs));
+    const total = sumFinite(absoluteValues.map(sumFinite));
+    dataSets.forEach((dataset, i) => {
+      dataset.percentages = toPercentages(absoluteValues[i], total);
+    });
+  }
   return dataSets;
 }
 
@@ -185,9 +213,10 @@ export function getColorGridChartDatasetAndLabels(
     maxValue
   );
 
+  const total = sumFinite(values);
   const dataSets: ChartDataset<"calendar">[] = [];
   for (const dataSetValues of dataSetsValues) {
-    dataSets.push({
+    const dataset: ChartDataset<"calendar"> = {
       label: dataSetValues.label,
       data: dataSetValues.data.map((v) => 1),
       backgroundColor: dataSetValues.data.map((v) =>
@@ -199,7 +228,11 @@ export function getColorGridChartDatasetAndLabels(
       barPercentage: 1,
       categoryPercentage: 1,
       values: dataSetValues.data.map((cell) => (isNumberResult(cell) ? cell.value : undefined)),
-    });
+    };
+    if (definition.showData?.percentages) {
+      dataset.percentages = toPercentages(dataset.values as number[], total);
+    }
+    dataSets.push(dataset);
   }
 
   return {
@@ -306,6 +339,10 @@ export function getLineChartDatasets(
       pointRadius: definition.hideDataMarkers ? 0 : LINE_DATA_POINT_RADIUS,
       yAxisID: dataSetStyle?.yAxisId || "y",
     };
+    if (definition.showData?.percentages && definition.cumulative) {
+      const values = data.map((cell) => (isNumberResult(cell) ? cell.value : NaN));
+      dataset.percentages = toPercentages(values, values.findLast(isFinite));
+    }
     dataSets.push(dataset);
 
     const trendConfig = dataSetStyle?.trend;
@@ -422,9 +459,11 @@ export function getPieChartDatasets(
     if (hidden) {
       continue;
     }
+    const values = data.map((cell) => (isNumberResult(cell) ? cell.value : NaN));
     const dataset: ChartDataset<"pie"> = {
       label,
-      data: data.map((cell) => (isNumberResult(cell) ? cell.value : NaN)),
+      data: values,
+      percentages: toPercentages(values), // Always set, the tooltip needs them
       borderColor: definition.background || "#FFFFFF",
       backgroundColor,
       hoverOffset: 10,
@@ -635,6 +674,9 @@ export function getSunburstChartDatasets(
       },
       hoverOffset: 10,
     };
+    if (definition.showData?.percentages) {
+      dataset.percentages = toPercentages(data[i].map((node) => node.value));
+    }
     dataSets!.push(dataset);
   }
   return dataSets;
@@ -746,8 +788,10 @@ export function getTreeMapChartDatasets(
     datasetEntries[i].value = Number(labels[i]);
   }
 
-  const showLabels = definition.showLabels ?? TreeMapChartDefaults.showLabels;
-  const showValues = definition.showValues ?? TreeMapChartDefaults.showValues;
+  const showLabels = definition.showData?.labels ?? TreeMapChartDefaults.showData.labels;
+  const showValues = definition.showData?.values ?? TreeMapChartDefaults.showData.values;
+  const showPercentages = definition.showData?.percentages ?? false;
+  const total = tree.reduce((sum, node) => sum + node.value, 0);
 
   const coloringOption = definition.coloringOptions || TreeMapChartDefaults.coloringOptions;
   let colorScale: ((value: number) => string) | undefined;
@@ -760,13 +804,20 @@ export function getTreeMapChartDatasets(
       data: [],
       tree: datasetEntries,
       labels: {
-        display: showLabels || showValues,
+        display: showLabels || showValues || showPercentages,
         overflow: "hidden",
-        ...getTextStyle(definition.valuesDesign, TreeMapChartDefaults.valuesDesign),
+        ...getTextStyle(
+          definition.showData?.valuesDesign,
+          TreeMapChartDefaults.showData.valuesDesign
+        ),
         formatter: (ctx) => {
           return [
             showLabels ? ctx.raw.g : undefined, // group name
-            showValues ? formatValue(ctx.raw.v, localeFormat) : undefined, // formatted value
+            formatValueWithPercentage(
+              showValues ? formatValue(ctx.raw.v, localeFormat) : undefined,
+              showPercentages ? (total === 0 ? 0 : (ctx.raw.v / total) * 100) : undefined,
+              locale
+            ),
           ].filter(isDefined);
         },
       },

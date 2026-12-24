@@ -1,5 +1,5 @@
 import { Canvas } from "canvas";
-import { ChartConfiguration, TooltipItem } from "chart.js";
+import { Chart, ChartConfiguration, TooltipItem } from "chart.js";
 import {
   ChartCreationContext,
   ChartJSRuntime,
@@ -128,7 +128,8 @@ export async function openChartDesignSidePanel(
 
 export function drawChartOnNodeCanvas(
   runtime: ChartJSRuntime,
-  size: PixelDimension = { width: 400, height: 400 }
+  size: PixelDimension = { width: 400, height: 400 },
+  beforeDraw?: (chart: Chart) => void
 ) {
   if (!areChartJSExtensionsLoaded()) {
     registerChartJSExtensions();
@@ -150,6 +151,7 @@ export function drawChartOnNodeCanvas(
   canvas["addEventListener"] = () => {};
   const ctx = canvas.getContext("2d")! as unknown as CanvasRenderingContext2D;
   const chart = new window.Chart(ctx, config as ChartConfiguration<any>);
+  beforeDraw?.(chart);
   chart.draw();
   return canvas.toBuffer("image/png");
 }
@@ -219,12 +221,10 @@ export const GENERAL_CHART_CREATION_CONTEXT: Required<ChartCreationContext> = {
   showSubTotals: true,
   axesDesign: {},
   fillArea: true,
-  showValues: false,
+  showData: { values: false, labels: false },
   hideDataMarkers: false,
   funnelColors: [],
-  showLabels: false,
   showTotalLine: false,
-  valuesDesign: {},
   groupColors: [],
   horizontal: false,
   isDoughnut: false,

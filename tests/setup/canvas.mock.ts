@@ -21,6 +21,7 @@ export class MockCanvasRenderingContext2D {
   fillRect() {}
   strokeRect() {}
   fillText(text: string, x: number, y: number) {}
+  strokeText(text: string, x: number, y: number) {}
   fill() {}
   save() {}
   rect() {}

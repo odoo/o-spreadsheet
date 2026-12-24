@@ -2572,6 +2572,24 @@ describe("Chart design configuration", () => {
       expect(labelValues).toEqual({ beforeLabel: "P1", label: "150 (60.00%)" });
     });
 
+    test("pie chart tooltip percentage ignores the empty values of the dataset", () => {
+      const model = createModelFromGrid({ A1: "50", A2: "", B1: "10", B2: "20" });
+      createChart(
+        model,
+        {
+          ...toChartDataSource({
+            dataSets: [{ dataRange: "A1:A2" }, { dataRange: "B1:B2" }],
+            dataSetsHaveTitle: false,
+          }),
+          type: "pie",
+        },
+        "1"
+      );
+      const chart = model.getters.getChartRuntime("1") as PieChartRuntime;
+      const tooltipItem = getChartTooltipItemFromDataset(chart, 0, 0);
+      expect(getChartTooltipValues(chart, tooltipItem).label).toBe("50 (100.00%)");
+    });
+
     test("pie chart tooltip label with format", () => {
       setCellContent(model, "A1", "P1");
       setCellContent(model, "A2", "6000");

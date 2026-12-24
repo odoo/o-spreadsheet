@@ -49,6 +49,10 @@ export const CHART_TYPES = [
 ] as const;
 export type ChartType = (typeof CHART_TYPES)[number];
 
+export type ColorGridChartDefinition<T extends string | Range = Range> =
+  | HeatmapChartDefinition<T>
+  | CalendarChartDefinition<T>;
+
 export type ChartDefinitionWithDataSource<T extends string | Range = Range> =
   | LineChartDefinition<T>
   | PieChartDefinition<T>
@@ -167,6 +171,13 @@ export interface TrendConfiguration {
   window?: number;
 }
 
+export type ChartShowValues = {
+  values?: boolean;
+  labels?: boolean;
+  percentages?: boolean;
+  valuesDesign?: ChartStyle;
+};
+
 export type DataSetStyle = Record<UID, CustomizedDataSet>;
 
 export type CustomizedDataSet = {
@@ -259,12 +270,10 @@ export interface ChartCreationContext {
   readonly legendPosition?: LegendPosition;
   readonly axesDesign?: AxesDesign;
   readonly fillArea?: boolean;
-  readonly showValues?: boolean;
+  readonly showData?: ChartShowValues;
   readonly showTotalLine?: boolean;
   readonly funnelColors?: FunnelChartColors;
-  readonly showLabels?: boolean;
   readonly hideDataMarkers?: boolean;
-  readonly valuesDesign?: ChartStyle;
   readonly groupColors?: (Color | undefined | null)[];
   readonly horizontal?: boolean;
   readonly isDoughnut?: boolean;

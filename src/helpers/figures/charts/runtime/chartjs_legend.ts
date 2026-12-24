@@ -32,7 +32,14 @@ import { DeepPartial } from "../../../../types/misc";
 import { Range } from "../../../../types/range";
 import { ColorGenerator } from "../../../color";
 import { BubbleChartData } from "../bubble_chart";
-import { chartFontColor, getPieColors, isTrendLineAxis, truncateLabel } from "../chart_common";
+import {
+  chartFontColor,
+  formatValueWithPercentage,
+  getPieColors,
+  isTrendLineAxis,
+  sumFinite,
+  truncateLabel,
+} from "../chart_common";
 import {
   highlightBubbleChartItem,
   highlightComboChartItem,
@@ -80,12 +87,28 @@ export function getPyramidChartLegend(
   definition: GenericDefinition<PyramidChartDefinition>,
   args: ChartRuntimeGenerationArgs
 ): ChartLegend<"bar"> {
+  const legendLabels = getCustomLegendLabels(chartFontColor(definition.background), {
+    pointStyle: "rect",
+    lineWidth: 3,
+  });
+  if (definition.showData?.percentages) {
+    const generateLabels = legendLabels.labels.generateLabels;
+    legendLabels.labels.generateLabels = (chart: Chart) => {
+      return generateLabels(chart).map((item) => {
+        const percentages = chart.data.datasets[item.datasetIndex ?? -1]?.percentages;
+        if (!percentages) {
+          return item;
+        }
+        return {
+          ...item,
+          text: formatValueWithPercentage(item.text, sumFinite(percentages), args.locale)!,
+        };
+      });
+    };
+  }
   return {
     ...getLegendDisplayOptions(definition),
-    ...getCustomLegendLabels(chartFontColor(definition.background), {
-      pointStyle: "rect",
-      lineWidth: 3,
-    }),
+    ...legendLabels,
   };
 }
 
