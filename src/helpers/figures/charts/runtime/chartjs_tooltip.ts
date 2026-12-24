@@ -19,7 +19,7 @@ import { setColorAlpha } from "../../../color";
 import { formatOrHumanizeValue } from "../../../format/format";
 import { isNumber } from "../../../numbers";
 import { formatChartDatasetValue, isTrendLineAxis } from "../chart_common";
-import { renderToString } from "./chart_custom_tooltip";
+import { renderToElement } from "./chart_custom_tooltip";
 import { GHOST_SUNBURST_VALUE } from "./chartjs_dataset";
 
 type ChartTooltip = _DeepPartialObject<TooltipOptions<any>>;
@@ -352,14 +352,12 @@ function customTooltipHandler({ chart, tooltip }: ChartContext) {
     };
   });
 
-  const innerHTML = renderToString("o-spreadsheet-CustomTooltip", {
+  const newTooltipEl = renderToElement("o-spreadsheet-CustomTooltip", {
     labelsMaxWidth: Math.floor(chart.canvas.clientWidth * 0.5) + "px",
     valuesMaxWidth: Math.floor(chart.canvas.clientWidth * 0.25) + "px",
     title: tooltip.title[0],
     tooltipItems,
   });
-  const template = Object.assign(document.createElement("template"), { innerHTML });
-  const newTooltipEl = template.content.firstChild as HTMLElement;
 
   chart.canvas.parentNode?.appendChild(newTooltipEl);
 
