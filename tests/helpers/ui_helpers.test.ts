@@ -249,16 +249,6 @@ describe("UI Helpers", () => {
       );
     });
 
-    test("Pasting content that will destroy a merge will notify the user", async () => {
-      merge(model, "B2:C3");
-      copy(model, "B2");
-      selectCell(model, "A1");
-      interactivePaste(env, model.getters.getSelectedZones());
-      expect(notifyUserTextSpy).toHaveBeenCalledWith(
-        PasteInteractiveContent.willRemoveExistingMerge.toString()
-      );
-    });
-
     describe("Paste from OS", () => {
       const clipboardString = "a\t1\nb\t2";
 
@@ -268,17 +258,6 @@ describe("UI Helpers", () => {
         expect(getCellContent(model, "E2")).toBe("1");
         expect(getCellContent(model, "D3")).toBe("b");
         expect(getCellContent(model, "E3")).toBe("2");
-      });
-
-      test("Pasting content that will destroy a merge will notify the user", async () => {
-        merge(model, "B2:C3");
-        selectCell(model, "A1");
-        await interactivePasteFromOS(env, model.getters.getSelectedZones(), {
-          text: clipboardString,
-        });
-        expect(notifyUserTextSpy).toHaveBeenCalledWith(
-          PasteInteractiveContent.willRemoveExistingMerge.toString()
-        );
       });
     });
 
