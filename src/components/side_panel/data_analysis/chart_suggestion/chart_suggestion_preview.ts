@@ -1,4 +1,4 @@
-import { onMounted, onWillUnmount, signal, useEffect, usePlugin, useProps } from "@odoo/owl";
+import { onMounted, onWillUnmount, signal, useOnChange, usePlugin, useProps } from "@odoo/owl";
 import { Chart, ChartConfiguration } from "chart.js/auto";
 import { SpreadsheetChart } from "../../../../helpers/figures/chart";
 import { registerChartJSExtensions } from "../../../../helpers/figures/charts/chart_js_extension";
@@ -30,9 +30,17 @@ export class ChartSuggestionPreview extends OSComponent {
   setup() {
     onMounted(() => registerChartJSExtensions());
     onWillUnmount(() => this.destroyChart());
-    useEffect(() => {
-      this.updateChart();
-    });
+    // The definitions only change when the analyzed data changes (see DataAnalysisPlugin):
+    // don't re-create the chart on every model update.
+    useOnChange(
+      () => [
+        this.props.definition,
+        this.chartCanvasRef(),
+        this.devicePixelRatioPlugin.devicePixelRatio(),
+        this.model().getters.getSpreadsheetTheme().colorThemeName,
+      ],
+      () => this.updateChart()
+    );
   }
 
   private getChartConfiguration(): ChartConfiguration | null {

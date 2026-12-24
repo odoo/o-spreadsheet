@@ -1,4 +1,4 @@
-import { onWillUnmount, signal, usePlugin, useProps } from "@odoo/owl";
+import { onWillUnmount, shallowEqual, signal, usePlugin, useProps } from "@odoo/owl";
 import { drawGaugeChart } from "../../../../helpers/figures/charts/gauge_chart_rendering";
 import { deepEquals } from "../../../../helpers/misc";
 import { useEffectAfterPatch } from "../../../../helpers/owl3_helpers";
@@ -27,6 +27,7 @@ export class GaugeChartComponent extends OSComponent {
   private zoomPlugin = usePlugin(ZoomPlugin);
   private devicePixelRatioPlugin = usePlugin(DevicePixelRatioPlugin);
   private canvasRect = useElementRect(this.canvas);
+  private lastDrawingInputs: unknown[] = [];
 
   get runtime(): GaugeChartRuntime {
     return this.model().getters.getChartRuntime(this.props.chartId) as GaugeChartRuntime;
@@ -36,6 +37,10 @@ export class GaugeChartComponent extends OSComponent {
     let animation: Animation | null = null;
     let lastRuntime: GaugeChartRuntime | undefined = undefined;
     useEffectAfterPatch(() => {
+      if (!this.haveDrawingInputsChanged()) {
+        return;
+      }
+      this.lastDrawingInputs = this.drawingInputs;
       if (
         this.chartAnimationPlugin.areAnimationsEnabled &&
         lastRuntime === undefined && // first render
@@ -57,6 +62,20 @@ export class GaugeChartComponent extends OSComponent {
       lastRuntime = this.runtime;
     });
     onWillUnmount(() => animation?.stop());
+  }
+
+  private get drawingInputs(): unknown[] {
+    return [
+      this.runtime,
+      this.canvas(),
+      this.canvasRect(),
+      this.zoomPlugin.zoomLevel(),
+      this.devicePixelRatioPlugin.devicePixelRatio(),
+    ];
+  }
+
+  private haveDrawingInputsChanged(): boolean {
+    return !shallowEqual(this.drawingInputs, this.lastDrawingInputs);
   }
 
   drawGaugeWithAnimation() {
