@@ -554,6 +554,40 @@ describe("renderer", () => {
     expect(fillStyles).not.toContain(blendColors("#FFFFFF", TABLE_HOVER_BACKGROUND_COLOR));
   });
 
+  test("hovered table row without fill colour has no dark lines between cells", () => {
+    const { drawGridRenderer, model, container, sheetId } = setRenderer(
+      createModelFromGrid({ A1: "Data" })
+    );
+    createTable(model, "A1:C1", { numberOfHeaders: 0, styleId: "None" });
+    container.get(HoveredTableStore);
+
+    const overlayRects: { x: number; y: number; w: number; h: number }[] = [];
+    let isOverlayFillStyle = false;
+    const ctx = new MockGridRenderingContext(model, container, 1000, 1000, {
+      onSet: (key, value) => {
+        if (key === "fillStyle") {
+          isOverlayFillStyle = value === TABLE_HOVER_BACKGROUND_COLOR;
+        }
+      },
+      onFunctionCall: (val, args) => {
+        if (val === "fillRect" && isOverlayFillStyle) {
+          overlayRects.push({ x: args[0], y: args[1], w: args[2], h: args[3] });
+        }
+      },
+    });
+
+    container.get(CellHoverOverlayStore).hover({ sheetId, col: 1, row: 0 });
+    drawGridRenderer(ctx);
+    const y = -CANVAS_SHIFT;
+    const w = DEFAULT_CELL_WIDTH;
+    const h = DEFAULT_CELL_HEIGHT;
+    expect(overlayRects).toEqual([
+      { x: -CANVAS_SHIFT, y, w, h },
+      { x: w - CANVAS_SHIFT, y, w, h },
+      { x: 2 * w - CANVAS_SHIFT, y, w, h },
+    ]);
+  });
+
   test("selection is drawn translucent so it does not hide the background", () => {
     const { drawGridRenderer, model, container } = setRenderer(
       new Model({ sheets: [{ colNumber: 5, rowNumber: 5 }] }),

@@ -274,11 +274,14 @@ export class GridRenderer extends DisposableStore {
       if (box.overlayColor) {
         const backdrop = style.fillColor || this.getBackgroundColor(renderingContext);
         ctx.fillStyle = backdrop ? blendColors(backdrop, box.overlayColor) : box.overlayColor;
+        // Without a backdrop the overlay is transparent: extending it by 1px would overlap
+        // the next cell and draw a darker line between them.
+        const extension = backdrop ? CANVAS_SHIFT * 2 : 0;
         ctx.fillRect(
           box.x - CANVAS_SHIFT,
           box.y - CANVAS_SHIFT,
-          box.width + CANVAS_SHIFT * 2,
-          box.height + CANVAS_SHIFT * 2
+          box.width + extension,
+          box.height + extension
         );
       }
       if (box?.chip) {
