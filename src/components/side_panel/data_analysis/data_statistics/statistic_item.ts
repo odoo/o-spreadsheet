@@ -7,6 +7,7 @@ import {
   StatValue,
 } from "../../../../helpers/data_statistics/statistics_items";
 import { centerFigurePosition } from "../../../../helpers/figures/figure/figure";
+import { localizeFormula } from "../../../../helpers/locale";
 import { UuidGenerator } from "../../../../helpers/uuid";
 import { NavigatorClipboardPlugin } from "../../../../owl_plugins/navigator_clipboard_plugin";
 import { _t } from "../../../../translation";
@@ -60,8 +61,11 @@ export class StatisticItem extends OSComponent {
       {
         id: "copy_to_clipboard",
         name: _t("Copy formula to clipboard"),
-        execute: async (env) =>
-          await env.getPlugin(NavigatorClipboardPlugin).writeText(stat.formula),
+        execute: async (env) => {
+          const locale = this.model().getters.getLocale();
+          const formula = localizeFormula(stat.formula, locale);
+          await env.getPlugin(NavigatorClipboardPlugin).writeText(formula);
+        },
         icon: "o-spreadsheet-Icon.CLIPBOARD",
       },
       {

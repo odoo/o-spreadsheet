@@ -10,7 +10,9 @@ import {
   setSelection,
   simulateClick,
   triggerMouseEvent,
+  updateLocale,
 } from "../test_helpers";
+import { FR_LOCALE } from "../test_helpers/constants";
 import {
   createModelFromGrid,
   flattenHighlightRange,
@@ -235,6 +237,22 @@ describe("data statistics", () => {
       if (clipboard.status === "ok") {
         expect(clipboard.content[ClipboardMIMEType.PlainText]).toBe('=COUNTIF(Sheet1!A1:A3,"<>")');
       }
+    });
+
+    test("Copied formula is localized", async () => {
+      const model = createModelFromGrid({ A1: "5", A2: "5", A3: "8" });
+      updateLocale(model, FR_LOCALE);
+      const { env } = await mountSpreadsheet({ model });
+      setSelection(model, ["A1:A3"]);
+      await simulateClick(".o-data-analysis-button");
+      triggerMouseEvent('[data-test-id="5"]', "contextmenu", 10, 10);
+      await nextTick();
+      await simulateClick('.o-menu-item[data-name="copy_to_clipboard"]');
+      const clipboard = await env.getPlugin(NavigatorClipboardPlugin).read();
+      expect(clipboard).toMatchObject({
+        status: "ok",
+        content: { [ClipboardMIMEType.PlainText]: "=COUNTIF(Sheet1!A1:A3;5)" },
+      });
     });
 
     test("Copied formula still refers to the analyzed sheet when pasted in another sheet", async () => {
