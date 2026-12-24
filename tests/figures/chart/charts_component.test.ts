@@ -3289,6 +3289,7 @@ test("ChartJS charts extensions are loaded when mounting a spreadsheet, are only
   expect(spyRegister).toHaveBeenCalledTimes(numberOfExtensions);
   expect(window.Chart.registry.plugins["items"].map((i) => i.id)).toMatchObject([
     "chartShowValuesPlugin",
+    "chartOutOfAreaPointsPlugin",
     "o-spreadsheet-minor-gridlines",
     "waterfallLinesPlugin",
     "funnel", // Funnel controller

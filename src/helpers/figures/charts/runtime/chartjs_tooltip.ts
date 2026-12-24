@@ -20,10 +20,10 @@ import { DeepPartial } from "../../../../types/misc";
 import { Range } from "../../../../types/range";
 import { setColorAlpha } from "../../../color";
 import { formatOrHumanizeValue, humanizeNumber } from "../../../format/format";
-import { isDefined } from "../../../misc";
+import { clip, isDefined } from "../../../misc";
 import { isNumber } from "../../../numbers";
 import { BubbleChartData } from "../bubble_chart";
-import { formatChartDatasetValue, isTrendLineAxis } from "../chart_common";
+import { formatChartDatasetValue, isPointOutsideChartArea, isTrendLineAxis } from "../chart_common";
 import { renderToString } from "./chart_custom_tooltip";
 import { GHOST_SUNBURST_VALUE } from "./chartjs_dataset";
 
@@ -36,6 +36,7 @@ export function getBarChartTooltip(
 ): ChartTooltip {
   return {
     enabled: false,
+    filter: isPointTooltipItemInsideChartArea,
     external: customTooltipHandler,
     callbacks: {
       title: function (tooltipItems) {
@@ -92,6 +93,7 @@ export function getLineChartTooltip(
 
   const tooltip: ChartTooltip = {
     enabled: false,
+    filter: isPointTooltipItemInsideChartArea,
     external: customTooltipHandler,
     callbacks: {},
   };
@@ -444,9 +446,11 @@ function customTooltipHandler({ chart, tooltip }: ChartContext) {
 
   chart.canvas.parentNode?.appendChild(newTooltipEl);
 
+  const { top, bottom } = chart.chartArea;
+  const caretY = clip(tooltip.caretY, top, bottom);
   Object.assign(newTooltipEl.style, {
     left: getTooltipLeftPosition(chart, tooltip, newTooltipEl.clientWidth) + "px",
-    top: Math.floor(tooltip.caretY - newTooltipEl.clientHeight / 2) + "px",
+    top: Math.max(0, Math.floor(caretY - newTooltipEl.clientHeight / 2)) + "px",
   });
 }
 
@@ -454,9 +458,16 @@ function customTooltipHandler({ chart, tooltip }: ChartContext) {
  * Get the left position for the tooltip, making sure it doesn't go out of the chart area.
  */
 function getTooltipLeftPosition(chart: Chart, tooltip: TooltipModel<any>, tooltipWidth: number) {
-  const x = tooltip.caretX;
+  const x = clip(tooltip.caretX, chart.chartArea.left, chart.chartArea.right);
   if (x + tooltipWidth > chart.chartArea.right) {
     return Math.max(0, x - tooltipWidth);
   }
   return x;
+}
+
+function isPointTooltipItemInsideChartArea({ chart, datasetIndex, element }: TooltipItem<any>) {
+  return (
+    chart.getDatasetMeta(datasetIndex).type !== "line" ||
+    !isPointOutsideChartArea(element, chart.chartArea)
+  );
 }
