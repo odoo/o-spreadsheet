@@ -1,8 +1,8 @@
 .o-spreadsheet .o-ribbon-menu {
   height: 250px;
+  background-color: var(--os-popover-bg);
 
   .o-ribbon-title {
-    background-color: color-mix(in srgb, var(--os-background-gray-color), white 5%);
     border-bottom: 2px solid var(--os-gray-200);
   }
   .o-previous-button {
