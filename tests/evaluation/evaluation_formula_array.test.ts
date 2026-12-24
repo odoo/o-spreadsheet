@@ -9,6 +9,7 @@ import { Model } from "../../src/model";
 import {
   addColumns,
   addRows,
+  copy,
   cut,
   deleteColumns,
   deleteContent,
@@ -20,8 +21,18 @@ import {
   setFormat,
   unMerge,
 } from "../test_helpers/commands_helpers";
-import { getCellContent, getCellError, getEvaluatedCell } from "../test_helpers/getters_helpers";
-import { addToRegistry, toCellPosition } from "../test_helpers/helpers";
+import {
+  getCellContent,
+  getCellError,
+  getCellRawContent,
+  getEvaluatedCell,
+} from "../test_helpers/getters_helpers";
+import {
+  addToRegistry,
+  createModelFromGrid,
+  getRangeValuesAsMatrix,
+  toCellPosition,
+} from "../test_helpers/helpers";
 import { makeOwlPluginManager } from "../test_helpers/owl_plugins_helpers";
 
 let model: Model;
@@ -55,6 +66,103 @@ describe("evaluate formulas that use/return an array", () => {
     setCellContent(model, "B3", "Hello");
     expect(getEvaluatedCell(model, "A1").value).toBe("Hi");
     expect(getEvaluatedCell(model, "A2").value).toBe("Hello");
+  });
+
+  test("trim range operator on an empty column", () => {
+    const model = createModelFromGrid({ B1: "=A.:.A" });
+    expect(getEvaluatedCell(model, "B1").value).toBe(0);
+  });
+
+  test.each([
+    ["A1.:.A5", 2, "a"],
+    ["A1.:A5", 4, "a"],
+    ["A1:.A5", 3, 0],
+    ["A1:A5", 5, 0],
+  ])("trim range operator %s on a column", (xc, rows, firstValue) => {
+    const model = createModelFromGrid({
+      A2: "a",
+      A3: "b",
+      C1: `=ROWS(${xc})`,
+      D1: `=INDEX(${xc}, 1, 1)`,
+    });
+    expect(getRangeValuesAsMatrix(model, "C1:D1")).toEqual([[rows, firstValue]]);
+  });
+
+  test("trim range operators trim columns too", () => {
+    const model = createModelFromGrid({
+      B2: "a",
+      C2: "b",
+      F1: "=COLUMNS(A1:E3)",
+      F2: "=COLUMNS(A1.:.E3)",
+      F3: "=COLUMNS(A1.:E3)",
+      F4: "=COLUMNS(A1:.E3)",
+    });
+    expect(getRangeValuesAsMatrix(model, "F1:F4")).toEqual([[5], [2], [4], [3]]);
+  });
+
+  test("trimmed range spreads only the trimmed values", () => {
+    const model = createModelFromGrid({ A2: "a", A3: "b", C1: "=A1.:.A5" });
+    expect(getRangeValuesAsMatrix(model, "C1:C3")).toEqual([["a"], ["b"], [null]]);
+  });
+
+  test("trim range operators on full rows", () => {
+    const model = createModelFromGrid({
+      A2: "a",
+      B3: "b",
+      A10: "=ROWS(1.:.3)",
+      B10: "=COLUMNS(1.:.3)",
+      C10: "=ROWS(1.:3)",
+      D10: "=ROWS(1:.3)",
+    });
+    expect(getRangeValuesAsMatrix(model, "A10:D10")).toEqual([[2, 2, 2, 3]]);
+  });
+
+  test("trim range operators on full columns", () => {
+    const model = createModelFromGrid({
+      B2: "a",
+      B3: "b",
+      D1: "=ROWS(A.:.C)",
+      D2: "=COLUMNS(A.:.C)",
+    });
+    expect(getRangeValuesAsMatrix(model, "D1:D2")).toEqual([[2], [1]]);
+  });
+
+  test("same zone referenced with and without trim operator in one evaluation", () => {
+    const model = createModelFromGrid({
+      A2: "a",
+      A3: "b",
+      C1: "=ROWS(A1:A5)",
+      C2: "=ROWS(A1.:.A5)",
+      C3: "=ROWS(A1.:.A5)",
+      C4: "=ROWS(A1:A5)",
+    });
+    expect(getRangeValuesAsMatrix(model, "C1:C4")).toEqual([[5], [2], [2], [5]]);
+  });
+
+  test("same zone referenced twice with a trim operator in one formula", () => {
+    const model = createModelFromGrid({
+      A2: "a",
+      A3: "b",
+      C1: "=ROWS(A1:A5)+ROWS(A1.:.A5)",
+    });
+    expect(getEvaluatedCell(model, "C1").value).toBe(7);
+  });
+
+  test("trim range operator is kept when the formula is adapted", () => {
+    const model = createModelFromGrid({ C1: "=SUM(A1.:.B5)" });
+    addColumns(model, "before", "A", 1);
+    expect(getCellRawContent(model, "D1")).toBe("=SUM(B1.:.C5)");
+    addRows(model, "before", 0, 1);
+    expect(getCellRawContent(model, "D2")).toBe("=SUM(B2.:.C6)");
+  });
+
+  test("trim range operator is kept on copy/paste", () => {
+    const model = createModelFromGrid({ C1: "=SUM(A1.:.B5)" });
+    makeOwlPluginManager([], { model });
+    setCellContent(model, "C1", "=SUM(A1:B5)");
+    copy(model, "C1");
+    paste(model, "D2");
+    expect(getCellRawContent(model, "D2")).toBe("=SUM(B2:C6)");
   });
 
   test("can spread array", () => {

@@ -795,6 +795,13 @@ test.each([
   ["A1:B", "B2:C"],
   ["$A1:B", "$A2:C"],
   ["A:A$1", "B$1:B"],
+  ["A1.:B2", "B2.:C3"],
+  ["A1:.B2", "B2:.C3"],
+  ["A1.:.B2", "B2.:.C3"],
+  ["A.:.A", "B.:.B"],
+  ["1.:.1", "2.:.2"],
+  ["A:.$A", "$A:.B"],
+  ["A1.:$A$3", "$A2.:B$3"],
 ])("adapt ranges", (value, expected) => {
   const model = new Model();
   const sheetId = model.getters.getActiveSheetId();

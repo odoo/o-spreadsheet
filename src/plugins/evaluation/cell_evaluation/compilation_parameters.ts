@@ -1,3 +1,5 @@
+import { RangeOperator, TrimMode } from "../../../formulas/tokenizer";
+import { trimMatrix } from "../../../helpers/formulas";
 import { isZoneValid } from "../../../helpers/zones";
 import { _t } from "../../../translation";
 import { EvaluatedCell } from "../../../types/cells";
@@ -34,6 +36,13 @@ export function buildCompilationParameters(
   const builder = new CompilationParametersBuilder(context, getters, computeCell);
   return builder.getParameters();
 }
+
+const trimModeByOperator: { [op in RangeOperator]: TrimMode } = {
+  ":": 0,
+  ".:": 1,
+  ":.": 2,
+  ".:.": 3,
+};
 
 class CompilationParametersBuilder {
   evalContext: EvalContext;
@@ -104,26 +113,29 @@ class CompilationParametersBuilder {
     }
     const { top, left, bottom, right } = zone;
     const cacheKey = `${sheetId}-${top}-${left}-${bottom}-${right}`;
+    let matrix: Matrix<FunctionResultObject>;
     if (cacheKey in this.rangeCache) {
-      return this.rangeCache[cacheKey];
-    }
+      matrix = this.rangeCache[cacheKey];
+    } else {
+      const height = _zone.bottom - _zone.top + 1;
+      const width = _zone.right - _zone.left + 1;
+      matrix = new Array(width);
 
-    const height = _zone.bottom - _zone.top + 1;
-    const width = _zone.right - _zone.left + 1;
-    const matrix: Matrix<FunctionResultObject> = new Array(width);
-
-    // Performance issue: nested loop is faster than a map here
-    for (let col = _zone.left; col <= _zone.right; col++) {
-      const colIndex = col - _zone.left;
-      matrix[colIndex] = new Array(height);
-      for (let row = _zone.top; row <= _zone.bottom; row++) {
-        const rowIndex = row - _zone.top;
-        matrix[colIndex][rowIndex] = this.getFormulaResult({ sheetId, col, row });
+      // Performance issue: nested loop is faster than a map here
+      for (let col = _zone.left; col <= _zone.right; col++) {
+        const colIndex = col - _zone.left;
+        matrix[colIndex] = new Array(height);
+        for (let row = _zone.top; row <= _zone.bottom; row++) {
+          const rowIndex = row - _zone.top;
+          matrix[colIndex][rowIndex] = this.getFormulaResult({ sheetId, col, row });
+        }
       }
-    }
 
-    this.rangeCache[cacheKey] = matrix;
-    return matrix;
+      this.rangeCache[cacheKey] = matrix;
+    }
+    const op = range?.operator;
+    const trimMode = op ? trimModeByOperator[op] : 0;
+    return trimMode ? trimMatrix(matrix, trimMode, trimMode) : matrix;
   }
 
   private getFormulaResult(position: CellPosition): FunctionResultObject {

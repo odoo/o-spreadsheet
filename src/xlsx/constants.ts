@@ -262,6 +262,7 @@ export const NON_RETROCOMPATIBLE_FUNCTIONS = [
   "XLOOKUP",
   "XOR",
   "Z.TEST",
+  "TRIMRANGE",
 ];
 
 export const CONTENT_TYPES_FILE = "[Content_Types].xml";
