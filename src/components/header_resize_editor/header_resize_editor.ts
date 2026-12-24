@@ -28,7 +28,7 @@ export class HeaderResizeEditor extends OSComponent {
   static components = { Popover };
 
   protected props = useProps({
-    target: types.signal<HeaderResizeEditorTarget | null>(),
+    target: types.SettableSignal<HeaderResizeEditorTarget | null>(),
     gridRect: types.Rect(),
   });
 
