@@ -1,3 +1,5 @@
+import { PluginInstance } from "@odoo/owl";
+import type { Model } from "../model";
 import { NotificationPlugin } from "../owl_plugins/notification_owl_plugin";
 import { _t } from "../translation";
 import { CommandResult } from "../types/commands";
@@ -14,6 +16,8 @@ export function interactiveSortSelection(
 ) {
   //several columns => bypass the contiguity check
   let multiColumns: boolean = zone.right > zone.left;
+  const model = env.model();
+  const notificationPlugin = env.getPlugin(NotificationPlugin);
   if (env.model().getters.doesIntersectMerge(sheetId, zone)) {
     multiColumns = false;
     let table: UID[];
@@ -33,33 +37,35 @@ export function interactiveSortSelection(
   }
 
   if (multiColumns) {
-    interactiveSort(env, sheetId, anchor, zone, sortDirection);
+    interactiveSort(model, notificationPlugin, sheetId, anchor, zone, sortDirection);
     return;
   }
 
-  const contiguousZone = env.model().getters.getContiguousZone(sheetId, zone);
+  const contiguousZone = model.getters.getContiguousZone(sheetId, zone);
   if (isEqual(contiguousZone, zone)) {
-    interactiveSort(env, sheetId, anchor, zone, sortDirection);
+    interactiveSort(model, notificationPlugin, sheetId, anchor, zone, sortDirection);
   } else {
     env.getPlugin(NotificationPlugin).askConfirmation(
       _t(
         "We found data next to your selection. Since this data was not selected, it will not be sorted. Do you want to extend your selection?"
       ),
-      () => interactiveSort(env, sheetId, anchor, contiguousZone, sortDirection),
-      () => interactiveSort(env, sheetId, anchor, zone, sortDirection)
+      () =>
+        interactiveSort(model, notificationPlugin, sheetId, anchor, contiguousZone, sortDirection),
+      () => interactiveSort(model, notificationPlugin, sheetId, anchor, zone, sortDirection)
     );
   }
 }
 
 export function interactiveSort(
-  env: SpreadsheetActionEnv,
+  model: Model,
+  notificationPlugin: PluginInstance<typeof NotificationPlugin>,
   sheetId: UID,
   anchor: Position,
   zone: Zone,
   sortDirection: SortDirection,
   sortOptions?: SortOptions
 ) {
-  const result = env.model().dispatch("SORT_CELLS", {
+  const result = model.dispatch("SORT_CELLS", {
     sheetId,
     col: anchor.col,
     row: anchor.row,
@@ -67,17 +73,16 @@ export function interactiveSort(
     sortDirection,
     sortOptions,
   });
-  const notificationPlugin = env.getPlugin(NotificationPlugin);
   if (result.isCancelledBecause(CommandResult.InvalidSortZone)) {
     const { col, row } = anchor;
-    env.model().selection.selectZone({ cell: { col, row }, zone });
+    model.selection.selectZone({ cell: { col, row }, zone });
     notificationPlugin.raiseError(
       _t("Cannot sort. To sort, select only cells or only merges that have the same size.")
     );
   }
   if (result.isCancelledBecause(CommandResult.SortZoneWithArrayFormulas)) {
     const { col, row } = anchor;
-    env.model().selection.selectZone({ cell: { col, row }, zone });
+    model.selection.selectZone({ cell: { col, row }, zone });
     notificationPlugin.raiseError(_t("Cannot sort a zone with array formulas."));
   }
 }
