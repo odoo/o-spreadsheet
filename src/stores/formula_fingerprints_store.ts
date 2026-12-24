@@ -204,12 +204,10 @@ export class FormulaFingerprintStore extends SpreadsheetStore {
         right: zone.right - rightOffset,
         bottom: zone.bottom - bottomOffset,
       });
-      for (let dy = referenceZone.top; dy <= referenceZone.bottom; dy++) {
-        for (let dx = referenceZone.left; dx <= referenceZone.right; dx++) {
-          fingerprintVector.dx += dx;
-          fingerprintVector.dy += dy;
-        }
-      }
+      const width = referenceZone.right - referenceZone.left + 1;
+      const height = referenceZone.bottom - referenceZone.top + 1;
+      fingerprintVector.dx += (width * height * (referenceZone.left + referenceZone.right)) / 2;
+      fingerprintVector.dy += (width * height * (referenceZone.top + referenceZone.bottom)) / 2;
     }
     const normalizedFormula = cell.compiledFormula.normalizedFormula;
     return hash(fingerprintVector) + normalizedFormula;
