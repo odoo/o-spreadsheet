@@ -1,7 +1,7 @@
 import { ClickableCellsPlugin } from "../../src/components/dashboard/clickable_cell_owl_plugin";
 import { TEXT_BODY_MUTED } from "../../src/constants";
 import { HoveredCellPlugin } from "../../src/owl_plugins/hovered_cell_owl_plugin";
-import { createTable, setFormatting } from "../test_helpers/commands_helpers";
+import { setFormatting } from "../test_helpers/commands_helpers";
 import { click, getElComputedStyle } from "../test_helpers/dom_helper";
 import { getCellIcons } from "../test_helpers/getters_helpers";
 import {
@@ -145,7 +145,7 @@ describe("Dashboard Pivot Sorting", () => {
     ).toBeSameColorAs("#FF0000");
   });
 
-  test("colors on hovered table row", async () => {
+  test("colors follow the pivot table style", async () => {
     const grid = {
       A1: "Customer",
       B1: "Price",
@@ -157,8 +157,8 @@ describe("Dashboard Pivot Sorting", () => {
     addPivot(model, "A1:B3", {
       rows: [{ fieldName: "Customer" }],
       measures: [{ id: "Price:sum", fieldName: "Price", aggregator: "sum" }],
+      style: { tableStyleId: "PivotTableStyleMedium2" },
     });
-    createTable(model, "A4", {}, "dynamic");
     const sheetId = model.getters.getSheetIds()[0];
     const table = model.getters.getTable(toCellPosition(sheetId, "B5"))!;
     const tableStyle = model.getters.getTableStyle(table.config.styleId);
@@ -167,19 +167,16 @@ describe("Dashboard Pivot Sorting", () => {
     await nextTick();
     expect(
       getElComputedStyle(".o-dashboard-clickable-cell .sorting-icon", "background-color")
-    ).toBeSameColorAs(tableStyle.firstRowStripe!.style!.fillColor!);
+    ).toBeSameColorAs(tableStyle.headerRow!.style!.fillColor!);
     expect(
       getElComputedStyle(".o-dashboard-clickable-cell .sorting-icon", "color")
-    ).toBeSameColorAs(TEXT_BODY_MUTED);
+    ).toBeSameColorAs(tableStyle.headerRow!.style!.textColor!);
 
-    // hover the row -> background should follow the overlay color
+    // the measure row is a header row of the pivot table: hovering it does not highlight it
     getPlugin(HoveredCellPlugin).hover(toCellPosition(sheetId, "B5"));
     await nextTick();
     expect(
       getElComputedStyle(".o-dashboard-clickable-cell .sorting-icon", "background-color")
-    ).toBeSameColorAs("#C1DBE6");
-    expect(
-      getElComputedStyle(".o-dashboard-clickable-cell .sorting-icon", "color")
-    ).toBeSameColorAs(TEXT_BODY_MUTED);
+    ).toBeSameColorAs(tableStyle.headerRow!.style!.fillColor!);
   });
 });

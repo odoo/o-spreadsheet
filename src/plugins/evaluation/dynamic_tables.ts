@@ -132,12 +132,7 @@ export class DynamicTablesPlugin extends EvaluationPlugin {
       }
       const spreadZone = this.getters.getSpreadZone(position);
       const cell = this.getters.getCell(position);
-      if (
-        position.sheetId !== sheetId ||
-        !spreadZone ||
-        !cell ||
-        pivotStyle.tableStyleId === "None"
-      ) {
+      if (position.sheetId !== sheetId || !spreadZone || !cell) {
         continue;
       }
       tables.push({

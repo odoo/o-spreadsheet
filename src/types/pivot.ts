@@ -263,6 +263,8 @@ export interface DimensionTreeNode {
 
 export type DimensionTree = DimensionTreeNode[];
 
+export type PivotEmptyValueDisplay = "empty" | "dash" | "zero";
+
 export interface PivotStyle {
   numberOfRows?: number;
   numberOfColumns?: number;
@@ -275,4 +277,5 @@ export interface PivotStyle {
   bandedColumns?: boolean;
   hasFilters?: boolean;
   tabularForm?: boolean;
+  emptyValueDisplay?: PivotEmptyValueDisplay;
 }
