@@ -20,7 +20,6 @@ export interface ColumnAnalysis {
   zone: Zone;
   type: ExtendedColumnType;
   title?: string;
-  headerInZone: boolean;
   rowCount: number;
   uniqueCount: number;
   maxValue?: number;
@@ -32,80 +31,60 @@ export function hasSameRowSpan(zones: Zone[]) {
   return otherZones.every((zone) => zone.top === firstZone.top && zone.bottom === firstZone.bottom);
 }
 
-export function analyzeColumns(zones: Zone[], getters: Getters): ColumnAnalysis[] {
+export function analyzeColumns(
+  zones: Zone[],
+  hasHeader: boolean,
+  getters: Getters
+): ColumnAnalysis[] {
   const columns = getZonesByColumns(zones)
-    .map((zone) => analyzeColumn(zone, getters))
+    .map((zone) => analyzeColumn(zone, hasHeader, getters))
     .filter((c) => c.type !== "empty");
   const isNum = (col: ColumnAnalysis) => (NUMBER_OR_PERCENTAGE.includes(col.type) ? 1 : 0);
   return columns.sort((a, b) => isNum(a) - isNum(b));
 }
 
-function analyzeColumn(zone: Zone, getters: Getters): ColumnAnalysis {
+function analyzeColumn(zone: Zone, hasHeader: boolean, getters: Getters): ColumnAnalysis {
   const sheetId = getters.getActiveSheetId();
-  const cells = getters
-    .getEvaluatedCellsInZone(sheetId, zone)
-    .filter((c) => c.type !== CellValueType.empty && c.formattedValue !== "");
-
+  let cells = getters.getEvaluatedCellsInZone(sheetId, zone);
+  if (hasHeader) {
+    cells = cells.slice(1);
+  }
+  cells = cells.filter((c) => c.type !== CellValueType.empty && c.formattedValue !== "");
   if (!cells.length) {
     return {
       zone,
       type: "empty",
-      headerInZone: false,
       rowCount: 0,
       uniqueCount: 0,
       nonEmpty: [],
     };
   }
 
-  const firstCell = cells[0];
-  const rest = cells.slice(1);
-
   let title: string | undefined;
-  let dataCells: EvaluatedCell[] = [];
-  let headerInZone = false;
-  let analyzedZone: Zone = { ...zone, top: firstCell.position!.row };
-  const tableHeaderPosition = getColumnTableHeaderPosition(sheetId, zone, getters);
-
-  if (tableHeaderPosition) {
-    title = getters.getCellText(tableHeaderPosition) || undefined;
-    dataCells = cells.filter((c) => c.position && c.position.row > tableHeaderPosition.row);
-    headerInZone = tableHeaderPosition.row >= zone.top && tableHeaderPosition.row <= zone.bottom;
-    if (headerInZone) {
-      analyzedZone = {
-        ...analyzedZone,
-        top: tableHeaderPosition.row,
-      };
-    }
-  } else if (
-    firstCell.type === CellValueType.text &&
-    rest.some((c) => c.type !== CellValueType.text)
-  ) {
-    //first cell is text AND rest has at least one non-text, non-empty cell
-    title = firstCell.value;
-    dataCells = rest;
-    headerInZone = true;
+  if (hasHeader) {
+    title = getters.getCellText({ sheetId, col: zone.left, row: zone.top }) || undefined;
   } else {
-    dataCells = cells;
+    const tableHeaderPosition = getColumnTableHeaderPosition(sheetId, zone, getters);
+    if (tableHeaderPosition) {
+      title = getters.getCellText(tableHeaderPosition) || undefined;
+    }
   }
 
-  const numericValues = dataCells
-    .filter((c) => c.type === CellValueType.number)
-    .map((c) => c.value);
+  const numericValues = cells.filter((c) => c.type === CellValueType.number).map((c) => c.value);
 
-  const allVals = dataCells.map((c) => String(c.value ?? ""));
+  const allVals = cells.map((c) => String(c.value ?? ""));
   const uniqueCount = new Set(allVals).size;
 
   return {
-    zone: analyzedZone,
-    type: computeColumnType(dataCells),
+    zone,
+    type: computeColumnType(cells),
     title,
-    headerInZone,
-    rowCount: dataCells.length,
+    rowCount: cells.length,
     uniqueCount,
     maxValue: numericValues.length
       ? numericValues.reduce((max, v) => (v > max ? v : max), numericValues[0])
       : undefined,
-    nonEmpty: dataCells,
+    nonEmpty: cells,
   };
 }
 
@@ -145,7 +124,7 @@ function computeColumnType(cells: EvaluatedCell[]): ExtendedColumnType {
  * Get the position of the table header for a given zone.
  * The zone needs to be a single column and all non-empty cells in the zone must be inside the same table.
  */
-export function getColumnTableHeaderPosition(
+function getColumnTableHeaderPosition(
   sheetId: UID,
   zone: Zone,
   getters: Getters

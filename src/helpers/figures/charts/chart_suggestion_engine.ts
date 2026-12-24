@@ -24,12 +24,7 @@ import {
 import { Getters } from "../../../types/getters";
 import { toXC } from "../../coordinates";
 import { ColumnAnalysis, ExtendedColumnType } from "../../data_statistics/data_analysis";
-import {
-  dataset,
-  getUnboundRange,
-  isDatasetTitled,
-  rangeSource,
-} from "./chart_data_source_helpers";
+import { dataset, getUnboundRange, rangeSource } from "./chart_data_source_helpers";
 import {
   CATEGORICAL_DATE_NUMBER_SUGGESTIONS,
   CATEGORICAL_TWO_NUMBERS_SUGGESTIONS,
@@ -120,7 +115,7 @@ function matchesShape(pattern: RulePattern, shape: ExtendedColumnType[]): boolea
 
 interface ChartSuggestionRule<T> {
   pattern: RulePattern;
-  buildContext: (cols: ColumnAnalysis[], getters: Getters) => T;
+  buildContext: (cols: ColumnAnalysis[], hasHeader: boolean, getters: Getters) => T;
   suggestions: Suggestion<T>[];
 }
 
@@ -150,15 +145,11 @@ function interestingCellsXc(col: ColumnAnalysis): {
   return { firstCellXC, lastCellXC, prevCellXC };
 }
 
-function getCategoryHeader(
-  getters: Getters,
-  catCol: ColumnAnalysis,
-  headerInZone: boolean
-): string {
+function getCategoryHeader(getters: Getters, catCol: ColumnAnalysis, hasHeader: boolean): string {
   if (catCol.title) {
     return catCol.title;
   }
-  if (headerInZone && catCol.rowCount > 0) {
+  if (hasHeader && catCol.rowCount > 0) {
     const { left, top } = catCol.zone;
     const cellValue = getters.getEvaluatedCell({
       sheetId: getters.getActiveSheetId(),
@@ -173,41 +164,51 @@ function getCategoryHeader(
 }
 
 /** Pattern A — Single numeric column */
-function buildSingleNumberContext([col]: ColumnAnalysis[], getters: Getters): SingleNumberContext {
+function buildSingleNumberContext(
+  [col]: ColumnAnalysis[],
+  hasHeader: boolean,
+  getters: Getters
+): SingleNumberContext {
   const title = col.title ?? "";
   const { firstCellXC, lastCellXC, prevCellXC } = interestingCellsXc(col);
-  const source = rangeSource([dataset(col.zone, getters)], col.headerInZone);
+  const source = rangeSource([dataset(col.zone, getters)], hasHeader);
   return { title, source, rowCount: col.rowCount, firstCellXC, lastCellXC, prevCellXC };
 }
 
 /** Pattern B — Single percentage column */
 function buildSinglePercentageContext(
   [col]: ColumnAnalysis[],
+  hasHeader: boolean,
   getters: Getters
 ): SinglePercentageContext {
   const title = col.title ?? "";
   const { firstCellXC, lastCellXC, prevCellXC } = interestingCellsXc(col);
-  const source = rangeSource([dataset(col.zone, getters)], col.headerInZone);
+  const source = rangeSource([dataset(col.zone, getters)], hasHeader);
   const isAboveOne = (col.maxValue ?? 0) > 1;
   return { title, source, rowCount: col.rowCount, firstCellXC, lastCellXC, prevCellXC, isAboveOne };
 }
 
 /** Pattern C — Single date column */
-function buildSingleDateContext([col]: ColumnAnalysis[], getters: Getters): SingleDateContext {
+function buildSingleDateContext(
+  [col]: ColumnAnalysis[],
+  hasHeader: boolean,
+  getters: Getters
+): SingleDateContext {
   const { lastCellXC } = interestingCellsXc(col);
   const labelRange = getUnboundRange(getters, col.zone);
-  const source = rangeSource([dataset(col.zone, getters)], col.headerInZone, labelRange);
+  const source = rangeSource([dataset(col.zone, getters)], hasHeader, labelRange);
   return { title: col.title ?? "", lastCellXC, rowCount: col.rowCount, source };
 }
 
 /** Pattern D — Single categorical column */
 function buildSingleCategoricalContext(
   [col]: ColumnAnalysis[],
+  hasHeader: boolean,
   getters: Getters
 ): SingleCategoricalContext {
   const title = col.title ?? "";
   const range = getUnboundRange(getters, col.zone);
-  const source = rangeSource([dataset(col.zone, getters)], col.headerInZone, range);
+  const source = rangeSource([dataset(col.zone, getters)], hasHeader, range);
   return { title, source, range };
 }
 
@@ -220,21 +221,21 @@ function buildSingleLabelContext([col]: ColumnAnalysis[]): SingleLabelContext {
 /** Pattern F — Categorical + Number */
 function buildCategoricalVsNumberContext(
   [catCol, numCol]: ColumnAnalysis[],
+  hasHeader: boolean,
   getters: Getters
 ): CategoricalVsNumberContext {
   const labelRange = getUnboundRange(getters, catCol.zone);
-  const headerInZone = numCol.headerInZone;
-  const categoryHeader = getCategoryHeader(getters, catCol, headerInZone);
+  const categoryHeader = getCategoryHeader(getters, catCol, hasHeader);
   const title = numCol.title
     ? _t("%(numberHeader)s by %(categoryHeader)s", {
         numberHeader: numCol.title,
         categoryHeader,
       })
     : "";
-  const source = rangeSource([dataset(numCol.zone, getters)], headerInZone, labelRange);
+  const source = rangeSource([dataset(numCol.zone, getters)], hasHeader, labelRange);
   const treemapSource = rangeSource(
     [dataset(catCol.zone, getters)],
-    headerInZone,
+    hasHeader,
     getUnboundRange(getters, numCol.zone)
   );
   return { title, source, treemapSource };
@@ -243,36 +244,36 @@ function buildCategoricalVsNumberContext(
 /** Patterns G & J — Date + Number or Date + Percentage */
 function buildDateVsSeriesContext(
   [dateCol, seriesCol]: ColumnAnalysis[],
+  hasHeader: boolean,
   getters: Getters
 ): DateVsSeriesContext {
   const isPercentage = seriesCol.type === "percentage";
   const labelRange = getUnboundRange(getters, dateCol.zone);
-  const headerInZone = isDatasetTitled(getters, dateCol.zone);
   const title = seriesCol.title
     ? _t("%(seriesHeader)s over time", { seriesHeader: seriesCol.title })
     : "";
-  const source = rangeSource([dataset(seriesCol.zone, getters)], headerInZone, labelRange);
+  const source = rangeSource([dataset(seriesCol.zone, getters)], hasHeader, labelRange);
   return { title, source, isPercentage };
 }
 
 /** Pattern H — Number + Number */
 function buildNumberVsNumberContext(
   [col1, col2]: ColumnAnalysis[],
+  hasHeader: boolean,
   getters: Getters
 ): NumberVsNumberContext {
   const title =
     col1.title && col2.title
       ? _t("%(col2Header)s vs %(col1Header)s", { col2Header: col2.title, col1Header: col1.title })
       : "";
-  const headerInZone = col1.headerInZone || col2.headerInZone;
   const source2 = rangeSource(
     [dataset(col2.zone, getters)],
-    col2.headerInZone,
+    hasHeader,
     getUnboundRange(getters, col1.zone)
   );
   const sourceBoth = rangeSource(
     [dataset(col1.zone, getters, "0"), dataset(col2.zone, getters, "1")],
-    headerInZone
+    hasHeader
   );
   const { lastCellXC } = interestingCellsXc(col2);
   const { lastCellXC: prevCellXC } = interestingCellsXc(col1);
@@ -290,24 +291,25 @@ function buildNumberVsNumberContext(
 /** Pattern I — Categorical + Percentage */
 function buildCategoricalVsPercentageContext(
   [catCol, pctCol]: ColumnAnalysis[],
+  hasHeader: boolean,
   getters: Getters
 ): CategoricalVsPercentageContext {
   const labelRange = getUnboundRange(getters, catCol.zone);
-  const headerInZone = pctCol.headerInZone;
-  const categoryHeader = getCategoryHeader(getters, catCol, headerInZone);
+  const categoryHeader = getCategoryHeader(getters, catCol, hasHeader);
   const title = pctCol.title
     ? _t("%(percentageHeader)s by %(categoryHeader)s", {
         percentageHeader: pctCol.title,
         categoryHeader,
       })
     : "";
-  const source = rangeSource([dataset(pctCol.zone, getters)], headerInZone, labelRange);
+  const source = rangeSource([dataset(pctCol.zone, getters)], hasHeader, labelRange);
   return { title, source, rowCount: catCol.rowCount };
 }
 
 /** Pattern K — Label + Number */
 function buildLabelVsNumberContext(
   [labelCol, numCol]: ColumnAnalysis[],
+  hasHeader: boolean,
   getters: Getters
 ): LabelVsNumberContext {
   const labelRange = getUnboundRange(getters, labelCol.zone);
@@ -317,7 +319,7 @@ function buildLabelVsNumberContext(
         labelHeader: labelCol.title ?? _t("Name"),
       })
     : "";
-  const source = rangeSource([dataset(numCol.zone, getters)], numCol.headerInZone, labelRange);
+  const source = rangeSource([dataset(numCol.zone, getters)], hasHeader, labelRange);
   const { lastCellXC } = interestingCellsXc(numCol);
   const { lastCellXC: prevCellXC } = interestingCellsXc(labelCol);
   return { title, source, rowCount: labelCol.rowCount, lastCellXC, prevCellXC };
@@ -326,37 +328,37 @@ function buildLabelVsNumberContext(
 /** Pattern M — Categorical + Multiple Numbers */
 function buildCategoricalVsMultipleNumbersContext(
   [catCol, ...numCols]: ColumnAnalysis[],
+  hasHeader: boolean,
   getters: Getters
 ): CategoricalVsMultipleNumbersContext {
   const labelRange = getUnboundRange(getters, catCol.zone);
-  const headerInZone = numCols.some((c) => c.headerInZone);
-  const categoryHeader = getCategoryHeader(getters, catCol, headerInZone);
-  const title = headerInZone ? _t("Multi-series By %(categoryHeader)s", { categoryHeader }) : "";
+  const categoryHeader = getCategoryHeader(getters, catCol, hasHeader);
+  const title = hasHeader ? _t("Multi-series By %(categoryHeader)s", { categoryHeader }) : "";
   const dataSets = numCols.map((c, i) => dataset(c.zone, getters, String(i)));
-  const source = rangeSource(dataSets, headerInZone, labelRange);
+  const source = rangeSource(dataSets, hasHeader, labelRange);
   return { title, source, rowCount: catCol.rowCount };
 }
 
 /** Pattern N — Date + Multiple Numbers */
 function buildDateVsMultipleNumbersContext(
   [dateCol, ...numCols]: ColumnAnalysis[],
+  hasHeader: boolean,
   getters: Getters
 ): DateVsMultipleNumbersContext {
   const labelRange = getUnboundRange(getters, dateCol.zone);
-  const headerInZone =
-    numCols.some((c) => c.headerInZone) || isDatasetTitled(getters, dateCol.zone);
   const title =
     numCols.length === 1 && numCols[0].title
       ? _t("%(header)s over time", { header: numCols[0].title })
       : "";
   const dataSets = numCols.map((c, i) => dataset(c.zone, getters, String(i)));
-  const source = rangeSource(dataSets, headerInZone, labelRange);
+  const source = rangeSource(dataSets, hasHeader, labelRange);
   return { title, source };
 }
 
 /** Pattern O — Categorical + Categorical + Number */
 function buildMultipleCategoricalsVsNumberContext(
   [cat1, cat2, numCol]: ColumnAnalysis[],
+  hasHeader: boolean,
   getters: Getters
 ): MultipleCategoricalsVsNumberContext {
   const title = numCol.title
@@ -366,15 +368,14 @@ function buildMultipleCategoricalsVsNumberContext(
         cat2Header: cat2.title ?? _t("Level 2"),
       })
     : "";
-  const headerInZone = numCol.headerInZone;
   const hierarchySource = rangeSource(
     [dataset(cat1.zone, getters, "0"), dataset(cat2.zone, getters, "1")],
-    headerInZone,
+    hasHeader,
     getUnboundRange(getters, numCol.zone)
   );
   const barSource = rangeSource(
     [dataset(numCol.zone, getters)],
-    headerInZone,
+    hasHeader,
     getUnboundRange(getters, cat1.zone)
   );
   return { title, hierarchySource, barSource };
@@ -383,12 +384,12 @@ function buildMultipleCategoricalsVsNumberContext(
 /** Pattern P — Categorical + Date + Number */
 function buildCategoricalDateNumberContext(
   [catCol, dateCol, numCol]: ColumnAnalysis[],
+  hasHeader: boolean,
   getters: Getters
 ): CategoricalDateNumberContext {
   const dateRange = getUnboundRange(getters, dateCol.zone);
   const catRange = getUnboundRange(getters, catCol.zone);
-  const headerInZone = numCol.headerInZone;
-  const catHeader = getCategoryHeader(getters, catCol, headerInZone);
+  const catHeader = getCategoryHeader(getters, catCol, hasHeader);
   const title = numCol.title
     ? _t("%(numHeader)s by %(catHeader)s over %(dateHeader)s", {
         numHeader: numCol.title,
@@ -396,24 +397,24 @@ function buildCategoricalDateNumberContext(
         dateHeader: dateCol.title ?? _t("Time"),
       })
     : "";
-  const sourceByDate = rangeSource([dataset(numCol.zone, getters)], headerInZone, dateRange);
-  const sourceByCat = rangeSource([dataset(numCol.zone, getters)], headerInZone, catRange);
+  const sourceByDate = rangeSource([dataset(numCol.zone, getters)], hasHeader, dateRange);
+  const sourceByCat = rangeSource([dataset(numCol.zone, getters)], hasHeader, catRange);
   return { title, sourceByDate, sourceByCat };
 }
 
 /** Pattern Q — Label + Multiple Numbers */
 function buildLabelVsMultipleNumbersContext(
   [labelCol, ...numCols]: ColumnAnalysis[],
+  hasHeader: boolean,
   getters: Getters
 ): LabelVsMultipleNumbersContext {
   const labelRange = getUnboundRange(getters, labelCol.zone);
-  const headerInZone = numCols.some((c) => c.headerInZone);
   const title = labelCol.title ? _t("By %(title)s", { title: labelCol.title }) : "";
   const dataSets = numCols.map((c, i) => dataset(c.zone, getters, String(i)));
-  const source = rangeSource(dataSets, headerInZone, labelRange);
+  const source = rangeSource(dataSets, hasHeader, labelRange);
   const scatterSource = rangeSource(
     [dataset(numCols[1].zone, getters)],
-    numCols[1].headerInZone,
+    hasHeader,
     getUnboundRange(getters, numCols[0].zone)
   );
   const bubble =
@@ -423,7 +424,7 @@ function buildLabelVsMultipleNumbersContext(
           yRanges: [getUnboundRange(getters, numCols[1].zone)],
           sizeRange: getUnboundRange(getters, numCols[2].zone),
           labelRange,
-          headerInZone,
+          hasHeader,
         }
       : undefined;
   return {
@@ -439,11 +440,11 @@ function buildLabelVsMultipleNumbersContext(
 /** Pattern R — Categorical + Two Numbers (Population Pyramid or Grouped) */
 function buildCategoricalTwoNumbersContext(
   [catCol, numCol1, numCol2]: ColumnAnalysis[],
+  hasHeader: boolean,
   getters: Getters
 ): CategoricalTwoNumbersContext {
   const catRange = getUnboundRange(getters, catCol.zone);
-  const headerInZone = numCol1.headerInZone || numCol2.headerInZone;
-  const catHeader = getCategoryHeader(getters, catCol, headerInZone);
+  const catHeader = getCategoryHeader(getters, catCol, hasHeader);
   const title =
     numCol1.title && numCol2.title
       ? _t("%(num1Header)s vs %(num2Header)s by %(catHeader)s", {
@@ -455,18 +456,21 @@ function buildCategoricalTwoNumbersContext(
   const isPyramid = isPyramidLike(numCol1, numCol2);
   const sourceBoth = rangeSource(
     [dataset(numCol1.zone, getters, "0"), dataset(numCol2.zone, getters, "1")],
-    headerInZone,
+    hasHeader,
     catRange
   );
   return { title, sourceBoth, isPyramid };
 }
 
 /** Pattern S — Many Numbers (3+ numeric columns, no categorical/date) */
-function buildManyNumbersContext(cols: ColumnAnalysis[], getters: Getters): ManyNumbersContext {
-  const title = cols.every((c) => c.headerInZone) ? cols.map((c) => c.title!).join(" / ") : "";
-  const headerInZone = cols.some((c) => c.headerInZone);
+function buildManyNumbersContext(
+  cols: ColumnAnalysis[],
+  hasHeader: boolean,
+  getters: Getters
+): ManyNumbersContext {
+  const title = cols.every((c) => c.title) ? cols.map((c) => c.title!).join(" / ") : "";
   const dataSets = cols.map((c, i) => dataset(c.zone, getters, String(i)));
-  const source = rangeSource(dataSets, headerInZone);
+  const source = rangeSource(dataSets, hasHeader);
   const { lastCellXC } = interestingCellsXc(cols[2]);
   const { lastCellXC: firstCellXC } = interestingCellsXc(cols[0]);
   const { lastCellXC: secondCellXC } = interestingCellsXc(cols[1]);
@@ -587,7 +591,11 @@ const EXTENDABLE_PATTERNS: ChartSuggestionRule<any>[] = [
   },
 ];
 
-export function getChartSuggestions(cols: ColumnAnalysis[], getters: Getters): ChartSuggestion[] {
+export function getChartSuggestions(
+  cols: ColumnAnalysis[],
+  hasHeader: boolean,
+  getters: Getters
+): ChartSuggestion[] {
   if (cols.some((c) => c.type === "error")) {
     return [];
   }
@@ -601,7 +609,7 @@ export function getChartSuggestions(cols: ColumnAnalysis[], getters: Getters): C
   if (!rule) {
     return [];
   }
-  const ctx = rule.buildContext(cols, getters);
+  const ctx = rule.buildContext(cols, hasHeader, getters);
   return rule.suggestions
     .filter((suggestion) => suggestion.isApplicable?.(ctx) ?? true)
     .map((suggestion) => ({
