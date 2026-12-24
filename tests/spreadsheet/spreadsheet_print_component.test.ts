@@ -89,6 +89,18 @@ describe("Spreadsheet integration tests", () => {
     expect(model.getters.isDarkMode()).toBe(true);
     expect(".o-spreadsheet").toHaveStyle({ "color-scheme": "dark" });
   });
+
+  test("Color scheme is restored when the spreadsheet is unmounted in print mode", async () => {
+    const { model, app } = await mountSpreadsheet();
+    updateColorScheme(model, "dark");
+    await nextTick();
+
+    await keyDown({ key: "p", ctrlKey: true });
+    expect(model.getters.isDarkMode()).toBe(false);
+
+    app.destroy();
+    expect(model.getters.isDarkMode()).toBe(true);
+  });
 });
 
 describe("Spreadsheet print rendering", () => {

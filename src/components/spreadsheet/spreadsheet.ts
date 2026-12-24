@@ -232,6 +232,7 @@ export class Spreadsheet extends Component<SpreadsheetChildEnv> {
     });
     onWillUnmount(() => {
       this.unbindModelEvents();
+      this.exitPrintMode();
       stores.off("store-updated", this);
       unregisterChartJsExtensions();
     });
