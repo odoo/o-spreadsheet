@@ -1,4 +1,4 @@
-import { CommandResult, Format, UID } from "../../src";
+import { Arg, CommandResult, Format, UID } from "../../src";
 import {
   DEFAULT_CELL_HEIGHT,
   DEFAULT_CELL_WIDTH,
@@ -172,7 +172,7 @@ describe("formatting values (with formatters)", () => {
     addToRegistry(functionRegistry, "SET.DYN.FORMAT", {
       description: "Returns the value set to the provided format",
       args: [arg("value (any)", "value to format"), arg("format (any)", "format to set.")],
-      compute: function (value, format) {
+      compute: function (value: Arg, format: Arg) {
         return {
           value: toScalar(value)?.value || 0,
           format: toString(toScalar(format)),
