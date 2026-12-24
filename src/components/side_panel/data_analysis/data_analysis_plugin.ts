@@ -57,15 +57,13 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
   // ---------------------------------------------------------------------------
 
   generalStatItems = computed(() => {
-    if (this.hasData() && this.analyzedColumns().length === 1) {
-      const col = this.analyzedColumns()[0];
-      return buildGeneralStatItems(
-        this.model().getters,
-        col,
-        this.model().getters.getActiveSheetId()
-      );
-    }
-    return [];
+    return this.hasData()
+      ? buildGeneralStatItems(
+          this.model().getters,
+          this.analyzedColumns(),
+          this.model().getters.getActiveSheetId()
+        )
+      : [];
   });
 
   // ---------------------------------------------------------------------------
