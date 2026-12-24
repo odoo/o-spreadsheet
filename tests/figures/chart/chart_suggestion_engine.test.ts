@@ -87,8 +87,7 @@ describe("getChartSuggestions", () => {
     expect(plugin.chartSuggestions()).toEqual(expected);
   });
 
-  // Pattern A — single number column
-  describe("Pattern A — single number column", () => {
+  describe("single number column", () => {
     test("1 row → KPI card shows cell value, no bar chart suggested", () => {
       const model = createModelFromGrid({ A1: "42" });
       const runtime = runtimeFor(
@@ -182,8 +181,7 @@ describe("getChartSuggestions", () => {
     });
   });
 
-  // Pattern B — single percentage column
-  describe("Pattern B — single percentage column", () => {
+  describe("single percentage column", () => {
     test("1 percentage row → KPI shows formatted percent, gauge uses 0–1 range", () => {
       const model = new Model();
       setCellContent(model, "A1", "0.75");
@@ -214,8 +212,7 @@ describe("getChartSuggestions", () => {
     });
   });
 
-  // Pattern C — single date column
-  describe("Pattern C — single date column", () => {
+  describe("single date column", () => {
     test("1 row → KPI card is the only suggestion", () => {
       const model = new Model();
       setCellContent(model, "A1", "1/1/2024");
@@ -235,8 +232,7 @@ describe("getChartSuggestions", () => {
     });
   });
 
-  // Pattern D — single categorical column
-  describe("Pattern D — single categorical column", () => {
+  describe("single categorical column", () => {
     test("categorical column → pie, donut, and bar (count) charts produced", () => {
       const model = createModelFromGrid({
         A1: "apple",
@@ -276,8 +272,7 @@ describe("getChartSuggestions", () => {
     });
   });
 
-  // Pattern E — single label column
-  describe("Pattern E — single label column", () => {
+  describe("single label column", () => {
     test("1 row → KPI card shows the label, is the only suggestion", () => {
       const model = createModelFromGrid({ A1: "Alice" });
       expect(suggestionTypes(model, "A1")).toEqual(["scorecard"]);
@@ -296,8 +291,7 @@ describe("getChartSuggestions", () => {
     });
   });
 
-  // Pattern F — categorical + number
-  describe("Pattern F — categorical + number", () => {
+  describe("categorical + number", () => {
     test("bar chart carries numeric values, horizontal bar uses y-axis, pie chart produced", () => {
       const model = createModelFromGrid({
         A1: "apple",
@@ -352,8 +346,7 @@ describe("getChartSuggestions", () => {
     });
   });
 
-  // Pattern G — date + number
-  describe("Pattern G — date + number", () => {
+  describe("date + number", () => {
     test("line and bar charts produced, area chart is filled, calendar chart produced", () => {
       const model = new Model();
       setCellContent(model, "A1", "1/1/2024");
@@ -380,8 +373,7 @@ describe("getChartSuggestions", () => {
     });
   });
 
-  // Pattern H — number + number
-  describe("Pattern H — number + number", () => {
+  describe(" number + number", () => {
     test(">2 rows — exactly one grouped bar suggestion", () => {
       const model = createModelFromGrid({
         A1: "1",
@@ -428,8 +420,7 @@ describe("getChartSuggestions", () => {
     });
   });
 
-  // Pattern I — categorical + percentage
-  describe("Pattern I — categorical + percentage", () => {
+  describe("categorical + percentage", () => {
     test("3 rows → bar, horizontal bar, pie and radar charts produced", () => {
       const model = createModelFromGrid({
         A1: "North",
@@ -474,8 +465,7 @@ describe("getChartSuggestions", () => {
     });
   });
 
-  // Pattern K — label + number
-  describe("Pattern K — label + number", () => {
+  describe("label + number", () => {
     test("1 row → KPI shows numeric value", () => {
       const model = createModelFromGrid({ A1: "Alice", B1: "42" });
       const runtime = runtimeFor(
@@ -523,8 +513,7 @@ describe("getChartSuggestions", () => {
     });
   });
 
-  // Pattern M — categorical + multiple numbers (3+ number columns; exactly 2 is Pattern R instead)
-  describe("Pattern M — categorical + multiple numbers", () => {
+  describe("categorical + multiple numbers", () => {
     test("3 rows, 3 number columns → grouped bar, stacked bar, line, filled line and radar produced", () => {
       const model = createModelFromGrid({
         A1: "North",
@@ -580,8 +569,7 @@ describe("getChartSuggestions", () => {
     });
   });
 
-  // Pattern N — date + multiple numbers
-  describe("Pattern N — date + multiple numbers", () => {
+  describe("date + multiple numbers", () => {
     test("date + 2 number columns → line, filled line, combo and bar produced", () => {
       const model = new Model();
       setCellContent(model, "A1", "1/1/2024");
@@ -599,8 +587,7 @@ describe("getChartSuggestions", () => {
     });
   });
 
-  // Pattern O — categorical + categorical + number
-  describe("Pattern O — categorical + categorical + number", () => {
+  describe(" categorical + categorical + number", () => {
     test("two categorical columns + number → sunburst, treemap, grouped bar and stacked bar produced", () => {
       const model = createModelFromGrid({
         A1: "North",
@@ -617,12 +604,11 @@ describe("getChartSuggestions", () => {
         C4: "40",
       });
       const types = suggestionTypes(model, ["A1:A4", "B1:B4", "C1:C4"]);
-      expect(types).toEqual(["sunburst", "treemap", "bar", "bar"]);
+      expect(types).toEqual(["treemap", "sunburst", "bar", "bar"]);
     });
   });
 
-  // Pattern P — categorical + date + number
-  describe("Pattern P — categorical + date + number", () => {
+  describe("categorical + date + number", () => {
     test("categorical + date + number → line, filled line, bar and stacked bar produced", () => {
       const model = new Model();
       setCellContent(model, "A1", "North");
@@ -660,8 +646,7 @@ describe("getChartSuggestions", () => {
     });
   });
 
-  // Pattern Q — label + multiple numbers
-  describe("Pattern Q — label + multiple numbers", () => {
+  describe("label + multiple numbers", () => {
     test("label + 2 numbers, 3 rows → radar and scatter produced, no bubble", () => {
       const model = createModelFromGrid({
         A1: "Alice",
@@ -701,8 +686,7 @@ describe("getChartSuggestions", () => {
     });
   });
 
-  // Pattern R — categorical + two numbers (population pyramid heuristic)
-  describe("Pattern R — categorical + two numbers", () => {
+  describe("categorical + two numbers", () => {
     test("pyramid-keyword headers on the number columns → pyramid chart produced, no stacked bar", () => {
       const model = createModelFromGrid({
         A1: "North",
@@ -764,8 +748,7 @@ describe("getChartSuggestions", () => {
     });
   });
 
-  // Pattern S — 3+ all-numeric columns
-  describe("Pattern S — many number columns", () => {
+  describe("many number columns", () => {
     test("3 numeric columns → grouped bar has one dataset per column", () => {
       const model = createModelFromGrid({ A1: "1", B1: "2", C1: "3" });
       const runtime = runtimeFor(
