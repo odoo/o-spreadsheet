@@ -9,7 +9,7 @@ import { EdgeScrollInfo } from "../../types/rendering";
 import { ComposerFocusPlugin } from "../composer/composer_focus_owl_plugin";
 import { ContextMenuType } from "../grid/grid";
 import { cssPropertiesToCss } from "../helpers/css";
-import { isCtrlKey, isMobileOS } from "../helpers/dom_helpers";
+import { isCtrlKey, isMobileOS, isZoomWheelEvent } from "../helpers/dom_helpers";
 import { startDnd } from "../helpers/drag_and_drop";
 import { useDragAndDropBeyondTheViewport } from "../helpers/drag_and_drop_grid_hook";
 import { ZoomedMouseEvent } from "../helpers/zoom";
@@ -163,6 +163,13 @@ abstract class AbstractResizer extends OSComponent {
   onMouseLeave() {
     this.state.resizerIsActive = this.state.isResizing;
     this.state.waitingForMove = false;
+  }
+
+  onWheel(ev: WheelEvent) {
+    // the zoom moves the headers: the hovered edge is unknown until the mouse moves again
+    if (isZoomWheelEvent(ev)) {
+      this.onMouseLeave();
+    }
   }
 
   onDblClick(ev: MouseEvent) {
