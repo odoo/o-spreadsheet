@@ -26,10 +26,10 @@ import { ClickableCellsPlugin } from "../dashboard/clickable_cell_owl_plugin";
 import { GridOverlay } from "../grid_overlay/grid_overlay";
 import { GridPopover } from "../grid_popover/grid_popover";
 import { cssPropertiesToCss } from "../helpers/css";
-import { getElBoundingRect } from "../helpers/dom_helpers";
+import { getElBoundingRect, isZoomWheelEvent } from "../helpers/dom_helpers";
 import { startDnd } from "../helpers/drag_and_drop";
 import { useGridDrawing } from "../helpers/draw_grid_hook";
-import { useWheelHandler } from "../helpers/wheel_hook";
+import { getWheelDelta } from "../helpers/wheel_hook";
 import { OSComponent } from "../os_component";
 import { CellPopoverPlugin } from "../popover/cell_popover_owl_plugin";
 import { types } from "../props_validation";
@@ -130,18 +130,23 @@ export class StandaloneViewport extends OSComponent {
       rendererPlugin,
     });
 
-    this.onMouseWheel = useWheelHandler((deltaX, deltaY, ev) => {
+    this.onMouseWheel = (ev: WheelEvent) => {
+      // let the grid or the dashboard zoom the whole spreadsheet
+      if (isZoomWheelEvent(ev)) {
+        return;
+      }
       if (this.hasVerticalScrollBar) {
         ev.stopPropagation();
         ev.preventDefault();
 
+        const { deltaX, deltaY } = getWheelDelta(ev);
         const scroll = this.viewPlugin.activeSheetScrollInfo;
         this.viewPlugin.setViewportOffset({
           offsetX: scroll.scrollX + deltaX,
           offsetY: scroll.scrollY + deltaY,
         });
       }
-    });
+    };
   }
 
   /**

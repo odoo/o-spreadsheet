@@ -66,13 +66,14 @@ import {
   HeaderIndex,
   Pixel,
 } from "../../types/misc";
-import { DOMCoordinates, DOMDimension, Rect } from "../../types/rendering";
+import { DOMCoordinates, GridLayout, Rect } from "../../types/rendering";
 import { Table } from "../../types/table";
 import { Autofill } from "../autofill/autofill";
 import { AutofillPlugin } from "../autofill/autofill_owl_plugin";
 import { TableAutofillPlugin } from "../autofill/table_autofill_plugin";
 import { ClientTag } from "../collaborative_client_tag/collaborative_client_tag";
 import { ComposerSelection } from "../composer/composer/abstract_composer_owl_plugin";
+import { CellComposerPlugin } from "../composer/composer/cell_composer_owl_plugin";
 import { ComposerFocusPlugin } from "../composer/composer_focus_owl_plugin";
 import { GridComposer } from "../composer/grid_composer/grid_composer";
 import { FiguresContainer } from "../figures/figure_container/figure_container";
@@ -165,7 +166,7 @@ export class Grid extends OSComponent {
 
   protected props = useProps({
     exposeFocus: types.function<(focus: () => void) => void>(),
-    getGridSize: types.function<() => DOMDimension>(),
+    getGridLayout: types.function<(zoom: number) => GridLayout>(),
   });
 
   readonly HEADER_HEIGHT = HEADER_HEIGHT;
@@ -180,6 +181,7 @@ export class Grid extends OSComponent {
   private cellPopovers = usePlugin(CellPopoverPlugin);
   private elementFocusingPlugin = usePlugin(ElementFocusingPlugin);
   private composerFocusPlugin = usePlugin(ComposerFocusPlugin);
+  private cellComposerPlugin = usePlugin(CellComposerPlugin);
   private paintFormatPlugin = usePlugin(PaintFormatPlugin);
   private clientFocusPlugin = usePlugin(ClientFocusPlugin);
   private clipboardPlugin = usePlugin(ClipboardPlugin);
@@ -230,9 +232,9 @@ export class Grid extends OSComponent {
         ...this.model().getters.getSelectionState(),
       }),
     });
-    this.onMouseWheel = useWheelHandler((deltaX, deltaY) => {
-      this.moveCanvas(deltaX, deltaY);
-      this.hoveredCell.clear();
+    this.onMouseWheel = useWheelHandler({
+      onScroll: this.moveCanvas.bind(this),
+      onZoom: this.zoomAroundPoint.bind(this),
     });
 
     useLayoutEffect(
@@ -255,8 +257,8 @@ export class Grid extends OSComponent {
         const { scrollY } = this.viewPlugin.activeSheetScrollInfo;
         return scrollY < maxOffsetY;
       },
-      getZoom: () => this.zoomPlugin.zoomLevel(),
-      setZoom: (zoom: number) => this.zoomPlugin.setZoom(zoom),
+      updateZoom: (factor, center) =>
+        this.zoomAroundPoint(this.zoomPlugin.zoomLevel() * factor, center),
     });
   }
 
@@ -636,13 +638,16 @@ export class Grid extends OSComponent {
   }
 
   onGridResized() {
-    const { height, width } = this.props.getGridSize();
-    this.viewPlugin.resizeSheetView({
-      height: height - HEADER_HEIGHT,
-      width: width - HEADER_WIDTH,
-      gridOffsetX: HEADER_WIDTH,
-      gridOffsetY: HEADER_HEIGHT,
-    });
+    const zoom = this.zoomPlugin.zoomLevel();
+    this.viewPlugin.resizeSheetView(this.props.getGridLayout(zoom).sheetView);
+  }
+
+  private zoomAroundPoint(zoom: number, clientPoint: DOMCoordinates) {
+    // the zoom scrolls the sheet, but the grid composer would not follow its cell
+    if (this.cellComposerPlugin.editionMode() !== "inactive") {
+      return;
+    }
+    this.viewPlugin.setZoomAroundPoint(zoom, clientPoint, (zoom) => this.props.getGridLayout(zoom));
   }
 
   private moveCanvas(deltaX: number, deltaY: number) {

@@ -42,11 +42,14 @@ function useCellHovered(gridRef: Signal<HTMLElement | null>): Partial<Position> 
   const { Date } = window;
   let x: number | undefined = undefined;
   let y: number | undefined = undefined;
+  let zoomAtLastMove: number | undefined = undefined;
   let lastMoved = 0;
 
   function getPosition(): CellPosition {
     const sheetId = viewPlugin.displayedSheetId();
-    if (x === undefined || y === undefined) {
+    // after a zoom, x and y no longer match the mouse position until it moves again
+    const hasZoomChanged = zoomAtLastMove !== zoomPlugin.zoomLevel();
+    if (x === undefined || y === undefined || hasZoomChanged) {
       return { sheetId, col: -1, row: -1 };
     }
     const col = viewPlugin.viewports().getColIndex(sheetId, x);
@@ -82,6 +85,7 @@ function useCellHovered(gridRef: Signal<HTMLElement | null>): Partial<Position> 
   function updateMousePosition(zoomedMouseEvent: ZoomedMouseEvent<MouseEvent>) {
     if (isChildEvent(gridRef(), zoomedMouseEvent.ev)) {
       ({ x, y } = getOffsetRelativeToOverlay(zoomedMouseEvent));
+      zoomAtLastMove = zoomPlugin.zoomLevel();
       lastMoved = Date.now();
       const position = getPosition();
       if (position.col < 0 || position.row < 0) {

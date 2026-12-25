@@ -2,6 +2,7 @@ import { computed, Plugin, signal } from "@odoo/owl";
 import { zoomCorrectedElementRect } from "../components/helpers/dom_helpers";
 import { ZoomedMouseEvent } from "../components/helpers/zoom";
 import { DEFAULT_ZOOM, MAX_ZOOM, MIN_ZOOM, SCROLLBAR_WIDTH } from "../constants";
+import { clip } from "../helpers/misc";
 import { getZoomedRect } from "../helpers/rectangle";
 import { DOMCoordinates, Rect } from "../types/rendering";
 
@@ -16,10 +17,11 @@ export class ZoomPlugin extends Plugin {
   });
 
   setZoom(zoom: number) {
-    if (isNaN(zoom) || zoom > MAX_ZOOM || zoom < MIN_ZOOM || zoom === this.zoomLevel()) {
+    if (isNaN(zoom)) {
       return;
     }
-    this.zoomLevel.set(zoom);
+    // Rounding to avoid floating point precision issues
+    this.zoomLevel.set(Math.round(clip(zoom, MIN_ZOOM, MAX_ZOOM) * 1000) / 1000);
   }
 
   getZoomedRect(rect: Rect): Rect {

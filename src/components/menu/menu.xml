@@ -5,7 +5,7 @@
       class="o-menu"
       t-att-style="this.menuStyle"
       t-on-scroll="this.props.onScroll"
-      t-on-wheel.stop=""
+      t-on-wheel="this.onWheel"
       t-on-pointerdown.prevent=""
       t-on-click.stop="">
       <t t-set="shouldDisplayIcons" t-value="this.childrenHaveIcon"/>

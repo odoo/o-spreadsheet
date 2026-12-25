@@ -363,9 +363,24 @@ export function triggerWheelEvent(
     deltaX: 0,
     deltaY: 0,
   }
-) {
-  const ev = new WheelEvent("wheel", { bubbles: true, ...extra });
+): WheelEvent {
+  const ev = new WheelEvent("wheel", { bubbles: true, cancelable: true, ...extra });
   dispatchEvent(selector, ev);
+  return ev;
+}
+
+/** Ctrl+wheel by one mouse wheel notch */
+export function zoomWithWheel(
+  selector: string | EventTarget,
+  direction: "in" | "out",
+  mousePosition: DOMCoordinates = { x: 0, y: 0 }
+): WheelEvent {
+  return triggerWheelEvent(selector, {
+    ctrlKey: true,
+    deltaY: direction === "in" ? -100 : 100,
+    clientX: mousePosition.x,
+    clientY: mousePosition.y,
+  });
 }
 
 export function triggerKeyboardEvent(

@@ -30,6 +30,7 @@ export class ScrollBar extends Component<any> {
 
   private scrollbarRef = signal.ref();
   private scrollbar!: ScrollBarElement;
+  private syncedScroll: Pixel = 0;
 
   setup() {
     this.scrollbar = new ScrollBarElement(this.scrollbarRef(), this.props.direction);
@@ -45,6 +46,7 @@ export class ScrollBar extends Component<any> {
     if (this.scrollbar.scroll !== this.props.offset) {
       this.scrollbar.scroll = this.props.offset;
     }
+    this.syncedScroll = this.scrollbar.scroll;
   }
 
   get sizeCss() {
@@ -58,8 +60,9 @@ export class ScrollBar extends Component<any> {
     return cssPropertiesToCss(this.props.position);
   }
 
-  onScroll(ev) {
-    if (this.props.offset !== this.scrollbar.scroll) {
+  onScroll() {
+    // ignore the browser rounding the scroll again after a layout change, e.g. a zoom
+    if (Math.abs(this.scrollbar.scroll - this.syncedScroll) > 1) {
       this.props.onScroll(this.scrollbar.scroll);
     }
   }

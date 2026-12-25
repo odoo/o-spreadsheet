@@ -40,6 +40,7 @@ import {
   selectColumnByClicking,
   simulateClick,
   triggerMouseEvent,
+  zoomWithWheel,
 } from "../test_helpers/dom_helper";
 import { getEvaluatedCell, getSelectionAnchorCellXc } from "../test_helpers/getters_helpers";
 import {
@@ -394,6 +395,23 @@ describe("Resizer component", () => {
 
     triggerMouseEvent(".o-overlay .o-row-resizer", "pointermove", 10, 12);
     expect(fixture.querySelector("o-handle")).toBeNull();
+  });
+
+  test.each([
+    ["column", ".o-col-resizer", DEFAULT_CELL_WIDTH, 10],
+    ["row", ".o-row-resizer", 10, DEFAULT_CELL_HEIGHT],
+  ])("zooming hides the %s resize handle until the mouse moves", async (_, resizer, x, y) => {
+    triggerMouseEvent(resizer, "pointermove", x, y);
+    await nextTick();
+    expect(`${resizer} .o-handle`).toHaveCount(1);
+
+    zoomWithWheel(`${resizer} .o-handle`, "in");
+    await nextTick();
+    expect(`${resizer} .o-handle`).toHaveCount(0);
+
+    triggerMouseEvent(resizer, "pointermove", x * 1.1, y * 1.1);
+    await nextTick();
+    expect(`${resizer} .o-handle`).toHaveCount(1);
   });
 
   test("Min boundaries resizing columns", async () => {
