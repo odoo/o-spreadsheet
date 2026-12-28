@@ -8,6 +8,7 @@ import { Checkbox } from "../side_panel/components/checkbox/checkbox";
 import { Section } from "../side_panel/components/section/section";
 import { StandaloneGridCanvas } from "../standalone_grid_canvas/standalone_grid_canvas";
 import { PrintIframe, usePrintIframe } from "./print_iframe";
+import { SpreadsheetPrintFirstPagePlugin } from "./spreadsheet_print_first_page_plugin";
 import {
   Orientation,
   PrintPageLayout,
@@ -21,6 +22,7 @@ export class SpreadsheetPrint extends OSComponent {
   static components = { StandaloneGridCanvas, Section, Select, BadgeSelection, Checkbox };
 
   printPlugin!: PluginInstance<typeof SpreadsheetPrintPlugin>;
+  firstPagePlugin!: PluginInstance<typeof SpreadsheetPrintFirstPagePlugin>;
   printIframe!: PrintIframe;
   printModePlugin!: PluginInstance<typeof PrintModePlugin>;
 
@@ -29,10 +31,15 @@ export class SpreadsheetPrint extends OSComponent {
   setup() {
     providePlugins([SpreadsheetPrintPlugin]);
     this.printPlugin = usePlugin(SpreadsheetPrintPlugin);
+    this.firstPagePlugin = usePlugin(SpreadsheetPrintFirstPagePlugin);
     this.printModePlugin = usePlugin(PrintModePlugin);
     this.printIframe = usePrintIframe({
       iframeRef: this.iframeRef,
-      pageCount: computed(() => this.printPlugin.printPages().length),
+      isDashboard: this.model().getters.isDashboard(),
+      printFirstPage: this.firstPagePlugin.printFirstPage.bind(this.firstPagePlugin),
+      pageCount: computed(
+        () => this.printPlugin.printPages().length + (this.model().getters.isDashboard() ? 1 : 0)
+      ),
       pageStyle: computed((): string => {
         const { width, height } = this.printPlugin.pageDimensionsInPixels();
         return cssPropertiesToCss({
@@ -43,7 +50,10 @@ export class SpreadsheetPrint extends OSComponent {
       }),
       pageRule: computed((): string => {
         const size = `${this.printPlugin.pageLayout()} ${this.printPlugin.orientation()}`;
-        return `@page { size: ${size}; margin: ${this.printPlugin.printMargin}px; }`;
+        return (
+          `@page { size: ${size}; margin: ${this.printPlugin.printMargin}px; }` +
+          this.firstPagePlugin.getFirstPageCSS()
+        );
       }),
     });
   }
