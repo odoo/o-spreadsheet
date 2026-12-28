@@ -147,6 +147,22 @@ describe("Selection animation", () => {
     expect(lastDrawnSelectionState.selectedZonesRects).toEqual([toCellRect("A1:C3")]);
   });
 
+  test("Moving the active cell inside the selected zone animates only the active cell", () => {
+    setSelection(model, ["A1:D5"], { anchor: "A1" });
+    drawGrid();
+
+    setSelection(model, ["A1:D5"], { anchor: "C1" });
+    drawGrid();
+    animationFrameCallback(0);
+    animationFrameCallback(SELECTION_ANIMATION_DURATION / 2);
+    expect(lastDrawnSelectionState.activeZoneRect).toEqual(toCellRect("B1")); // Halfway to C1
+    expect(lastDrawnSelectionState.selectedZonesRects).toEqual([toCellRect("A1:D5")]);
+
+    animationFrameCallback(SELECTION_ANIMATION_DURATION);
+    expect(lastDrawnSelectionState.activeZoneRect).toEqual(toCellRect("C1"));
+    expect(lastDrawnSelectionState.selectedZonesRects).toEqual([toCellRect("A1:D5")]);
+  });
+
   test("Animation frames are stopped at the end of the animation", () => {
     const spyStopAnimation = jest.spyOn(window, "cancelAnimationFrame");
 

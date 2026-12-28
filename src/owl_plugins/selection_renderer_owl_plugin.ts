@@ -14,6 +14,7 @@ export interface SelectionRenderingState {
   selectedZonesRects: Rect[];
   activeZoneRect: Rect | null;
   selectedZones: Zone[];
+  activeZone: Zone | null;
   isWholeRowSelected: boolean;
   isWholeColumnSelected: boolean;
   fillStyle: string;
@@ -78,6 +79,7 @@ export class SelectionRendererPlugin extends OwlPluginWithModel {
       isWholeRowSelected,
       isWholeColumnSelected,
       activeZoneRect: null,
+      activeZone: null,
     };
 
     for (const zone of zones) {
@@ -96,6 +98,7 @@ export class SelectionRendererPlugin extends OwlPluginWithModel {
     const zone = this.model().getters.isInMerge(position)
       ? this.model().getters.getMerge(position)!
       : positionToZone(position);
+    state.activeZone = zone;
     state.activeZoneRect = viewports.getVisibleRect(sheetId, zone);
     return state;
   }
@@ -239,7 +242,8 @@ export class SelectionRendererPlugin extends OwlPluginWithModel {
 
     if (!this.animatedSelection) {
       if (
-        deepEquals(lastState.selectedZones, currentState.selectedZones) ||
+        (deepEquals(lastState.selectedZones, currentState.selectedZones) &&
+          deepEquals(lastState.activeZone, currentState.activeZone)) ||
         lastState.sheetId !== currentState.sheetId ||
         (lastState.isWholeColumnSelected && currentState.isWholeRowSelected) ||
         (lastState.isWholeRowSelected && currentState.isWholeColumnSelected)
