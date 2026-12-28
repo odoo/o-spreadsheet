@@ -417,6 +417,8 @@ export class FiguresContainer extends Component<Props, SpreadsheetChildEnv> {
     const minFigSize = figureRegistry.get(figureUI.tag).minFigSize || MIN_FIG_SIZE;
     const sheetId = this.env.model.getters.getActiveSheetId();
 
+    const initialFigure = this.toBottomRightViewport(figureUI);
+
     const maxDimensions = {
       maxX: this.env.model.getters.getColDimensions(
         sheetId,
@@ -431,7 +433,7 @@ export class FiguresContainer extends Component<Props, SpreadsheetChildEnv> {
     const onMouseMove = (ev: MouseEvent) => {
       const currentMousePosition = { x: ev.clientX, y: ev.clientY };
       const draggedFigure = dragFigureForResize(
-        figureUI,
+        initialFigure,
         dirX,
         dirY,
         currentMousePosition,
