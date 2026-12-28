@@ -1,13 +1,8 @@
 // Don't remove unused import
 // organize-imports-ignore
-import { demoData, makeLargeDataset } from "./data.js";
-import { makePivotDataset } from "./pivot.js";
-import { currenciesData } from "./currencies.js";
-import { WebsocketTransport } from "./transport.js";
-import { FileStore } from "./file_store.js";
-
-const {
+import {
   xml,
+  App,
   Component,
   whenReady,
   onWillStart,
@@ -16,7 +11,25 @@ const {
   onWillUnmount,
   useExternalListener,
   onError,
-} = owl;
+} from "@odoo/owl";
+import JSZip from "jszip";
+import saveAs from "file-saver";
+import "chartjs-adapter-luxon";
+import "bootstrap";
+import "bootstrap/dist/css/bootstrap.min.css";
+import "font-awesome/css/font-awesome.min.css";
+import "./main.css";
+import templates from "virtual:o-spreadsheet-templates";
+import * as o_spreadsheet_module from "../src/index";
+import { demoData, makeLargeDataset } from "./data.js";
+import { makePivotDataset } from "./pivot.js";
+import { currenciesData } from "./currencies.js";
+import { WebsocketTransport } from "./transport.js";
+import { FileStore } from "./file_store.js";
+
+// the module namespace is read-only, but the demo attaches debug helpers to it
+const o_spreadsheet = { ...o_spreadsheet_module };
+window.o_spreadsheet = o_spreadsheet;
 
 const { Spreadsheet, Model } = o_spreadsheet;
 const { topbarMenuRegistry } = o_spreadsheet.registries;
@@ -386,10 +399,9 @@ Demo.props = {};
 
 // Setup code
 async function setup() {
-  const templates = await (await fetch("../build/o_spreadsheet.xml")).text();
   start = Date.now();
 
-  const rootApp = new owl.App(Demo, { dev: true, warnIfNoStaticProps: true });
+  const rootApp = new App(Demo, { dev: true, warnIfNoStaticProps: true });
   rootApp.addTemplates(templates);
   rootApp.mount(document.body);
 }

@@ -96,5 +96,6 @@ function writeToFile(filepath, data) {
   });
 }
 
+exports.getOwlTemplatesBundle = getOwlTemplatesBundle;
 exports.getParsedOwlTemplateBundle = getParsedOwlTemplateBundle;
 exports.writeOwlTemplateBundleToFile = writeOwlTemplateBundleToFile;
