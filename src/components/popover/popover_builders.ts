@@ -1,4 +1,5 @@
 import { cellPopoverRegistry } from "../../registries/cell_popovers_registry";
+import { CommentEditorPopoverBuilder } from "../comments/comment_editor/comment_editor";
 import { ErrorToolTipPopoverBuilder } from "../error_tooltip/error_tooltip";
 import { FilterMenuPopoverBuilder } from "../filters/filter_menu/filter_menu";
 import { LinkCellPopoverBuilder } from "../link/link_display/link_display";
@@ -8,4 +9,5 @@ cellPopoverRegistry
   .add("ErrorToolTip", ErrorToolTipPopoverBuilder)
   .add("LinkCell", LinkCellPopoverBuilder)
   .add("LinkEditor", LinkEditorPopoverBuilder)
-  .add("FilterMenu", FilterMenuPopoverBuilder);
+  .add("FilterMenu", FilterMenuPopoverBuilder)
+  .add("CommentEditor", CommentEditorPopoverBuilder);

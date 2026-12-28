@@ -586,6 +586,19 @@ export const INSERT_LINK_NAME = (env: SpreadsheetActionEnv) => {
   return cell && cell.link ? _t("Edit link") : _t("Insert link");
 };
 
+export const INSERT_COMMENT = (env: SpreadsheetActionEnv) => {
+  const { col, row } = env.model().getters.getActivePosition();
+  env.getPlugin(CellPopoverPlugin).open({ col, row }, "CommentEditor");
+};
+
+export const INSERT_COMMENT_NAME = (env: SpreadsheetActionEnv) => {
+  const sheetId = env.model().getters.getActiveSheetId();
+  const { col, row } = env.model().getters.getActivePosition();
+  const cell = env.model().getters.getEvaluatedCell({ sheetId, col, row });
+
+  return cell && cell.comment ? _t("Edit Comment") : _t("Insert Comment");
+};
+
 //------------------------------------------------------------------------------
 // Filters action
 //------------------------------------------------------------------------------

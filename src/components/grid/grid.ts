@@ -13,6 +13,7 @@ import { insertSheet, insertTable } from "../../actions/insert_actions";
 import {
   CREATE_IMAGE,
   INSERT_COLUMNS_BEFORE_ACTION,
+  INSERT_COMMENT,
   INSERT_LINK,
   INSERT_ROWS_BEFORE_ACTION,
   PASTE_VALUE_ACTION,
@@ -476,8 +477,14 @@ export class Grid extends OSComponent {
       fn: () => this.elementFocusingPlugin.focus("namedRangeSelector"),
       allowInReadonly: false,
     },
-    "Ctrl+H": { fn: () => this.sidePanelPlugin.open("FindAndReplace", {}), allowInReadonly: true },
-    "Ctrl+F": { fn: () => this.sidePanelPlugin.open("FindAndReplace", {}), allowInReadonly: true },
+    "Ctrl+H": {
+      fn: () => this.sidePanelPlugin.open("FindAndReplace", {}),
+      allowInReadonly: true,
+    },
+    "Ctrl+F": {
+      fn: () => this.sidePanelPlugin.open("FindAndReplace", {}),
+      allowInReadonly: true,
+    },
     "Ctrl+Shift+E": { fn: () => this.setHorizontalAlign("center"), allowInReadonly: false },
     "Ctrl+Shift+L": { fn: () => this.setHorizontalAlign("left"), allowInReadonly: false },
     "Ctrl+Shift+R": { fn: () => this.setHorizontalAlign("right"), allowInReadonly: false },
@@ -574,6 +581,10 @@ export class Grid extends OSComponent {
     },
     "Alt+Shift+ArrowDown": {
       fn: () => this.processHeaderGroupingKey("down"),
+      allowInReadonly: false,
+    },
+    "Shift+F2": {
+      fn: () => INSERT_COMMENT(this.spEnv),
       allowInReadonly: false,
     },
   };
@@ -1025,10 +1036,20 @@ export class Grid extends OSComponent {
 
     switch (direction) {
       case "right":
-        this.model().dispatch("GROUP_HEADERS", { sheetId, dimension: dimension, start, end });
+        this.model().dispatch("GROUP_HEADERS", {
+          sheetId,
+          dimension: dimension,
+          start,
+          end,
+        });
         break;
       case "left":
-        this.model().dispatch("UNGROUP_HEADERS", { sheetId, dimension: dimension, start, end });
+        this.model().dispatch("UNGROUP_HEADERS", {
+          sheetId,
+          dimension: dimension,
+          start,
+          end,
+        });
         break;
       case "down":
         this.model().dispatch("UNFOLD_HEADER_GROUPS_IN_ZONE", { sheetId, dimension, zone });
@@ -1097,7 +1118,11 @@ export class Grid extends OSComponent {
   }
 
   onComposerCellFocused(content?: string, selection?: ComposerSelection) {
-    this.composerFocusPlugin.focusActiveComposer({ content, selection, focusMode: "cellFocus" });
+    this.composerFocusPlugin.focusActiveComposer({
+      content,
+      selection,
+      focusMode: "cellFocus",
+    });
   }
 
   onComposerContentFocused() {

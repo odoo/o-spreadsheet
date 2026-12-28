@@ -62,6 +62,10 @@ export interface Link {
   readonly isUrlEditable: boolean;
 }
 
+export interface Comment {
+  readonly comment: string;
+}
+
 export interface Zone {
   left: HeaderIndex;
   right: HeaderIndex;

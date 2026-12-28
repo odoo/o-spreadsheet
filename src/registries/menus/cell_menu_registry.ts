@@ -106,6 +106,12 @@ cellMenuRegistry
     sequence: 150,
     separator: true,
   })
+  .add("insert_comment", {
+    ...ACTION_INSERT.insertComment,
+    name: ACTIONS.INSERT_COMMENT_NAME,
+    sequence: 151,
+    separator: true,
+  })
   .add("pivot_headers_group", {
     sequence: 155,
     icon: "o-spreadsheet-Icon.PLUS_IN_BOX",

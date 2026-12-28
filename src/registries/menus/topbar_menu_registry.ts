@@ -340,6 +340,13 @@ topbarMenuRegistry
     separator: true,
     sequence: 70,
   })
+
+  .addChild("insert_comment", ["insert"], {
+    ...ACTION_INSERT.insertComment,
+    separator: true,
+    sequence: 73,
+  })
+
   .addChild("insert_checkbox", ["insert"], {
     ...ACTION_INSERT.insertCheckbox,
     sequence: 80,

@@ -298,6 +298,13 @@ export const insertLink: ActionSpec = {
   icon: "o-spreadsheet-Icon.INSERT_LINK",
 };
 
+export const insertComment: ActionSpec = {
+  name: _t("Comment"),
+  shortcut: "Shift+F2",
+  execute: ACTIONS.INSERT_COMMENT,
+  icon: "o-spreadsheet-Icon.INSERT_LINK",
+};
+
 export const insertCheckbox: ActionSpec = {
   name: _t("Checkbox"),
   execute: (env) => {

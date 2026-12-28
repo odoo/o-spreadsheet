@@ -1,6 +1,6 @@
 import { CompiledFormula } from "../formulas/compiler";
 import { Format, FormattedValue } from "./format";
-import { CellPosition, FunctionResultObject, Link, Style } from "./misc";
+import { CellPosition, Comment, FunctionResultObject, Link, Style } from "./misc";
 
 interface CellAttributes {
   readonly id: number;
@@ -36,6 +36,7 @@ interface EvaluatedCellProperties extends FunctionResultObject {
    */
   readonly isAutoSummable: boolean;
   readonly link?: Link;
+  readonly comment?: Comment;
   readonly position?: CellPosition;
 }
 

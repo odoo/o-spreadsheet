@@ -5,7 +5,12 @@ import { PropsOf } from "./props_of";
 import { Rect } from "./rendering";
 
 import { ComponentConstructor } from "../owl3_compatibility_layer";
-export type CellPopoverType = "ErrorToolTip" | "LinkDisplay" | "FilterMenu" | "LinkEditor";
+export type CellPopoverType =
+  | "ErrorToolTip"
+  | "LinkDisplay"
+  | "FilterMenu"
+  | "LinkEditor"
+  | "CommentEditor";
 export type PopoverPropsPosition = "top-right" | "bottom-left";
 
 type MaxSizedComponentConstructor = ComponentConstructor & {
