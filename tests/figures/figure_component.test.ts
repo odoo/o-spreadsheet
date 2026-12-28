@@ -685,6 +685,20 @@ describe("figures", () => {
           row: 16,
         });
       });
+
+      test("Resizing a figure inside the frozen pane keeps its anchor regardless of the scroll", async () => {
+        createFigure(model, { id, col: 2, row: 2, offset: { x: 10, y: 10 } });
+        await nextTick();
+        await simulateClick(figureSelector);
+        await dragAnchor("bottomRight", 20, 20, true);
+        expect(model.getters.getFigure(sheetId, id)).toMatchObject({
+          col: 2,
+          row: 2,
+          offset: { x: 10, y: 10 },
+          width: 120,
+          height: 120,
+        });
+      });
     });
 
     test.each([
