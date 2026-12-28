@@ -13,7 +13,8 @@ npm install
 npm test # full type-check (tests/tsconfig.json) then jest
 npm test -- tests/path/to/file.test.ts # single file
 npm test -- -t "test name pattern" # single test by name
-npm run build # transpile + bundle esm/iife + xml templates + css → build/
+npm run dev # demo served by vite (src loaded as es modules, xml templates reloaded on change) + collaborative server
+npm run build # type-check, then bundle esm/cjs/iife + declarations + xml templates → dist/
 ```
 
 Tests use `jest` + `@swc/jest` + `jsdom`. `tests/setup/` contains global setup/teardown and per-test setup.

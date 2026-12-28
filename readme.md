@@ -51,7 +51,7 @@ npm install
 # build o_spreadsheet.js in dist/
 npm run build
 
-# build stuff, start a live server, start a collaborative server, build with --watch
+# start the demo (vite dev server on :8080) and the collaborative server
 npm run dev
 
 # run the test suite
