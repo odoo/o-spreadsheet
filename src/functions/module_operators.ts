@@ -1,3 +1,4 @@
+import { inferMultiplicativeFormat } from "../helpers/format/format";
 import { positionToZone } from "../helpers/zones";
 import { _t } from "../translation";
 import { DivisionByZeroError, EvaluationError, InvalidReferenceError } from "../types/errors";
@@ -65,7 +66,7 @@ export const DIVIDE = {
     }
     return {
       value: toNumber(dividend, this.locale) / _divisor,
-      format: dividend?.format || divisor?.format,
+      format: inferMultiplicativeFormat(dividend?.format, divisor?.format, "divide"),
     };
   },
 } satisfies AddFunctionDescription;
@@ -268,7 +269,7 @@ export const MULTIPLY = {
   ): FunctionResultNumber {
     return {
       value: toNumber(factor1, this.locale) * toNumber(factor2, this.locale),
-      format: factor1?.format || factor2?.format,
+      format: inferMultiplicativeFormat(factor1?.format, factor2?.format, "multiply"),
     };
   },
 } satisfies AddFunctionDescription;
