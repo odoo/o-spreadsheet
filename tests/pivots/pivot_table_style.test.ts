@@ -19,6 +19,9 @@ describe("Pivot table style", () => {
   const secondRowStripeStyle: Style = { fillColor: "#eee", textColor: "#eee" };
   const firstColumnStripeStyle: Style = { fillColor: "#b78", textColor: "#b78" };
   const secondColumnStripeStyle: Style = { fillColor: "#a46", textColor: "#a46" };
+  // pivot headers are aligned left, pivot values right
+  const alignLeft: Style = { align: "left" };
+  const alignRight: Style = { align: "right" };
 
   let tableStyle: TableStyle;
 
@@ -209,10 +212,10 @@ describe("Pivot table style", () => {
 
     // prettier-ignore
     expect(getGridStyle(model, "A25:B28")).toEqual({
-      A25: headerRowStyle,          B25: headerRowStyle,       // Measure Header
-      A26: headerRowStyle,          B26: headerRowStyle,       // Created on - Year (2024)
-      A27: wholePivotStyle,         B27: wholePivotStyle,      // Created on - Year (2024)
-      A28: {},                      B28: {},                   // No total row
+      A25: headerRowStyle,                      B25: { ...headerRowStyle, ...alignLeft },   // Measure Header
+      A26: headerRowStyle,                      B26: { ...headerRowStyle, ...alignLeft },   // Created on - Year (2024)
+      A27: { ...wholePivotStyle, ...alignLeft}, B27: { ...wholePivotStyle, ...alignRight }, // Created on - Year (2024)
+      A28: {},                                  B28: {},                                    // No total row
     });
   });
 
@@ -233,10 +236,44 @@ describe("Pivot table style", () => {
 
     // prettier-ignore
     expect(getGridStyle(model, "A25:B28")).toEqual({
-      A25: headerRowStyle,          B25: headerRowStyle,
-      A26: headerRowStyle,          B26: headerRowStyle,
-      A27: wholePivotStyle,         B27: wholePivotStyle,
-      A28: wholePivotStyle,         B28: wholePivotStyle,
+      A25: headerRowStyle,                       B25: { ...headerRowStyle, ...alignLeft },
+      A26: headerRowStyle,                       B26: { ...headerRowStyle, ...alignLeft },
+      A27: { ...wholePivotStyle, ...alignLeft }, B27: { ...wholePivotStyle, ...alignRight },
+      A28: { ...wholePivotStyle, ...alignLeft }, B28: { ...wholePivotStyle, ...alignRight },
+    });
+  });
+
+  test("Pivot headers are aligned left and values right", () => {
+    updatePivot(model, "1", { rows: [{ fieldName: "Created on", granularity: "year" }] });
+
+    // prettier-ignore
+    expect(getGridStyle(model, "A25:B28")).toEqual({
+      A25: {},          B25: alignLeft,   // Column header
+      A26: {},          B26: alignLeft,   // Measure header
+      A27: alignLeft,   B27: alignRight,  // Created on - Year (2024)
+      A28: alignLeft,   B28: alignRight,  // Total
+    });
+  });
+
+  test("Pivot alignment works even without table style", () => {
+    updatePivot(model, "1", {
+      rows: [{ fieldName: "Created on", granularity: "year" }],
+      style: { tableStyleId: "None" },
+    });
+
+    expect(getGridStyle(model, "A27:B27")).toEqual({ A27: alignLeft, B27: alignRight });
+  });
+
+  test("Pivot cell alignment takes hidden rows into account", () => {
+    updatePivot(model, "1", { rows: [{ fieldName: "Created on", granularity: "year" }] });
+    hideRows(model, [25]); // hide the measure header row
+
+    // prettier-ignore
+    expect(getGridStyle(model, "A25:B28")).toEqual({
+      A25: {},          B25: alignLeft,   // Column header
+      A26: {},          B26: {},          // Hidden row
+      A27: alignLeft,   B27: alignRight,  // Created on - Year (2024)
+      A28: alignLeft,   B28: alignRight,  // Total
     });
   });
 
@@ -283,13 +320,13 @@ describe("Pivot table style", () => {
 
     // prettier-ignore
     expect(getGridStyle(model, "A25:B31")).toEqual({
-      A25: headerRowStyle,          B25: headerRowStyle,        // Header Row
-      A26: headerRowStyle,          B26: headerRowStyle,        // Measure Header Row
-      A27: firstRowStripeStyle,     B27: firstRowStripeStyle,
-      A28: {},                      B28: {},                    // Hidden row
-      A29: secondRowStripeStyle,    B29: secondRowStripeStyle,
-      A30: {},                      B30: {},                    // Hidden row
-      A31: firstRowStripeStyle,     B31: firstRowStripeStyle,
+      A25: headerRowStyle,                            B25: { ...headerRowStyle, ...alignLeft },        // Header Row
+      A26: headerRowStyle,                            B26: { ...headerRowStyle, ...alignLeft },        // Measure Header Row
+      A27: { ...firstRowStripeStyle, ...alignLeft },  B27: { ...firstRowStripeStyle, ...alignRight },
+      A28: {},                                        B28: {},                                         // Hidden row
+      A29: { ...secondRowStripeStyle, ...alignLeft }, B29: { ...secondRowStripeStyle, ...alignRight },
+      A30: {},                                        B30: {},                                         // Hidden row
+      A31: { ...firstRowStripeStyle, ...alignLeft },  B31: { ...firstRowStripeStyle, ...alignRight },
     });
   });
 

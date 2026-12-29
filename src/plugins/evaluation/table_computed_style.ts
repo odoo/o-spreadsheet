@@ -3,7 +3,8 @@ import { lazy } from "../../helpers/misc";
 import { getComputedTableStyle } from "../../helpers/table_helpers";
 import { EvaluationCommand, UpdateCellCommand } from "../../types/commands";
 import { EvaluationError } from "../../types/errors";
-import { Border, CellPosition, Lazy, Style, TableId, UID } from "../../types/misc";
+import { Border, CellPosition, Lazy, Style, TableId, UID, Zone } from "../../types/misc";
+import { PivotTableCell } from "../../types/pivot";
 import { Table, TableConfig, TableMetaData } from "../../types/table";
 import { EvaluationPlugin } from "../evaluation_plugin";
 
@@ -16,6 +17,25 @@ interface TableRuntime {
   config: TableConfig;
   numberOfCols: number;
   numberOfRows: number;
+}
+
+interface TableStyleInfo {
+  tableMetaData: TableMetaData;
+  config: TableConfig;
+  additionalStyle?: Style[][];
+}
+
+function getPivotCellStyle(pivotCell: PivotTableCell | undefined): Style {
+  switch (pivotCell?.type) {
+    case "HEADER":
+    case "MEASURE_HEADER":
+    case "ROW_GROUP_NAME":
+      return { align: "left" };
+    case "VALUE":
+      return { align: "right" };
+    default:
+      return {};
+  }
 }
 
 export class TableComputedStylePlugin extends EvaluationPlugin {
@@ -103,7 +123,7 @@ export class TableComputedStylePlugin extends EvaluationPlugin {
       if (!tableMetaDataAndConfig) {
         return { borders: {}, styles: {} };
       }
-      const { tableMetaData, config } = tableMetaDataAndConfig;
+      const { tableMetaData, config, additionalStyle } = tableMetaDataAndConfig;
       const relativeTableStyle = getComputedTableStyle(config, style, tableMetaData);
 
       // Return the style with sheet coordinates instead of tables coordinates
@@ -117,17 +137,42 @@ export class TableComputedStylePlugin extends EvaluationPlugin {
         for (let row = 0; row < tableMetaData.numberOfRows; row++) {
           const rowInSheet = mapping.rowMapping[row];
           absoluteTableStyle.borders[colInSheet][rowInSheet] = relativeTableStyle.borders[col][row];
-          absoluteTableStyle.styles[colInSheet][rowInSheet] = relativeTableStyle.styles[col][row];
+
+          const style = {
+            ...relativeTableStyle.styles[col][row],
+            ...additionalStyle?.[col]?.[row],
+          };
+          absoluteTableStyle.styles[colInSheet][rowInSheet] = style;
         }
       }
       return absoluteTableStyle;
     });
   }
 
-  private getTableMetaData(
+  private getPivotCellStyles(
     sheetId: UID,
-    table: Table
-  ): { tableMetaData: TableMetaData; config: TableConfig } | undefined {
+    pivotCells: PivotTableCell[][],
+    tableZone: Zone
+  ): Style[][] {
+    const styles: Style[][] = [];
+    for (let col = tableZone.left; col <= tableZone.right; col++) {
+      if (this.getters.isColHidden(sheetId, col)) {
+        continue;
+      }
+      const colStyles: Style[] = [];
+      styles.push(colStyles);
+      for (let row = tableZone.top; row <= tableZone.bottom; row++) {
+        if (this.getters.isRowHidden(sheetId, row)) {
+          continue;
+        }
+        const pivotCell = pivotCells[col - tableZone.left]?.[row - tableZone.top];
+        colStyles.push(getPivotCellStyle(pivotCell));
+      }
+    }
+    return styles;
+  }
+
+  private getTableMetaData(sheetId: UID, table: Table): TableStyleInfo | undefined {
     const { config, numberOfCols, numberOfRows } = this.getTableRuntimeConfig(sheetId, table);
     if (!table.isPivotTable) {
       return { tableMetaData: { numberOfCols, numberOfRows, mode: "table" }, config };
@@ -207,7 +252,8 @@ export class TableComputedStylePlugin extends EvaluationPlugin {
       isTabular: pivotStyle.tabularForm,
     };
 
-    return { tableMetaData, config };
+    const additionalStyle = this.getPivotCellStyles(sheetId, pivotCells, table.range.zone);
+    return { tableMetaData, config, additionalStyle };
   }
 
   /**

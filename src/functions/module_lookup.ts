@@ -3,7 +3,7 @@ import { PIVOT_MAX_NUMBER_OF_CELLS } from "../constants";
 import { toXC } from "../helpers/coordinates";
 import { range } from "../helpers/misc";
 import {
-  addAlignFormatToPivotHeader,
+  applyPivotEmptyValueDisplay,
   getPivotStyleFromFnArgs,
 } from "../helpers/pivot/pivot_helpers";
 import { getFullReference } from "../helpers/references";
@@ -969,14 +969,16 @@ export const PIVOT = {
             break;
           case "HEADER":
             const valueAndFormat = pivot.getPivotHeaderValueAndFormat(pivotCell.domain);
-            result[col].push(addAlignFormatToPivotHeader(pivotCell.domain, valueAndFormat));
+            result[col].push(valueAndFormat);
             break;
           case "MEASURE_HEADER":
             result[col].push(pivot.getPivotMeasureValue(pivotCell.measure, pivotCell.domain));
             break;
-          case "VALUE":
-            result[col].push(pivot.getPivotCellValueAndFormat(pivotCell.measure, pivotCell.domain));
+          case "VALUE": {
+            const value = pivot.getPivotCellValueAndFormat(pivotCell.measure, pivotCell.domain);
+            result[col].push(applyPivotEmptyValueDisplay(value, pivotStyle.emptyValueDisplay));
             break;
+          }
           case "ROW_GROUP_NAME":
             const fieldName = pivot.definition.rows.find(
               (row) => row.nameWithGranularity === pivotCell.rowField

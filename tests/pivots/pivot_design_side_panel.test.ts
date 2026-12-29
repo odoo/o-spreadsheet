@@ -3,7 +3,12 @@ import { SidePanelPlugin } from "../../src/components/side_panel/side_panel/side
 import { SidePanels } from "../../src/components/side_panel/side_panels/side_panels";
 import { OwlPluginGetter } from "../../src/types/spreadsheet_env";
 import { setCellContent } from "../test_helpers/commands_helpers";
-import { click, setInputValueAndTrigger, simulateClick } from "../test_helpers/dom_helper";
+import {
+  click,
+  editSelectComponent,
+  setInputValueAndTrigger,
+  simulateClick,
+} from "../test_helpers/dom_helper";
 import {
   mockNotificationMethods,
   mountComponent,
@@ -64,10 +69,12 @@ describe("Spreadsheet pivot side panel", () => {
         bandedColumns: true,
         bandedRows: false,
         hasFilters: true,
+        emptyValueDisplay: "dash",
       },
     });
     await nextTick();
 
+    expect(".o-pivot-empty-value-display").toHaveText("Dash (—)");
     expect("input.o-pivot-n-of-rows").toHaveValue("");
     expect("input.o-pivot-n-of-columns").toHaveValue("87");
     expect("input[name='displayColumnHeaders']").toHaveValue(false);
@@ -98,6 +105,13 @@ describe("Spreadsheet pivot side panel", () => {
       bandedColumns: true,
       hasFilters: true,
     });
+  });
+
+  test("Can change how empty values are displayed with the side panel", async () => {
+    await editSelectComponent(".o-pivot-empty-value-display", "dash");
+
+    expect(".o-pivot-empty-value-display").toHaveText("Dash (—)");
+    expect(model.getters.getPivotCoreDefinition("1").style?.emptyValueDisplay).toBe("dash");
   });
 
   test("Editing the pivot style will warn the user if the sheet has only static pivot cells", async () => {
