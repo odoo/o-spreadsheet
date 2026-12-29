@@ -1701,6 +1701,24 @@ export const SMALL = {
 // -----------------------------------------------------------------------------
 // SPEARMAN
 // -----------------------------------------------------------------------------
+/** Average rank of each value, minus the mean rank: exactly 0 everywhere for constant values. */
+function averageRanks(values: number[]): { value: number }[] {
+  const order = values.map((_, i) => i).sort((a, b) => values[a] - values[b]);
+  const ranks: { value: number }[] = [];
+  let start = 0;
+  while (start < order.length) {
+    let end = start;
+    while (end + 1 < order.length && values[order[end + 1]] === values[order[start]]) {
+      end++;
+    }
+    for (let i = start; i <= end; i++) {
+      ranks[order[i]] = { value: (start + end + 1 - values.length) / 2 };
+    }
+    start = end + 1;
+  }
+  return ranks;
+}
+
 export const SPEARMAN: AddFunctionDescription = {
   description: _t("Compute the Spearman rank correlation coefficient of a dataset."),
   args: [
@@ -1718,21 +1736,12 @@ export const SPEARMAN: AddFunctionDescription = {
     if (flatDataX.length === 0 || flatDataY.length === 0) {
       return new NotAvailableError(noValidInputErrorMessage);
     }
-    const n = flatDataX.length;
-
-    const order = flatDataX.map((e, i) => [e, flatDataY[i]]);
-    order.sort((a, b) => a[0] - b[0]);
-
-    for (let i = 0; i < n; ++i) {
-      order[i][0] = i;
+    // tied values share their average rank, so the shortcut 1 - 6Σd²/(n³ - n) does not hold
+    const result = pearson([averageRanks(flatDataY)], [averageRanks(flatDataX)]);
+    if (result instanceof DivisionByZeroError || result instanceof NotAvailableError) {
+      return result;
     }
-    order.sort((a, b) => a[1] - b[1]);
-
-    let sum = 0.0;
-    for (let i = 0; i < n; ++i) {
-      sum += (order[i][0] - i) ** 2;
-    }
-    return { value: 1 - (6 * sum) / (n ** 3 - n) };
+    return { value: result };
   },
   isExported: false,
 };
