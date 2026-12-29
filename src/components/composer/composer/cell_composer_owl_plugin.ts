@@ -1,4 +1,4 @@
-import { computed, signal, useOnChange } from "@odoo/owl";
+import { computed, signal, useOnChange, usePlugin } from "@odoo/owl";
 import { prettify } from "../../../formulas/formula_formatter";
 import { isMultipleElementMatrix, toScalar } from "../../../functions/helper_matrices";
 import { parseLiteral } from "../../../helpers/cells/cell_evaluation";
@@ -27,6 +27,7 @@ import {
   updateSelectionOnDeletion,
   updateSelectionOnInsertion,
 } from "../../../helpers/zones";
+import { TabNavigationPlugin } from "../../../owl_plugins/tab_navigation_plugin";
 import { criterionEvaluatorRegistry } from "../../../registries/criterion_registry";
 import { _t } from "../../../translation";
 import { CellValueType, FormulaCell } from "../../../types/cells";
@@ -51,6 +52,7 @@ const DEFAULT_EDITED_CELL_RECT: Rect = { x: 0, y: 0, width: 0, height: 0 };
 export class CellComposerPlugin extends AbstractComposerPlugin {
   editedCellRect = signal<Rect>(DEFAULT_EDITED_CELL_RECT);
   isEditedCellReferenceVisible = signal(false);
+  private tabNavigationPlugin = usePlugin(TabNavigationPlugin);
 
   setup() {
     super.setup();
@@ -108,20 +110,21 @@ export class CellComposerPlugin extends AbstractComposerPlugin {
   stopEdition(direction?: Direction) {
     const canStopEdition = this.canStopEdition();
     if (canStopEdition) {
-      const { col, row } = this.currentEditedCell;
+      const editedCell = this.currentEditedCell;
       this._stopEdition();
+      if (
+        direction &&
+        this.model().getters.isSingleCellOrMerge(
+          this.sheetId(),
+          this.model().getters.getSelectedZone()
+        )
+      ) {
+        this.tabNavigationPlugin.moveAnchorCell(editedCell, direction);
+        return;
+      }
+      this.tabNavigationPlugin.resetTabSequence();
       if (direction) {
-        if (
-          this.model().getters.isSingleCellOrMerge(
-            this.sheetId(),
-            this.model().getters.getSelectedZone()
-          )
-        ) {
-          this.model().selection.selectCell(col, row);
-          this.model().selection.moveAnchorCell(direction, 1);
-        } else {
-          moveAnchorWithinSelection(this.model().getters, this.model().selection, direction);
-        }
+        moveAnchorWithinSelection(this.model().getters, this.model().selection, direction);
       }
       return;
     }
