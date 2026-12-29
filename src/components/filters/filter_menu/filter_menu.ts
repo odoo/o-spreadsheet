@@ -4,6 +4,7 @@ import { deepCopy } from "../../../helpers/misc";
 import { interactiveSort } from "../../../helpers/sort_interactive";
 import { toTrimmedLowerCase } from "../../../helpers/text_helper";
 import { positions } from "../../../helpers/zones";
+import { NotificationPlugin } from "../../../owl_plugins/notification_owl_plugin";
 import { CellPopoverComponent, PopoverBuilders } from "../../../types/cell_popovers";
 import { CellValueType } from "../../../types/cells";
 import { SortDirection } from "../../../types/misc";
@@ -105,6 +106,7 @@ export class FilterMenu extends OSComponent {
     const sortOptions = { emptyCellAsZero: true, sortHeaders: true };
     interactiveSort(
       this.spEnv,
+      this.spEnv.getPlugin(NotificationPlugin),
       position.sheetId,
       sortAnchor,
       contentZone,
