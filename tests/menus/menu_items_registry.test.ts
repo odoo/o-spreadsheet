@@ -1,4 +1,4 @@
-import { toUnboundedZone, toZone, zoneToXc } from "../../src/helpers";
+import { MAX_COL, MAX_ROW, toUnboundedZone, toZone, zoneToXc } from "../../src/helpers";
 import {
   cellMenuRegistry,
   colMenuRegistry,
@@ -9,6 +9,7 @@ import { SpreadsheetChildEnv, UID } from "../../src/types";
 import {
   copy,
   createDynamicTable,
+  createSheet,
   createTable,
   foldHeaderGroup,
   freezeColumns,
@@ -2031,4 +2032,80 @@ test("Menu children are sorted by sequence", async () => {
   const children = menuItems[0].children(env);
   expect(children[0].id).toBe("firstItem");
   expect(children[1].id).toBe("secondItem");
+});
+
+describe("Insert headers in a sheet close to its maximum size", () => {
+  // MAX_COL and MAX_ROW are the indexes of the last allowed headers, not the number of headers
+  const maxNumberOfCols = MAX_COL + 1;
+  const maxNumberOfRows = MAX_ROW + 1;
+
+  const colMenuItems = [
+    ["top bar: before", topbarMenuRegistry, ["insert", "insert_column", "insert_column_before"]],
+    ["top bar: after", topbarMenuRegistry, ["insert", "insert_column", "insert_column_after"]],
+    ["column menu: before", colMenuRegistry, ["add_column_before"]],
+    ["column menu: after", colMenuRegistry, ["add_column_after"]],
+    ["cell menu: before", cellMenuRegistry, ["add_column_before"]],
+  ] as const;
+
+  const rowMenuItems = [
+    ["top bar: before", topbarMenuRegistry, ["insert", "insert_row", "insert_row_before"]],
+    ["top bar: after", topbarMenuRegistry, ["insert", "insert_row", "insert_row_after"]],
+    ["row menu: before", rowMenuRegistry, ["add_row_before"]],
+    ["row menu: after", rowMenuRegistry, ["add_row_after"]],
+    ["cell menu: before", cellMenuRegistry, ["add_row_before"]],
+  ] as const;
+
+  function createEnvWithCols(cols: number) {
+    const model = new Model();
+    createSheet(model, { cols, activate: true });
+    return makeTestEnv({ model });
+  }
+
+  /** Allocating millions of rows is too slow for a test: only fake the number of rows. */
+  function createEnvWithFakeRowCount(rows: number) {
+    const model = new Model();
+    setSelection(model, ["A1:A3"]);
+    const dispatch = spyModelDispatch(model).mockImplementation(() => {});
+    jest.spyOn(model.getters, "getNumberRows").mockReturnValue(rows);
+    return { env: makeTestEnv({ model }), dispatch };
+  }
+
+  test.each(colMenuItems)("Inserted columns are capped (%s)", (_, registry, path) => {
+    const env = createEnvWithCols(maxNumberOfCols - 2);
+    const { getters } = env.model;
+    setSelection(env.model, ["A1:C1"]);
+    expect(getNode([...path], env, registry).isVisible(env)).toBe(true);
+    expect(getName([...path], env, registry)).toContain("2");
+    doAction([...path], env, registry);
+    expect(getters.getNumberCols(getters.getActiveSheetId())).toBe(maxNumberOfCols);
+  });
+
+  test.each(colMenuItems)("Item is hidden with the maximum number of columns (%s)", (...args) => {
+    const [, registry, path] = args;
+    const env = createEnvWithCols(maxNumberOfCols);
+    expect(getNode([...path], env, registry).isVisible(env)).toBe(false);
+  });
+
+  test.each(rowMenuItems)("Inserted rows are capped (%s)", (_, registry, path) => {
+    const { env, dispatch } = createEnvWithFakeRowCount(maxNumberOfRows - 2);
+    expect(getNode([...path], env, registry).isVisible(env)).toBe(true);
+    expect(getName([...path], env, registry)).toContain("2");
+    doAction([...path], env, registry);
+    expect(dispatch).toHaveBeenLastCalledWith(
+      "ADD_COLUMNS_ROWS",
+      expect.objectContaining({ dimension: "ROW", quantity: 2 })
+    );
+  });
+
+  test.each(rowMenuItems)("Item is hidden with the maximum number of rows (%s)", (...args) => {
+    const [, registry, path] = args;
+    const { env } = createEnvWithFakeRowCount(maxNumberOfRows);
+    expect(getNode([...path], env, registry).isVisible(env)).toBe(false);
+  });
+
+  test("Row and column limits are independent", () => {
+    const env = createEnvWithCols(maxNumberOfCols);
+    const rowPath = ["insert", "insert_row", "insert_row_before"];
+    expect(getNode(rowPath, env).isVisible(env)).toBe(true);
+  });
 });

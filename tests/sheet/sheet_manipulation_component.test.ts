@@ -1,6 +1,6 @@
 import { Spreadsheet } from "../../src";
 import { DEFAULT_CELL_HEIGHT, DEFAULT_CELL_WIDTH } from "../../src/constants";
-import { range, zoneToXc } from "../../src/helpers";
+import { MAX_ROW, range, zoneToXc } from "../../src/helpers";
 import { Mode, Model } from "../../src/model";
 import {
   activateSheet,
@@ -366,6 +366,18 @@ describe("Adding rows footer at the end of sheet", () => {
     await click(fixture, ".o-grid-add-rows button");
     expect(fixture.querySelector(".o-validation-error")).toBeTruthy();
     expect(model.getters.getNumberRows(sheetId)).toEqual(numberOfRows);
+  });
+
+  test("cannot add more rows than the sheet can still contain", async () => {
+    jest.spyOn(model.getters, "getNumberRows").mockReturnValue(MAX_ROW + 1 - 50);
+
+    await setInputValueAndTrigger(".o-grid-add-rows-input", "51");
+    expect(".o-grid-add-rows .o-validation-error").toHaveText("You can only add up to 50 rows.");
+    expect(".o-grid-add-rows button:disabled").toHaveCount(1);
+
+    await setInputValueAndTrigger(".o-grid-add-rows-input", "50");
+    expect(".o-grid-add-rows .o-validation-error").toHaveCount(0);
+    expect(".o-grid-add-rows button:disabled").toHaveCount(0);
   });
 
   test("cannot input a string", async () => {

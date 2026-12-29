@@ -1,5 +1,5 @@
 import { _t } from "../translation";
-import { HeaderIndex, Row } from "../types";
+import { Dimension, Getters, HeaderIndex, Row } from "../types";
 import { getUnquotedSheetName, isDefined } from "./misc";
 
 export function createDefaultRows(rowNumber: number): Row[] {
@@ -43,6 +43,22 @@ export function moveHeaderIndexesOnHeaderDeletion(
       return header;
     })
     .filter(isDefined);
+}
+
+export function getNumberOfHeadersToInsert(getters: Getters, dimension: Dimension): number {
+  let toInsert: number;
+  const activeHeaders = dimension === "ROW" ? getters.getActiveRows() : getters.getActiveCols();
+  if (activeHeaders.size) {
+    toInsert = activeHeaders.size;
+  } else {
+    const { top, bottom, left, right } = getters.getSelectedZones()[0];
+    toInsert = dimension === "ROW" ? bottom - top + 1 : right - left + 1;
+  }
+  const quantityAllowed = getters.getAllowedQuantityForAddingHeaders(
+    getters.getActiveSheetId(),
+    dimension
+  );
+  return Math.min(toInsert, quantityAllowed);
 }
 
 export function getNextSheetName(existingNames: string[], baseName: string = "Sheet"): string {

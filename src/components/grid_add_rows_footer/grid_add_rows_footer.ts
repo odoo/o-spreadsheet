@@ -34,7 +34,6 @@ export class GridAddRowsFooter extends Component<Props, SpreadsheetChildEnv> {
   inputRef = useRef<HTMLInputElement>("inputRef");
   state = useState({
     inputValue: "100",
-    errorFlag: false,
   });
 
   setup() {
@@ -55,7 +54,14 @@ export class GridAddRowsFooter extends Component<Props, SpreadsheetChildEnv> {
   }
 
   get errorMessages() {
-    return [_t("Please enter a number between 0 and 10000.")];
+    if (!this.isInputValid) {
+      return [_t("Please enter a number between 0 and 10000.")];
+    } else if (this.allowedQuantity === 0) {
+      return [_t("You cannot add more rows.")];
+    } else if (this.quantity > this.allowedQuantity) {
+      return [_t("You can only add up to %s rows.", this.allowedQuantity)];
+    }
+    return [];
   }
 
   onKeydown(ev: KeyboardEvent) {
@@ -66,25 +72,39 @@ export class GridAddRowsFooter extends Component<Props, SpreadsheetChildEnv> {
     }
   }
 
+  get quantity() {
+    return Number(this.state.inputValue);
+  }
+
+  get isInputValid() {
+    return !Number.isNaN(this.quantity) && this.quantity > 0 && this.quantity <= 10000;
+  }
+
+  get allowedQuantity() {
+    const sheetId = this.env.model.getters.getActiveSheetId();
+    return this.env.model.getters.getAllowedQuantityForAddingHeaders(sheetId, "ROW");
+  }
+
+  get hasError() {
+    return !this.isInputValid || this.quantity > this.allowedQuantity;
+  }
+
   onInput(ev: InputEvent) {
     const value = (ev.target! as HTMLInputElement).value;
     this.state.inputValue = value;
-    const quantity = Number(value);
-    this.state.errorFlag = Number.isNaN(quantity) || quantity <= 0 || quantity > 10000;
   }
 
   onConfirm() {
-    if (this.state.errorFlag) {
+    if (this.hasError) {
       return;
     }
-    const quantity = Number(this.state.inputValue);
     const activeSheetId = this.env.model.getters.getActiveSheetId();
     const rowNumber = this.env.model.getters.getNumberRows(activeSheetId);
     this.env.model.dispatch("ADD_COLUMNS_ROWS", {
       sheetId: activeSheetId,
       position: "after",
       base: rowNumber - 1,
-      quantity,
+      quantity: this.quantity,
       dimension: "ROW",
     });
     this.focusDefaultElement();
@@ -93,7 +113,7 @@ export class GridAddRowsFooter extends Component<Props, SpreadsheetChildEnv> {
     const { scrollX } = this.env.model.getters.getActiveSheetDOMScrollInfo();
     const { end } = this.env.model.getters.getRowDimensions(
       activeSheetId,
-      rowNumber + quantity - 1
+      rowNumber + this.quantity - 1
     );
     this.env.model.dispatch("SET_VIEWPORT_OFFSET", {
       offsetX: scrollX,

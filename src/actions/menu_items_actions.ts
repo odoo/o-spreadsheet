@@ -8,6 +8,7 @@ import {
 import { centerFigurePosition, getMaxFigureSize } from "../helpers/figures/figure/figure";
 import {
   areZonesContinuous,
+  getNumberOfHeadersToInsert,
   getZoneArea,
   isConsecutive,
   isEqual,
@@ -270,20 +271,17 @@ export const NOT_ALL_VISIBLE_COLS_SELECTED = (env: SpreadsheetChildEnv) => {
 export const INSERT_ROWS_BEFORE_ACTION = (env: SpreadsheetChildEnv) => {
   const activeRows = env.model.getters.getActiveRows();
   let row: number;
-  let quantity: number;
   if (activeRows.size) {
     row = largeMin([...activeRows]);
-    quantity = activeRows.size;
   } else {
     const zone = env.model.getters.getSelectedZones()[0];
     row = zone.top;
-    quantity = zone.bottom - zone.top + 1;
   }
   env.model.dispatch("ADD_COLUMNS_ROWS", {
     sheetId: env.model.getters.getActiveSheetId(),
     position: "before",
     base: row,
-    quantity,
+    quantity: getNumberOfHeadersToInsert(env.model.getters, "ROW"),
     dimension: "ROW",
   });
 };
@@ -291,20 +289,17 @@ export const INSERT_ROWS_BEFORE_ACTION = (env: SpreadsheetChildEnv) => {
 export const INSERT_ROWS_AFTER_ACTION = (env: SpreadsheetChildEnv) => {
   const activeRows = env.model.getters.getActiveRows();
   let row: number;
-  let quantity: number;
   if (activeRows.size) {
     row = largeMax([...activeRows]);
-    quantity = activeRows.size;
   } else {
     const zone = env.model.getters.getSelectedZones()[0];
     row = zone.bottom;
-    quantity = zone.bottom - zone.top + 1;
   }
   env.model.dispatch("ADD_COLUMNS_ROWS", {
     sheetId: env.model.getters.getActiveSheetId(),
     position: "after",
     base: row,
-    quantity,
+    quantity: getNumberOfHeadersToInsert(env.model.getters, "ROW"),
     dimension: "ROW",
   });
 };
@@ -312,42 +307,36 @@ export const INSERT_ROWS_AFTER_ACTION = (env: SpreadsheetChildEnv) => {
 export const INSERT_COLUMNS_BEFORE_ACTION = (env: SpreadsheetChildEnv) => {
   const activeCols = env.model.getters.getActiveCols();
   let column: number;
-  let quantity: number;
   if (activeCols.size) {
     column = largeMin([...activeCols]);
-    quantity = activeCols.size;
   } else {
     const zone = env.model.getters.getSelectedZones()[0];
     column = zone.left;
-    quantity = zone.right - zone.left + 1;
   }
   env.model.dispatch("ADD_COLUMNS_ROWS", {
     sheetId: env.model.getters.getActiveSheetId(),
     position: "before",
     dimension: "COL",
     base: column,
-    quantity,
+    quantity: getNumberOfHeadersToInsert(env.model.getters, "COL"),
   });
 };
 
 export const INSERT_COLUMNS_AFTER_ACTION = (env: SpreadsheetChildEnv) => {
   const activeCols = env.model.getters.getActiveCols();
   let column: number;
-  let quantity: number;
   if (activeCols.size) {
     column = largeMax([...activeCols]);
-    quantity = activeCols.size;
   } else {
     const zone = env.model.getters.getSelectedZones()[0];
     column = zone.right;
-    quantity = zone.right - zone.left + 1;
   }
   env.model.dispatch("ADD_COLUMNS_ROWS", {
     sheetId: env.model.getters.getActiveSheetId(),
     position: "after",
     dimension: "COL",
     base: column,
-    quantity,
+    quantity: getNumberOfHeadersToInsert(env.model.getters, "COL"),
   });
 };
 
@@ -614,7 +603,12 @@ export const CAN_INSERT_HEADER = (env: SpreadsheetChildEnv, dimension: Dimension
   const sheetId = env.model.getters.getActiveSheetId();
   const zone = env.model.getters.getSelectedZone();
   const allSheetSelected = isEqual(zone, env.model.getters.getSheetZone(sheetId));
-  return isConsecutive(activeHeaders) && (ortogonalActiveHeaders.size === 0 || allSheetSelected);
+  const numberOfHeadersToInsert = getNumberOfHeadersToInsert(env.model.getters, dimension);
+  return (
+    isConsecutive(activeHeaders) &&
+    (ortogonalActiveHeaders.size === 0 || allSheetSelected) &&
+    numberOfHeadersToInsert > 0
+  );
 };
 
 export const CREATE_OR_REMOVE_FILTER_ACTION: ActionSpec = {

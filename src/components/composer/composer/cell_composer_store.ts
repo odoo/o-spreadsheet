@@ -20,9 +20,9 @@ import {
   Command,
   Direction,
   Format,
+  isMatrix,
   Locale,
   RemoveColumnsRowsCommand,
-  isMatrix,
 } from "../../../types";
 import { AbstractComposerStore } from "./abstract_composer_store";
 
@@ -260,13 +260,19 @@ export class CellComposerStore extends AbstractComposerStore {
     const missingRows = this.row + evaluated[0].length - numberOfRows;
     const missingCols = this.col + evaluated.length - numberOfCols;
 
+    const allowedRows = this.getters.getAllowedQuantityForAddingHeaders(this.sheetId, "ROW");
+    const allowedCols = this.getters.getAllowedQuantityForAddingHeaders(this.sheetId, "COL");
+    if (missingRows > allowedRows || missingCols > allowedCols) {
+      return;
+    }
+
     if (missingCols > 0) {
       this.model.dispatch("ADD_COLUMNS_ROWS", {
         sheetId: this.sheetId,
         dimension: "COL",
         base: numberOfCols - 1,
         position: "after",
-        quantity: missingCols + 20,
+        quantity: Math.min(missingCols + 20, allowedCols),
       });
     }
     if (missingRows > 0) {
@@ -275,7 +281,7 @@ export class CellComposerStore extends AbstractComposerStore {
         dimension: "ROW",
         base: numberOfRows - 1,
         position: "after",
-        quantity: missingRows + 50,
+        quantity: Math.min(missingRows + 50, allowedRows),
       });
     }
   }
