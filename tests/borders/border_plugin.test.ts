@@ -9,6 +9,7 @@ import {
   deleteColumns,
   deleteRows,
   paste,
+  redo,
   selectCell,
   setAnchorCorner,
   setBorders,
@@ -760,6 +761,61 @@ describe("Grid manipulation", () => {
     setZoneBorders(model, { position: "right" }, ["Z1:Z6"]);
     deleteColumns(model, ["Z"]);
     expect(model.exportData().borders).toEqual({});
+  });
+
+  test("Removing rows removes their borders on the right edge of the sheet", () => {
+    const model = new Model();
+    setZoneBorders(model, { position: "all" }, ["Z2:Z4"]);
+    deleteRows(model, [1, 2, 3]);
+    // the top border of Z2 was also the bottom border of Z1
+    expect(getBorder(model, "Z1")).toEqual({ bottom: DEFAULT_BORDER_DESC });
+    expect(getBorder(model, "Z2")).toEqual({ top: DEFAULT_BORDER_DESC });
+    expect(getBorder(model, "Z3")).toBeNull();
+    expect(getBorder(model, "Z4")).toBeNull();
+  });
+
+  test("Removing columns removes their borders on the bottom edge of the sheet", () => {
+    const model = new Model();
+    setZoneBorders(model, { position: "all" }, ["B100:D100"]);
+    deleteColumns(model, ["B", "C", "D"]);
+    // the left border of B100 was also the right border of A100
+    expect(getBorder(model, "A100")).toEqual({ right: DEFAULT_BORDER_DESC });
+    expect(getBorder(model, "B100")).toEqual({ left: DEFAULT_BORDER_DESC });
+    expect(getBorder(model, "C100")).toBeNull();
+    expect(getBorder(model, "D100")).toBeNull();
+  });
+
+  test("Removing columns just before the last one keeps the border of the last column", () => {
+    const model = new Model();
+    setZoneBorders(model, { position: "left" }, ["Z1"]);
+    deleteColumns(model, ["X", "Y"]);
+    expect(getBorder(model, "X1")).toEqual({ left: DEFAULT_BORDER_DESC });
+  });
+
+  test("Removing non-consecutive columns shifts the borders of the kept columns", () => {
+    const b = DEFAULT_BORDER_DESC;
+    const model = new Model();
+    setZoneBorders(model, { position: "external" }, ["D1"]);
+    setZoneBorders(model, { position: "external" }, ["H1"]);
+    deleteColumns(model, ["A", "F", "B"]);
+    expect(getBorder(model, "B1")).toEqual({ top: b, bottom: b, left: b, right: b });
+    expect(getBorder(model, "E1")).toEqual({ top: b, bottom: b, left: b, right: b });
+    expect(getBorder(model, "H1")).toBeNull();
+  });
+
+  test("Borders of removed headers can be restored with undo", () => {
+    const model = new Model();
+    setZoneBorders(model, { position: "all" }, ["B2:C3"]);
+    const borders = model.exportData().sheets[0].borders;
+    deleteColumns(model, ["B", "C"]);
+    addRows(model, "after", 1, 1);
+    const bordersAfter = model.exportData().sheets[0].borders;
+    undo(model);
+    undo(model);
+    expect(model.exportData().sheets[0].borders).toEqual(borders);
+    redo(model);
+    redo(model);
+    expect(model.exportData().sheets[0].borders).toEqual(bordersAfter);
   });
 
   test("Removing bottom two row removes bottom border", () => {

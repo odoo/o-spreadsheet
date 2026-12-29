@@ -2,7 +2,6 @@ import { DEFAULT_BORDER_DESC } from "../../constants";
 import {
   deepEquals,
   getItemId,
-  groupConsecutive,
   groupItemIdsByZones,
   isDefined,
   range,
@@ -20,6 +19,7 @@ import {
   Color,
   CommandResult,
   CoreCommand,
+  Dimension,
   ExcelCellData,
   ExcelWorkbookData,
   HeaderIndex,
@@ -112,60 +112,7 @@ export class BordersPlugin extends CorePlugin<BordersPluginState> implements Bor
         this.clearBorders(cmd.sheetId, cmd.target);
         break;
       case "REMOVE_COLUMNS_ROWS":
-        const elements = [...cmd.elements].sort((a, b) => b - a);
-        for (const group of groupConsecutive(elements)) {
-          if (cmd.dimension === "COL") {
-            if (group[0] >= this.getters.getNumberCols(cmd.sheetId)) {
-              for (let row: HeaderIndex = 0; row < this.getters.getNumberRows(cmd.sheetId); row++) {
-                this.history.update(
-                  "borders",
-                  cmd.sheetId,
-                  group[0] + 1,
-                  row,
-                  "vertical",
-                  undefined
-                );
-              }
-            }
-            if (group[group.length - 1] === 0) {
-              for (let row: HeaderIndex = 0; row < this.getters.getNumberRows(cmd.sheetId); row++) {
-                this.history.update("borders", cmd.sheetId, 0, row, "vertical", undefined);
-              }
-            }
-            const zone = this.getters.getColsZone(
-              cmd.sheetId,
-              group[group.length - 1] + 1,
-              group[0]
-            );
-            this.clearInsideBorders(cmd.sheetId, [zone]);
-            this.shiftBordersHorizontally(cmd.sheetId, group[0] + 1, -group.length);
-          } else {
-            if (group[0] >= this.getters.getNumberRows(cmd.sheetId)) {
-              for (let col = 0; col < this.getters.getNumberCols(cmd.sheetId); col++) {
-                this.history.update(
-                  "borders",
-                  cmd.sheetId,
-                  col,
-                  group[0] + 1,
-                  "horizontal",
-                  undefined
-                );
-              }
-            }
-            if (group[group.length - 1] === 0) {
-              for (let col = 0; col < this.getters.getNumberCols(cmd.sheetId); col++) {
-                this.history.update("borders", cmd.sheetId, col, 0, "horizontal", undefined);
-              }
-            }
-            const zone = this.getters.getRowsZone(
-              cmd.sheetId,
-              group[group.length - 1] + 1,
-              group[0]
-            );
-            this.clearInsideBorders(cmd.sheetId, [zone]);
-            this.shiftBordersVertically(cmd.sheetId, group[0] + 1, -group.length);
-          }
-        }
+        this.removeHeaders(cmd.sheetId, cmd.dimension, cmd.elements);
         break;
       case "ADD_COLUMNS_ROWS":
         if (cmd.dimension === "COL") {
@@ -223,6 +170,85 @@ export class BordersPlugin extends CorePlugin<BordersPluginState> implements Bor
       rowBelowInsertion = cmd.base + cmd.quantity + 1;
     }
     this.ensureRowBorderContinuity(cmd.sheetId, rowAboveInsertion, rowBelowInsertion);
+  }
+
+  /**
+   * Rebuild the borders of a sheet without the removed headers.
+   * The sheet size has already been updated at this point.
+   */
+  private removeHeaders(sheetId: UID, dimension: Dimension, elements: HeaderIndex[]) {
+    const borders = this.borders[sheetId];
+    if (!borders) {
+      return;
+    }
+    const removed = new Set(elements);
+    const oldSize = this.getters.getNumberHeaders(sheetId, dimension) + elements.length;
+    const newIndexes = this.getIndexesAfterRemoval(removed, oldSize);
+    // `leading` is the side shared with the previous header, `inner` is the other one
+    const [leading, inner] =
+      dimension === "COL"
+        ? (["vertical", "horizontal"] as const)
+        : (["horizontal", "vertical"] as const);
+
+    const newBorders: (BorderDescription[] | undefined)[] = [];
+    const setSide = (
+      col: HeaderIndex,
+      row: HeaderIndex,
+      side: "vertical" | "horizontal",
+      border: BorderDescr
+    ) => {
+      const column = (newBorders[col] ??= []);
+      column[row] = { ...column[row], [side]: border };
+    };
+    // Headers are visited in ascending order: the leading side of a kept header
+    // replaces the one left by the removed headers just before it.
+    for (const col of this.getColumnsWithBorders(sheetId)) {
+      for (const rowIndex in borders[col]) {
+        const row = parseInt(rowIndex, 10);
+        const border = borders[col]?.[row];
+        const index = dimension === "COL" ? col : row;
+        const newIndex = newIndexes[index];
+        if (!border || newIndex === undefined) {
+          continue;
+        }
+        const newCol = dimension === "COL" ? newIndex : col;
+        const newRow = dimension === "COL" ? row : newIndex;
+        const leadingBorder = border[leading];
+        if (leadingBorder) {
+          setSide(newCol, newRow, leading, leadingBorder);
+        }
+        const innerBorder = border[inner];
+        if (innerBorder && !removed.has(index)) {
+          setSide(newCol, newRow, inner, innerBorder);
+        }
+      }
+    }
+    this.history.update("borders", sheetId, newBorders);
+  }
+
+  /**
+   * Map each header index to its index after the removal.
+   * The first header of a removed group is mapped as well, because its leading
+   * border is also the trailing border of the previous header, which is kept.
+   */
+  private getIndexesAfterRemoval(
+    removed: Set<HeaderIndex>,
+    oldSize: number
+  ): (HeaderIndex | undefined)[] {
+    const newIndexes: (HeaderIndex | undefined)[] = [];
+    let removedCount = 0;
+    // `oldSize` is included: it holds the trailing border of the last header
+    for (let index = 0; index <= oldSize; index++) {
+      const isPreviousRemoved = removed.has(index - 1);
+      if (removed.has(index)) {
+        newIndexes[index] = index === 0 || isPreviousRemoved ? undefined : index - removedCount;
+        removedCount++;
+      } else {
+        const isRemovedSheetEdge = index === oldSize && isPreviousRemoved;
+        newIndexes[index] = isRemovedSheetEdge ? undefined : index - removedCount;
+      }
+    }
+    return newIndexes;
   }
 
   // ---------------------------------------------------------------------------
@@ -334,7 +360,7 @@ export class BordersPlugin extends CorePlugin<BordersPluginState> implements Bor
   /**
    * Get all the rows which contains at least a border
    */
-  private getRowsWithBorders(sheetId: UID): number[] {
+  private getRowsWithBorders(sheetId: UID): HeaderIndex[] {
     const sheetBorders = this.borders[sheetId]?.filter(isDefined);
     if (!sheetBorders) {
       return [];
@@ -363,7 +389,7 @@ export class BordersPlugin extends CorePlugin<BordersPluginState> implements Bor
    * Move borders of a sheet horizontally.
    * @param sheetId
    * @param start starting column (included)
-   * @param delta how much borders will be moved (negative if moved to the left)
+   * @param delta how much borders will be moved to the right
    */
   private shiftBordersHorizontally(
     sheetId: UID,
@@ -375,14 +401,9 @@ export class BordersPlugin extends CorePlugin<BordersPluginState> implements Bor
     if (!borders) {
       return;
     }
-    if (delta < 0) {
-      this.moveBordersOfColumn(sheetId, start, delta, "vertical", {
-        destructive: false,
-      });
-    }
     this.getColumnsWithBorders(sheetId)
       .filter((col) => col >= start)
-      .sort((a, b) => (delta < 0 ? a - b : b - a)) // start by the end when moving up
+      .sort((a, b) => b - a) // start by the end to not overwrite borders
       .forEach((col) => {
         if ((col === start && moveFirstLeftBorder) || col !== start) {
           this.moveBordersOfColumn(sheetId, col, delta, "vertical");
@@ -395,7 +416,7 @@ export class BordersPlugin extends CorePlugin<BordersPluginState> implements Bor
    * Move borders of a sheet vertically.
    * @param sheetId
    * @param start starting row (included)
-   * @param delta how much borders will be moved (negative if moved to the above)
+   * @param delta how much borders will be moved down
    */
   private shiftBordersVertically(
     sheetId: UID,
@@ -407,14 +428,9 @@ export class BordersPlugin extends CorePlugin<BordersPluginState> implements Bor
     if (!borders) {
       return;
     }
-    if (delta < 0) {
-      this.moveBordersOfRow(sheetId, start, delta, "horizontal", {
-        destructive: false,
-      });
-    }
     this.getRowsWithBorders(sheetId)
       .filter((row) => row >= start)
-      .sort((a, b) => (delta < 0 ? a - b : b - a)) // start by the end when moving up
+      .sort((a, b) => b - a) // start by the end to not overwrite borders
       .forEach((row) => {
         if ((row === start && moveFirstTopBorder) || row !== start) {
           this.moveBordersOfRow(sheetId, row, delta, "horizontal");
@@ -425,75 +441,52 @@ export class BordersPlugin extends CorePlugin<BordersPluginState> implements Bor
 
   /**
    * Moves the borders (left if `vertical` or top if `horizontal` depending on
-   * `borderDirection`) of all cells in an entire row `delta` rows to the right
-   * (`delta` > 0) or to the left (`delta` < 0).
+   * `borderDirection`) of all cells in an entire row `delta` rows down.
    * Note that as the left of a cell is the right of the cell-1, if the left is
    * moved the right is also moved. However, if `horizontal`, the bottom border
    * is not moved.
-   * It does it by replacing the target border by the moved border. If the
-   * argument `destructive` is given false, the target border is preserved if
-   * the moved border is empty
+   * It does it by replacing the target border by the moved border.
    */
   private moveBordersOfRow(
     sheetId: UID,
     row: HeaderIndex,
     delta: number,
-    borderDirection: "vertical" | "horizontal",
-    { destructive }: { destructive: boolean } = { destructive: true }
+    borderDirection: "vertical" | "horizontal"
   ) {
     const borders = this.borders[sheetId];
     if (!borders) {
       return;
     }
     this.getColumnsWithBorders(sheetId).forEach((col) => {
-      const targetBorder = borders[col]?.[row + delta]?.[borderDirection];
       const movedBorder = borders[col]?.[row]?.[borderDirection];
-      this.history.update(
-        "borders",
-        sheetId,
-        col,
-        row + delta,
-        borderDirection,
-        destructive ? movedBorder : movedBorder || targetBorder
-      );
-      this.history.update("borders", sheetId, col, row, borderDirection, undefined);
+      this.setBorderSide(sheetId, col, row + delta, borderDirection, movedBorder);
+      this.setBorderSide(sheetId, col, row, borderDirection, undefined);
     });
   }
 
   /**
    * Moves the borders (left if `vertical` or top if `horizontal` depending on
-   * `borderDirection`) of all cells in an entire column `delta` columns below
-   * (`delta` > 0) or above (`delta` < 0).
+   * `borderDirection`) of all cells in an entire column `delta` columns to the
+   * right.
    * Note that as the top of a cell is the bottom of the cell-1, if the top is
    * moved the bottom is also moved. However, if `vertical`, the right border
    * is not moved.
-   * It does it by replacing the target border by the moved border. If the
-   * argument `destructive` is given false, the target border is preserved if
-   * the moved border is empty
+   * It does it by replacing the target border by the moved border.
    */
   private moveBordersOfColumn(
     sheetId: UID,
     col: HeaderIndex,
     delta: number,
-    borderDirection: "vertical" | "horizontal",
-    { destructive }: { destructive: boolean } = { destructive: true }
+    borderDirection: "vertical" | "horizontal"
   ) {
     const borders = this.borders[sheetId];
     if (!borders) {
       return;
     }
     this.getRowsRange(sheetId).forEach((row) => {
-      const targetBorder = borders[col + delta]?.[row]?.[borderDirection];
       const movedBorder = borders[col]?.[row]?.[borderDirection];
-      this.history.update(
-        "borders",
-        sheetId,
-        col + delta,
-        row,
-        borderDirection,
-        destructive ? movedBorder : movedBorder || targetBorder
-      );
-      this.history.update("borders", sheetId, col, row, borderDirection, undefined);
+      this.setBorderSide(sheetId, col + delta, row, borderDirection, movedBorder);
+      this.setBorderSide(sheetId, col, row, borderDirection, undefined);
     });
   }
 
@@ -508,17 +501,45 @@ export class BordersPlugin extends CorePlugin<BordersPluginState> implements Bor
     border?: Border,
     override = true
   ) {
-    if (override || !this.borders?.[sheetId]?.[col]?.[row]?.vertical) {
-      this.history.update("borders", sheetId, col, row, "vertical", border?.left);
+    const setSide = (
+      sideCol: HeaderIndex,
+      sideRow: HeaderIndex,
+      side: "vertical" | "horizontal",
+      value: BorderDescr | undefined
+    ) => {
+      if (override || !this.borders[sheetId]?.[sideCol]?.[sideRow]?.[side]) {
+        this.setBorderSide(sheetId, sideCol, sideRow, side, value);
+      }
+    };
+    setSide(col, row, "vertical", border?.left);
+    setSide(col, row, "horizontal", border?.top);
+    setSide(col + 1, row, "vertical", border?.right);
+    setSide(col, row + 1, "horizontal", border?.bottom);
+  }
+
+  /**
+   * Set or remove one side of a cell, without leaving empty entries behind.
+   */
+  private setBorderSide(
+    sheetId: UID,
+    col: HeaderIndex,
+    row: HeaderIndex,
+    side: "vertical" | "horizontal",
+    value: BorderDescr | undefined
+  ) {
+    if (value) {
+      this.history.update("borders", sheetId, col, row, side, value);
+      return;
     }
-    if (override || !this.borders?.[sheetId]?.[col]?.[row]?.horizontal) {
-      this.history.update("borders", sheetId, col, row, "horizontal", border?.top);
+    const current = this.borders[sheetId]?.[col]?.[row];
+    if (!current?.[side]) {
+      return;
     }
-    if (override || !this.borders?.[sheetId]?.[col + 1]?.[row]?.vertical) {
-      this.history.update("borders", sheetId, col + 1, row, "vertical", border?.right);
-    }
-    if (override || !this.borders?.[sheetId]?.[col]?.[row + 1]?.horizontal) {
-      this.history.update("borders", sheetId, col, row + 1, "horizontal", border?.bottom);
+    const otherSide = side === "vertical" ? "horizontal" : "vertical";
+    if (current[otherSide]) {
+      this.history.update("borders", sheetId, col, row, side, undefined);
+    } else {
+      this.history.update("borders", sheetId, col, row, undefined);
     }
   }
 
@@ -528,26 +549,15 @@ export class BordersPlugin extends CorePlugin<BordersPluginState> implements Bor
   private clearBorders(sheetId: UID, zones: Zone[]) {
     for (const zone of recomputeZones(zones)) {
       for (let row = zone.top; row <= zone.bottom; row++) {
-        this.history.update("borders", sheetId, zone.right + 1, row, "vertical", undefined);
+        this.setBorderSide(sheetId, zone.right + 1, row, "vertical", undefined);
         for (let col = zone.left; col <= zone.right; col++) {
-          this.history.update("borders", sheetId, col, row, undefined);
+          if (this.borders[sheetId]?.[col]?.[row]) {
+            this.history.update("borders", sheetId, col, row, undefined);
+          }
         }
       }
       for (let col = zone.left; col <= zone.right; col++) {
-        this.history.update("borders", sheetId, col, zone.bottom + 1, "horizontal", undefined);
-      }
-    }
-  }
-
-  /**
-   * Remove the borders inside of a zone
-   */
-  private clearInsideBorders(sheetId: UID, zones: Zone[]) {
-    for (const zone of zones) {
-      for (let row = zone.top; row <= zone.bottom; row++) {
-        for (let col = zone.left; col <= zone.right; col++) {
-          this.history.update("borders", sheetId, col, row, undefined);
-        }
+        this.setBorderSide(sheetId, col, zone.bottom + 1, "horizontal", undefined);
       }
     }
   }
