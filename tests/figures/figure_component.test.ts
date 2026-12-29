@@ -1110,7 +1110,7 @@ describe("figures", () => {
       expect(model.getters.getChartDefinition(chartIds[0])).toMatchObject({
         dataSource: {
           dataSets: [{ dataRange: "Sheet1!B1:B4" }],
-          labelRange: "Sheet1!A2:A4",
+          labelRanges: ["Sheet1!A2:A4"],
         },
       });
     });

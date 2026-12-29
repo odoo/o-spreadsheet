@@ -61,7 +61,7 @@ interface ChartDataInput {
     dataSetId?: UID;
     type?: "bar" | "line"; // for combo charts
   })[];
-  labelRange?: string;
+  labelRanges?: string[];
   dataSetsHaveTitle?: boolean;
 }
 
@@ -71,7 +71,6 @@ interface ChartDataOutput {
 }
 
 export function toChartDataSource(args: ChartDataInput): ChartDataOutput {
-  const { labelRange } = args;
   const dataSets =
     args.dataSets?.map((dataSet, i) => ({
       ...dataSet,
@@ -91,10 +90,10 @@ export function toChartDataSource(args: ChartDataInput): ChartDataOutput {
     },
     dataSetStyles,
   };
-  if ("labelRange" in args) {
+  if (args.labelRanges?.length) {
     result.dataSource = {
       ...result.dataSource,
-      labelRange,
+      labelRanges: [...(result.dataSource.labelRanges ?? []), ...args.labelRanges],
     };
   }
   return result;
@@ -252,4 +251,6 @@ export const GENERAL_CHART_CREATION_CONTEXT: Required<ChartCreationContext> = {
     lowerInflectionPoint: { type: "number", value: "100", operator: "<=" },
     upperInflectionPoint: { type: "number", value: "200", operator: "<=" },
   },
+  groupByParentCategories: false,
+  mergeGroups: false,
 };
