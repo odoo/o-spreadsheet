@@ -5,12 +5,14 @@ import {
   iterateItemIdsPositions,
   mapToId,
 } from "../../helpers/data_normalization";
+import { BorderDescrInternal, EMPTY_BORDER, HeaderBorders } from "../../helpers/header_borders";
 import {
   deepCopy,
   deepEquals,
   groupConsecutive,
   isDefined,
   isObjectEmptyRecursive,
+  range,
   rangeIterator,
 } from "../../helpers/misc";
 import { recomputeZones } from "../../helpers/recompute_zones";
@@ -33,6 +35,7 @@ import {
   CellPosition,
   Color,
   Column,
+  Dimension,
   HeaderIndex,
   UID,
   Zone,
@@ -42,9 +45,6 @@ import { CorePlugin } from "../core_plugin";
 import { defaultValue } from "./default";
 import { MergePlugin } from "./merge";
 
-type BorderDescrEmpty = BorderDescr | { style: "empty"; color: Color };
-export type BorderDescrInternal = { internal: "internal" | "external" | "both" } & BorderDescrEmpty;
-
 interface BordersPluginState {
   readonly bordersTop: Record<UID, Column<BorderDescrInternal>[] | undefined>;
   readonly bordersLeft: Record<UID, Column<BorderDescrInternal>[] | undefined>;
@@ -53,12 +53,6 @@ interface BordersPluginState {
 }
 
 // Private helpers
-const EMPTY_BORDER: BorderDescrInternal = Object.freeze({
-  style: "empty",
-  color: "",
-  internal: "both",
-});
-
 function internal(
   border: BorderDescrInternal | BorderDescr | undefined | null
 ): BorderDescrInternal {
@@ -156,6 +150,25 @@ function keepSide(
   return { ...border, internal: side };
 }
 
+/**
+ * Border between two headers: the right (or bottom) border of the previous one
+ * and the left (or top) border of the next one.
+ */
+function joinBorders(
+  previous: BorderDescrInternal | undefined,
+  next: BorderDescrInternal | undefined
+): BorderDescrInternal | undefined {
+  return mergeSides(keepSide(previous, "external"), keepSide(next, "internal"));
+}
+
+/**
+ * The left border of a column is also the right border of the previous one, and
+ * the top border of a row is also the bottom border of the previous one.
+ */
+function isBetweenHeaders(borderType: "LEFT" | "TOP", dimension: Dimension): boolean {
+  return borderType === (dimension === "COL" ? "LEFT" : "TOP");
+}
+
 function leftCol(zone: Zone): Zone {
   return { left: zone.left, right: zone.left, top: zone.top, bottom: zone.bottom };
 }
@@ -202,29 +215,28 @@ export class BordersPlugin
   };
 
   private onRemoveColumnsRows(cmd: RemoveColumnsRowsCommand) {
-    const elements = [...cmd.elements].sort((a, b) => b - a);
-    for (const group of groupConsecutive(elements)) {
-      if (cmd.dimension === "COL") {
-        const zone = this.getters.getColsZone(cmd.sheetId, group[group.length - 1], group[0]);
-        this.clearBorders(cmd.sheetId, [zone]);
-        for (const element of group) {
-          if (this.defaultLeft[cmd.sheetId]?.colDefault?.[element]?.internal !== "external") {
-            this.history.update("defaultLeft", cmd.sheetId, "colDefault", element, undefined);
-          }
-          this.history.update("defaultTop", cmd.sheetId, "colDefault", element, undefined);
-        }
-        this.shiftBordersHorizontally(cmd.sheetId, group[0] + 1, -group.length);
-      } else {
-        const zone = this.getters.getRowsZone(cmd.sheetId, group[group.length - 1], group[0]);
-        this.clearBorders(cmd.sheetId, [zone]);
-        for (const element of group) {
-          this.history.update("defaultLeft", cmd.sheetId, "rowDefault", element, undefined);
-          if (this.defaultTop[cmd.sheetId]?.rowDefault?.[element]?.internal !== "external") {
-            this.history.update("defaultTop", cmd.sheetId, "rowDefault", element, undefined);
-          }
-        }
-        this.shiftBordersVertically(cmd.sheetId, group[0] + 1, -group.length);
+    const { sheetId, dimension, elements } = cmd;
+    // Start from the end: removing headers moves the following ones
+    const groups = groupConsecutive([...elements].sort((a, b) => b - a));
+    for (const borderType of ["LEFT", "TOP"] as const) {
+      const borders = this.copyBorders(borderType, sheetId, dimension);
+      if (!borders) {
+        continue;
       }
+      const lines = this.getLines(borderType, sheetId, dimension);
+      for (const group of groups) {
+        const start = group[group.length - 1];
+        const next = group[0] + 1;
+        if (start > 0 && isBetweenHeaders(borderType, dimension)) {
+          // `next` now follows the header before `start`: they share the same border
+          const joinedBorders = lines.map((line) =>
+            joinBorders(borders.get(start, line), borders.get(next, line))
+          );
+          lines.forEach((line, i) => borders.set(next, line, joinedBorders[i]));
+        }
+        borders.remove(start, group.length);
+      }
+      this.saveBorders(borderType, sheetId, borders);
     }
   }
 
@@ -234,6 +246,44 @@ export class BordersPlugin
     } else {
       this.handleAddRows(cmd);
     }
+  }
+
+  private copyBorders(
+    borderType: "LEFT" | "TOP",
+    sheetId: UID,
+    dimension: Dimension
+  ): HeaderBorders | undefined {
+    const cells = this[borderType === "LEFT" ? "bordersLeft" : "bordersTop"][sheetId];
+    const defaults = this[borderType === "LEFT" ? "defaultLeft" : "defaultTop"][sheetId];
+    if (!cells && !defaults) {
+      return undefined;
+    }
+    return new HeaderBorders(dimension, cells, defaults);
+  }
+
+  private saveBorders(borderType: "LEFT" | "TOP", sheetId: UID, borders: HeaderBorders) {
+    const { cells, sheetDefault, colDefault, rowDefault } = borders;
+    this.history.update(borderType === "LEFT" ? "bordersLeft" : "bordersTop", sheetId, cells);
+    this.history.update(borderType === "LEFT" ? "defaultLeft" : "defaultTop", sheetId, {
+      sheetDefault,
+      colDefault,
+      rowDefault,
+    });
+  }
+
+  /**
+   * Get the rows when columns are added or removed, the columns otherwise.
+   * The default borders come first, as the other ones are compared to them.
+   */
+  private getLines(
+    borderType: "LEFT" | "TOP",
+    sheetId: UID,
+    dimension: Dimension
+  ): (HeaderIndex | "default")[] {
+    const size = this.getters.getNumberHeaders(sheetId, dimension === "COL" ? "ROW" : "COL");
+    // The bottom (or right) borders of the sheet are stored in one more line
+    const numberOfLines = isBetweenHeaders(borderType, dimension) ? size : size + 1;
+    return ["default", ...range(0, numberOfLines)];
   }
 
   private onDeleteSheet(cmd: { sheetId: UID }) {

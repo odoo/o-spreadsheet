@@ -9,7 +9,8 @@ import {
 import { DEFAULT_BORDER_DESC } from "../../src/constants";
 import { getClipboardDataPositions } from "../../src/helpers/clipboard/clipboard_helpers";
 import { toCartesian, toXC } from "../../src/helpers/coordinates";
-import { toZone, zoneToXc } from "../../src/helpers/zones";
+import { range } from "../../src/helpers/misc";
+import { positions, toZone, zoneToXc } from "../../src/helpers/zones";
 import { clipboardHandlersRegistries } from "../../src/registries/clipboard_handlers_registries";
 import {
   activateSheet,
@@ -64,6 +65,12 @@ const TEST_BORDERS: Border[] = [
 
 function getCellBorder(model: Model, xc: string, sheetId: UID = model.getters.getActiveSheetId()) {
   return model.getters.getCellBorder({ sheetId, ...toCartesian(xc) });
+}
+
+function expectBorders(model: Model, xc: string, border: Border | null) {
+  for (const { col, row } of positions(toZone(xc))) {
+    expect(getCellBorder(model, toXC(col, row))).toEqual(border);
+  }
 }
 
 describe("Default Borders", () => {
@@ -399,6 +406,70 @@ describe("Default Borders", () => {
 
       expect(getCellBorder(model, "B2")).toEqual(ALL_BORDER);
     });
+
+    test.each([
+      { columns: ["C", "D", "E"], remaining: "A1:G10" },
+      { columns: ["C", "D", "E", "F", "G", "H"], remaining: "A1:D10" },
+    ])(
+      "Removing columns $columns of a fully bordered sheet keeps the other borders",
+      ({ columns, remaining }) => {
+        const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 10 }] });
+        setZoneBorders(model, { position: "all" }, ["A1:J10"]);
+
+        deleteColumns(model, columns);
+        expectBorders(model, remaining, ALL_BORDER);
+
+        undo(model);
+        expectBorders(model, "A1:J10", ALL_BORDER);
+
+        redo(model);
+        expectBorders(model, remaining, ALL_BORDER);
+      }
+    );
+
+    test("Removing columns inside a bordered range keeps the borders of the range", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 10 }] });
+      setZoneBorders(model, { position: "all" }, ["B2:H8"]);
+
+      deleteColumns(model, ["C", "D", "E"]);
+
+      expectBorders(model, "B2:E8", ALL_BORDER);
+      expectBorders(model, "A1:G1", null);
+      expectBorders(model, "A9:G10", null);
+      expectBorders(model, "F2:G8", null);
+    });
+
+    test("Removing the last bordered column does not add borders to the next column", () => {
+      const model = new Model();
+      setZoneBorders(model, { position: "all" }, ["B2:F10"]);
+      deleteColumns(model, ["F"]);
+      expectBorders(model, "B2:E10", ALL_BORDER);
+      expectBorders(model, "F1:Y100", null);
+    });
+
+    test("Removing columns next to a bordered range keeps its right border", () => {
+      const model = new Model();
+      setZoneBorders(model, { position: "right" }, ["A1:D60"]);
+      deleteColumns(model, "EFGHIJKLMNOPQRST".split(""));
+      expectBorders(model, "D1:D60", RIGHT_BORDER);
+    });
+
+    test("Removing columns of a sheet without borders does not export borders", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 10 }] });
+
+      deleteColumns(model, ["C", "D", "E", "F", "G", "H"]);
+
+      expect(model.exportData().sheets[0].borders).toEqual({});
+    });
+
+    test("Removing columns keeps the sheet default border instead of exporting cell borders", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 10 }] });
+      setZoneBorders(model, { position: "all" }, ["A1:J10"]);
+
+      deleteColumns(model, ["C", "D", "E", "F", "G", "H"]);
+
+      expect(model.exportData().sheets[0].borders).toEqual({});
+    });
   });
 
   describe("Sheet Manipulation: Move Column", () => {
@@ -549,6 +620,70 @@ describe("Default Borders", () => {
       expect(getCellBorder(model, "A49")).toEqual(ALL_BORDER);
       expect(getCellBorder(model, "A50")).toEqual(ALL_BORDER);
       expect(getCellBorder(model, "A51")).toEqual(ALL_BORDER);
+    });
+
+    test.each([
+      { rows: [2, 3, 4], remaining: "A1:J7" },
+      { rows: [2, 3, 4, 5, 6, 7], remaining: "A1:J4" },
+    ])(
+      "Removing rows $rows of a fully bordered sheet keeps the other borders",
+      ({ rows, remaining }) => {
+        const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 10 }] });
+        setZoneBorders(model, { position: "all" }, ["A1:J10"]);
+
+        deleteRows(model, rows);
+        expectBorders(model, remaining, ALL_BORDER);
+
+        undo(model);
+        expectBorders(model, "A1:J10", ALL_BORDER);
+
+        redo(model);
+        expectBorders(model, remaining, ALL_BORDER);
+      }
+    );
+
+    test("Removing rows inside a bordered range keeps the borders of the range", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 10 }] });
+      setZoneBorders(model, { position: "all" }, ["B2:H8"]);
+
+      deleteRows(model, [2, 3, 4]);
+
+      expectBorders(model, "B2:H5", ALL_BORDER);
+      expectBorders(model, "A1:J1", null);
+      expectBorders(model, "A6:J7", null);
+      expectBorders(model, "I2:J5", null);
+    });
+
+    test("Removing the last bordered row does not add borders to the next row", () => {
+      const model = new Model();
+      setZoneBorders(model, { position: "all" }, ["B2:F10"]);
+      deleteRows(model, [9]);
+      expectBorders(model, "B2:F9", ALL_BORDER);
+      expectBorders(model, "A10:Z99", null);
+    });
+
+    test("Removing rows below a bordered range keeps its bottom border", () => {
+      const model = new Model();
+      setZoneBorders(model, { position: "bottom" }, ["A1:P10"]);
+      deleteRows(model, range(10, 60));
+      expectBorders(model, "A10:P10", BOTTOM_BORDER);
+    });
+
+    test("Removing rows of a sheet without borders does not export borders", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 10 }] });
+
+      deleteRows(model, [2, 3, 4, 5, 6, 7]);
+
+      expect(model.exportData().sheets[0].borders).toEqual({});
+    });
+
+    test("Removing rows keeps the sheet default border instead of exporting cell borders", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 10 }] });
+      setZoneBorders(model, { position: "all" }, ["A1:J10"]);
+
+      deleteRows(model, [2, 3, 4, 5, 6, 7]);
+
+      expect(model.exportData().sheets[0].borders).toEqual({});
     });
   });
 
