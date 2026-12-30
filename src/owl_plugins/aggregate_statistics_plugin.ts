@@ -116,8 +116,8 @@ export class AggregateStatisticsPlugin extends OwlPluginWithModel {
     const cells: EvaluatedCell[] = [];
 
     const recomputedZones = recomputeZones(getters.getSelectedZones(), []);
-    const heightMax = getters.getSheetSize(sheetId).numberOfRows - 1;
-    const widthMax = getters.getSheetSize(sheetId).numberOfCols - 1;
+    const heightMax = getters.getNumberRows(sheetId) - 1;
+    const widthMax = getters.getNumberCols(sheetId) - 1;
 
     for (const zone of recomputedZones) {
       for (let col = zone.left; col <= (zone.right ?? widthMax); col++) {

@@ -377,11 +377,9 @@ export class GridSelectionPlugin extends UIPlugin {
 
   getActiveCols(): Set<number> {
     const activeCols = new Set<number>();
+    const numberOfRows = this.getters.getNumberRows(this.getters.getActiveSheetId());
     for (const zone of this.gridSelection.zones) {
-      if (
-        zone.top === 0 &&
-        zone.bottom === this.getters.getNumberRows(this.getters.getActiveSheetId()) - 1
-      ) {
+      if (zone.top === 0 && zone.bottom === numberOfRows - 1) {
         for (let i = zone.left; i <= zone.right; i++) {
           activeCols.add(i);
         }
@@ -392,9 +390,9 @@ export class GridSelectionPlugin extends UIPlugin {
 
   getActiveRows(): Set<number> {
     const activeRows = new Set<number>();
-    const sheetId = this.getters.getActiveSheetId();
+    const numberOfCols = this.getters.getNumberCols(this.getters.getActiveSheetId());
     for (const zone of this.gridSelection.zones) {
-      if (zone.left === 0 && zone.right === this.getters.getNumberCols(sheetId) - 1) {
+      if (zone.left === 0 && zone.right === numberOfCols - 1) {
         for (let i = zone.top; i <= zone.bottom; i++) {
           activeRows.add(i);
         }
@@ -707,12 +705,13 @@ export class GridSelectionPlugin extends UIPlugin {
     for (const element of toRemove) {
       originalSize[element] = this.getters.getHeaderSize(cmd.sheetId, cmd.dimension, element);
     }
+    const { numberOfCols, numberOfRows } = this.getters.getSheetSize(cmd.sheetId);
     const target = [
       {
         left: isCol ? start + deltaCol : 0,
-        right: isCol ? end + deltaCol : this.getters.getNumberCols(cmd.sheetId) - 1,
+        right: isCol ? end + deltaCol : numberOfCols - 1,
         top: !isCol ? start + deltaRow : 0,
-        bottom: !isCol ? end + deltaRow : this.getters.getNumberRows(cmd.sheetId) - 1,
+        bottom: !isCol ? end + deltaRow : numberOfRows - 1,
       },
     ];
 
@@ -721,9 +720,9 @@ export class GridSelectionPlugin extends UIPlugin {
     const pasteTarget = [
       {
         left: isCol ? base : 0,
-        right: isCol ? base + thickness - 1 : this.getters.getNumberCols(cmd.sheetId) - 1,
+        right: isCol ? base + thickness - 1 : numberOfCols - 1,
         top: !isCol ? base : 0,
-        bottom: !isCol ? base + thickness - 1 : this.getters.getNumberRows(cmd.sheetId) - 1,
+        bottom: !isCol ? base + thickness - 1 : numberOfRows - 1,
       },
     ];
 

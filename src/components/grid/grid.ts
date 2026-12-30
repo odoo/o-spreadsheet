@@ -416,18 +416,9 @@ export class Grid extends OSComponent {
     "Ctrl+End": {
       fn: () => {
         const sheetId = this.model().getters.getActiveSheetId();
-        const col = this.model().getters.findVisibleHeader(
-          sheetId,
-          "COL",
-          this.model().getters.getNumberCols(sheetId) - 1,
-          0
-        )!;
-        const row = this.model().getters.findVisibleHeader(
-          sheetId,
-          "ROW",
-          this.model().getters.getNumberRows(sheetId) - 1,
-          0
-        )!;
+        const { numberOfCols, numberOfRows } = this.model().getters.getSheetSize(sheetId);
+        const col = this.model().getters.findVisibleHeader(sheetId, "COL", numberOfCols - 1, 0)!;
+        const row = this.model().getters.findVisibleHeader(sheetId, "ROW", numberOfRows - 1, 0)!;
         this.model().selection.selectCell(col, row);
       },
       allowInReadonly: true,

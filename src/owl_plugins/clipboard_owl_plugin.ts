@@ -532,22 +532,23 @@ export class ClipboardPlugin extends OwlPluginWithModel {
     col: number,
     row: number
   ) {
-    const missingRows = height + row - this.model().getters.getNumberRows(sheetId);
+    const { numberOfCols, numberOfRows } = this.model().getters.getSheetSize(sheetId);
+    const missingRows = height + row - numberOfRows;
     if (missingRows > 0) {
       this.model().dispatch("ADD_COLUMNS_ROWS", {
         dimension: "ROW",
-        base: this.model().getters.getNumberRows(sheetId) - 1,
+        base: numberOfRows - 1,
         sheetId,
         sheetName: this.model().getters.getSheetName(sheetId),
         quantity: missingRows,
         position: "after",
       });
     }
-    const missingCols = width + col - this.model().getters.getNumberCols(sheetId);
+    const missingCols = width + col - numberOfCols;
     if (missingCols > 0) {
       this.model().dispatch("ADD_COLUMNS_ROWS", {
         dimension: "COL",
-        base: this.model().getters.getNumberCols(sheetId) - 1,
+        base: numberOfCols - 1,
         sheetId,
         sheetName: this.model().getters.getSheetName(sheetId),
         quantity: missingCols,

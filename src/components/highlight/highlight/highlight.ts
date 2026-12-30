@@ -75,23 +75,15 @@ export class Highlight extends OSComponent {
     const mouseMove = (col: HeaderIndex, row: HeaderIndex) => {
       if (lastCol !== col || lastRow !== row) {
         let { left, right, top, bottom } = currentZone;
-
+        const { numberOfCols, numberOfRows } = this.model().getters.getSheetSize(activeSheetId);
         if (scrollDirection !== "horizontal") {
-          lastRow = lastRow = clip(
-            row === -1 ? lastRow : row,
-            0,
-            this.model().getters.getNumberRows(activeSheetId) - 1
-          );
+          lastRow = lastRow = clip(row === -1 ? lastRow : row, 0, numberOfRows - 1);
           top = Math.min(pivotRow, lastRow);
           bottom = Math.max(pivotRow, lastRow);
         }
 
         if (scrollDirection !== "vertical") {
-          lastCol = clip(
-            col === -1 ? lastCol : col,
-            0,
-            this.model().getters.getNumberCols(activeSheetId) - 1
-          );
+          lastCol = clip(col === -1 ? lastCol : col, 0, numberOfCols - 1);
           left = Math.min(pivotCol, lastCol);
           right = Math.max(pivotCol, lastCol);
         }
