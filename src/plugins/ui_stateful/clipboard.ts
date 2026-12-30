@@ -485,22 +485,23 @@ export class ClipboardPlugin extends UIPlugin {
     col: number,
     row: number
   ) {
-    const missingRows = height + row - this.getters.getNumberRows(sheetId);
+    const { numberOfCols, numberOfRows } = this.getters.getSheetSize(sheetId);
+    const missingRows = height + row - numberOfRows;
     if (missingRows > 0) {
       this.dispatch("ADD_COLUMNS_ROWS", {
         dimension: "ROW",
-        base: this.getters.getNumberRows(sheetId) - 1,
+        base: numberOfRows - 1,
         sheetId,
         sheetName: this.getters.getSheetName(sheetId),
         quantity: missingRows,
         position: "after",
       });
     }
-    const missingCols = width + col - this.getters.getNumberCols(sheetId);
+    const missingCols = width + col - numberOfCols;
     if (missingCols > 0) {
       this.dispatch("ADD_COLUMNS_ROWS", {
         dimension: "COL",
-        base: this.getters.getNumberCols(sheetId) - 1,
+        base: numberOfCols - 1,
         sheetId,
         sheetName: this.getters.getSheetName(sheetId),
         quantity: missingCols,

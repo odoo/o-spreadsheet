@@ -650,7 +650,7 @@ describe("Col/row default styles round-trip", () => {
 
   test("column default style survives export/import round-trip", async () => {
     // A zone taller than half the sheet rows triggers a colDefault in DefaultPlugin
-    const { numberOfRows } = model.getters.getSheetSize(sheetId);
+    const numberOfRows = model.getters.getNumberRows(sheetId);
     model.dispatch("SET_FORMATTING", {
       sheetId,
       target: [{ left: 1, right: 1, top: 0, bottom: numberOfRows - 1 }],
@@ -668,7 +668,7 @@ describe("Col/row default styles round-trip", () => {
 
   test("row default format survives export/import round-trip", async () => {
     // A zone wider than half the sheet cols triggers a rowDefault in DefaultPlugin
-    const { numberOfCols } = model.getters.getSheetSize(sheetId);
+    const numberOfCols = model.getters.getNumberCols(sheetId);
     model.dispatch("SET_FORMATTING", {
       sheetId,
       target: [{ left: 0, right: numberOfCols - 1, top: 2, bottom: 2 }],
@@ -685,7 +685,7 @@ describe("Col/row default styles round-trip", () => {
   });
 
   test("cell style overriding a column default survives export/import round-trip", async () => {
-    const { numberOfRows } = model.getters.getSheetSize(sheetId);
+    const numberOfRows = model.getters.getNumberRows(sheetId);
     // Set bold as column B default
     model.dispatch("SET_FORMATTING", {
       sheetId,
