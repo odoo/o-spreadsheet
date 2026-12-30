@@ -534,6 +534,98 @@ describe("Model resizer", () => {
       expect(model.getters.getRowSize(sheet.id, 0)).toBe(DEFAULT_CELL_HEIGHT);
     });
 
+    test.each(["before", "after"] as const)(
+      "row height is updated with the tallest cell after adding columns %s another column",
+      (position) => {
+        const model = new Model();
+        const sheetId = model.getters.getActiveSheetId();
+        setCellContent(model, "C1", "text");
+        setStyle(model, "C1", { fontSize: 36 });
+        addColumns(model, position, "A", 2);
+        setStyle(model, "E1", { fontSize: 10 });
+        expect(model.getters.getRowSize(sheetId, 0)).toBe(DEFAULT_CELL_HEIGHT);
+      }
+    );
+
+    test("row height is updated with the tallest cell after deleting columns before it", () => {
+      const model = new Model();
+      const sheetId = model.getters.getActiveSheetId();
+      setCellContent(model, "E1", "text");
+      setStyle(model, "E1", { fontSize: 36 });
+      deleteColumns(model, ["A", "C"]);
+      setStyle(model, "C1", { fontSize: 10 });
+      expect(model.getters.getRowSize(sheetId, 0)).toBe(DEFAULT_CELL_HEIGHT);
+    });
+
+    test("deleting the tallest cell along with other columns uses the next tallest cell", () => {
+      const model = new Model();
+      const sheetId = model.getters.getActiveSheetId();
+      setCellContent(model, "C1", "text");
+      setStyle(model, "C1", { fontSize: 36 });
+      setCellContent(model, "D1", "text");
+      setStyle(model, "D1", { fontSize: 24 });
+      const font24CellHeight = getDefaultCellHeight(getCell(model, "D1"));
+
+      deleteColumns(model, ["A", "C"]);
+      expect(model.getters.getRowSize(sheetId, 0)).toBe(font24CellHeight);
+
+      setStyle(model, "B1", { fontSize: 10 });
+      expect(model.getters.getRowSize(sheetId, 0)).toBe(DEFAULT_CELL_HEIGHT);
+    });
+
+    test("deleting the tallest cell uses the right column width to compute the wrapped cells height", () => {
+      const model = new Model();
+      const sheetId = model.getters.getActiveSheetId();
+      resizeColumns(model, ["F"], 1000);
+      setCellContent(model, "F1", "a long text that fits in its large column");
+      setStyle(model, "F1", { wrapping: "wrap" });
+      setCellContent(model, "B1", "text");
+      setStyle(model, "B1", { fontSize: 36 });
+
+      deleteColumns(model, ["B", "E"]);
+      expect(model.getters.getColSize(sheetId, 3)).toBe(1000);
+      expect(model.getters.getRowSize(sheetId, 0)).toBe(DEFAULT_CELL_HEIGHT);
+    });
+
+    test.each([
+      ["B2:C3", [2]],
+      ["B2:B3", [2]],
+      ["B2:B5", [2, 3, 4]],
+    ])(
+      "row height is updated when deleting rows makes the merge %s fit on a single row",
+      (mergeXc, deletedRows) => {
+        const model = new Model();
+        const sheetId = model.getters.getActiveSheetId();
+        setCellContent(model, "B2", "text");
+        setStyle(model, "B2", { fontSize: 36 });
+        const font36CellHeight = getDefaultCellHeight(getCell(model, "B2"));
+        merge(model, mergeXc);
+        expect(model.getters.getRowSize(sheetId, 1)).toBe(DEFAULT_CELL_HEIGHT);
+
+        deleteRows(model, [0, ...deletedRows]);
+        expect(model.getters.getRowSize(sheetId, 0)).toBe(font36CellHeight);
+
+        undo(model);
+        expect(model.getters.getRowSize(sheetId, 1)).toBe(DEFAULT_CELL_HEIGHT);
+      }
+    );
+
+    test("tallest cell is restored when undoing column changes", () => {
+      const model = new Model();
+      const sheetId = model.getters.getActiveSheetId();
+      setCellContent(model, "C1", "text");
+      setStyle(model, "C1", { fontSize: 36 });
+      const font36CellHeight = getDefaultCellHeight(getCell(model, "C1"));
+
+      deleteColumns(model, ["A", "C"]);
+      expect(model.getters.getRowSize(sheetId, 0)).toBe(DEFAULT_CELL_HEIGHT);
+      undo(model);
+      expect(model.getters.getRowSize(sheetId, 0)).toBe(font36CellHeight);
+
+      setStyle(model, "C1", { fontSize: 10 });
+      expect(model.getters.getRowSize(sheetId, 0)).toBe(DEFAULT_CELL_HEIGHT);
+    });
+
     test.each([
       [10, 2],
       [2, 10],
