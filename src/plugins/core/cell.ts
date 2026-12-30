@@ -747,14 +747,14 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
     const sheetZone = this.getters.getSheetZone(sheetId);
     const horizontalZone = this.getters.getRowsZone(sheetId, zone.top, zone.bottom);
     const externalHorizontalZones = recomputeZones([horizontalZone], targetZones);
-    const defaults = this.getDefaultFormatInCell(sheetId, externalHorizontalZones, {
+    let defaults = this.getDefaultFormatInCell(sheetId, externalHorizontalZones, {
       shouldUseDefaultSheet: true,
       shouldUseDefaultRow: true,
     });
     const verticalZone = this.getters.getColsZone(sheetId, zone.left, zone.right);
     const externalVerticalZones = recomputeZones([verticalZone], targetZones);
-    defaults.push(
-      ...this.getDefaultFormatInCell(sheetId, externalVerticalZones, {
+    defaults = defaults.concat(
+      this.getDefaultFormatInCell(sheetId, externalVerticalZones, {
         shouldUseDefaultSheet: true,
         shouldUseDefaultCol: true,
       })
@@ -763,8 +763,8 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
       [sheetZone],
       [horizontalZone, verticalZone, ...targetZones]
     );
-    defaults.push(
-      ...this.getDefaultFormatInCell(sheetId, externalCornerZones, { shouldUseDefaultSheet: true })
+    defaults = defaults.concat(
+      this.getDefaultFormatInCell(sheetId, externalCornerZones, { shouldUseDefaultSheet: true })
     );
     for (const [position, value] of defaults) {
       this.updateCellFormat(position, value);
@@ -899,14 +899,14 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
     const sheetZone = this.getters.getSheetZone(sheetId);
     const horizontalZone = this.getters.getRowsZone(sheetId, zone.top, zone.bottom);
     const externalHorizontalZones = recomputeZones([horizontalZone], targetZones);
-    const defaults = this.getPartialDefaultStyleInCell(sheetId, externalHorizontalZones, style, {
+    let defaults = this.getPartialDefaultStyleInCell(sheetId, externalHorizontalZones, style, {
       shouldUseDefaultSheet: true,
       shouldUseDefaultRow: true,
     });
     const verticalZone = this.getters.getColsZone(sheetId, zone.left, zone.right);
     const externalVerticalZones = recomputeZones([verticalZone], targetZones);
-    defaults.push(
-      ...this.getPartialDefaultStyleInCell(sheetId, externalVerticalZones, style, {
+    defaults = defaults.concat(
+      this.getPartialDefaultStyleInCell(sheetId, externalVerticalZones, style, {
         shouldUseDefaultSheet: true,
         shouldUseDefaultCol: true,
       })
@@ -915,8 +915,8 @@ export class CellPlugin extends CorePlugin<typeof CellPlugin, CoreState> impleme
       [sheetZone],
       [horizontalZone, verticalZone, ...targetZones]
     );
-    defaults.push(
-      ...this.getPartialDefaultStyleInCell(sheetId, externalCornerZones, style, {
+    defaults = defaults.concat(
+      this.getPartialDefaultStyleInCell(sheetId, externalCornerZones, style, {
         shouldUseDefaultSheet: true,
       })
     );
