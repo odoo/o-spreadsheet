@@ -30,10 +30,8 @@ export class CollaborativePlugin extends UIPlugin {
   }
 
   private isPositionValid(position: ClientPosition): boolean {
-    return (
-      position.row < this.getters.getNumberRows(position.sheetId) &&
-      position.col < this.getters.getNumberCols(position.sheetId)
-    );
+    const { numberOfCols, numberOfRows } = this.getters.getSheetSize(position.sheetId);
+    return position.row < numberOfRows && position.col < numberOfCols;
   }
 
   getClient(clientId: ClientId) {

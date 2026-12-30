@@ -153,14 +153,9 @@ describe.each(["chart", "image"])("Clipboard for %s figures", (type: string) => 
     paste(model, "Z100");
     const copiedFigure = model.getters.getFigure(sheetId, getCopiedFigureId())!;
     const figureUI = model.getters.getFigureUI(sheetId, copiedFigure);
-    const maxX = model.getters.getColDimensions(
-      sheetId,
-      model.getters.getNumberCols(sheetId) - 1
-    ).end;
-    const maxY = model.getters.getRowDimensions(
-      sheetId,
-      model.getters.getNumberRows(sheetId) - 1
-    ).end;
+    const { numberOfCols, numberOfRows } = model.getters.getSheetSize(sheetId);
+    const maxX = model.getters.getColDimensions(sheetId, numberOfCols - 1).end;
+    const maxY = model.getters.getRowDimensions(sheetId, numberOfRows - 1).end;
     expect(figureUI.x).toBe(maxX - copiedFigure.width);
     expect(figureUI.y).toBe(maxY - copiedFigure.height);
   });
