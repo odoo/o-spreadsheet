@@ -38,7 +38,7 @@ export const genericInputPropsDefinition = {
   alwaysShowBorder: types.boolean().optional(),
   selectContentOnFocus: types.boolean().optional(),
   resetOnBlur: types.boolean().optional(),
-  ref: types.signal().optional(),
+  ref: types.SettableSignal<HTMLInputElement | null>().optional(),
 };
 
 export class GenericInput<T extends GenericInputProps> extends Component {
