@@ -43,7 +43,7 @@ export class GridAddRowsFooter extends Component<Props, SpreadsheetChildEnv> {
 
   get addRowsPosition() {
     const activeSheetId = this.env.model.getters.getActiveSheetId();
-    const { numberOfRows } = this.env.model.getters.getSheetSize(activeSheetId);
+    const numberOfRows = this.env.model.getters.getNumberRows(activeSheetId);
     const { scrollY } = this.env.model.getters.getActiveSheetScrollInfo();
     const rowDimensions = this.env.model.getters.getRowDimensions(activeSheetId, numberOfRows - 1);
     const top = rowDimensions.end - scrollY;

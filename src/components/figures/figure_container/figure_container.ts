@@ -316,15 +316,10 @@ export class FiguresContainer extends Component<Props, SpreadsheetChildEnv> {
 
     const initialFigure = this.toBottomRightViewport(figureUI);
 
+    const { numberOfCols, numberOfRows } = this.env.model.getters.getSheetSize(sheetId);
     const maxDimensions = {
-      maxX: this.env.model.getters.getColDimensions(
-        sheetId,
-        this.env.model.getters.getNumberCols(sheetId) - 1
-      ).end,
-      maxY: this.env.model.getters.getRowDimensions(
-        sheetId,
-        this.env.model.getters.getNumberRows(sheetId) - 1
-      ).end,
+      maxX: this.env.model.getters.getColDimensions(sheetId, numberOfCols - 1).end,
+      maxY: this.env.model.getters.getRowDimensions(sheetId, numberOfRows - 1).end,
     };
 
     let hasStartedDnd = false;
@@ -417,15 +412,10 @@ export class FiguresContainer extends Component<Props, SpreadsheetChildEnv> {
     const minFigSize = figureRegistry.get(figureUI.tag).minFigSize || MIN_FIG_SIZE;
     const sheetId = this.env.model.getters.getActiveSheetId();
 
+    const { numberOfCols, numberOfRows } = this.env.model.getters.getSheetSize(sheetId);
     const maxDimensions = {
-      maxX: this.env.model.getters.getColDimensions(
-        sheetId,
-        this.env.model.getters.getNumberCols(sheetId) - 1
-      ).end,
-      maxY: this.env.model.getters.getRowDimensions(
-        sheetId,
-        this.env.model.getters.getNumberRows(sheetId) - 1
-      ).end,
+      maxX: this.env.model.getters.getColDimensions(sheetId, numberOfCols - 1).end,
+      maxY: this.env.model.getters.getRowDimensions(sheetId, numberOfRows - 1).end,
     };
 
     const onMouseMove = (ev: MouseEvent) => {

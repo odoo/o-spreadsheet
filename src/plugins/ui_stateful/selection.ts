@@ -567,12 +567,13 @@ export class GridSelectionPlugin extends UIPlugin {
     for (const element of toRemove) {
       originalSize[element] = this.getters.getHeaderSize(cmd.sheetId, cmd.dimension, element);
     }
+    const { numberOfCols, numberOfRows } = this.getters.getSheetSize(cmd.sheetId);
     const target = [
       {
         left: isCol ? start + deltaCol : 0,
-        right: isCol ? end + deltaCol : this.getters.getNumberCols(cmd.sheetId) - 1,
+        right: isCol ? end + deltaCol : numberOfCols - 1,
         top: !isCol ? start + deltaRow : 0,
-        bottom: !isCol ? end + deltaRow : this.getters.getNumberRows(cmd.sheetId) - 1,
+        bottom: !isCol ? end + deltaRow : numberOfRows - 1,
       },
     ];
 
@@ -581,9 +582,9 @@ export class GridSelectionPlugin extends UIPlugin {
     const pasteTarget = [
       {
         left: isCol ? base : 0,
-        right: isCol ? base + thickness - 1 : this.getters.getNumberCols(cmd.sheetId) - 1,
+        right: isCol ? base + thickness - 1 : numberOfCols - 1,
         top: !isCol ? base : 0,
-        bottom: !isCol ? base + thickness - 1 : this.getters.getNumberRows(cmd.sheetId) - 1,
+        bottom: !isCol ? base + thickness - 1 : numberOfRows - 1,
       },
     ];
 

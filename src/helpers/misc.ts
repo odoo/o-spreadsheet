@@ -774,8 +774,7 @@ export function getMissingHeadersForSpreadResult(
     return;
   }
 
-  const numberOfRows = getters.getNumberRows(sheetId);
-  const numberOfCols = getters.getNumberCols(sheetId);
+  const { numberOfCols, numberOfRows } = getters.getSheetSize(sheetId);
 
   const missingRows = row + evaluated[0].length - numberOfRows;
   const missingCols = col + evaluated.length - numberOfCols;

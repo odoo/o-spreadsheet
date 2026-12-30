@@ -465,8 +465,7 @@ export class GridRenderer extends SpreadsheetStore {
     const selectedCols = getZonesCols(selection);
     const selectedRows = getZonesRows(selection);
     const sheetId = this.getters.getActiveSheetId();
-    const numberOfCols = this.getters.getNumberCols(sheetId);
-    const numberOfRows = this.getters.getNumberRows(sheetId);
+    const { numberOfCols, numberOfRows } = this.getters.getSheetSize(sheetId);
     const activeCols = this.getters.getActiveCols();
     const activeRows = this.getters.getActiveRows();
 
