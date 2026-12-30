@@ -55,14 +55,13 @@ export class SelectionRendererPlugin extends OwlPluginWithModel {
     const theme = this.model().getters.getSpreadsheetTheme();
     const fillStyle = theme.selectionBackgroundColor;
 
-    const numberOfRows = this.model().getters.getNumberRows(sheetId);
-    const numberOfColumns = this.model().getters.getNumberCols(sheetId);
+    const { numberOfCols, numberOfRows } = this.model().getters.getSheetSize(sheetId);
 
     const isWholeRowSelected = zones.some(
       (zone) => zone.top === 0 && zone.bottom === numberOfRows - 1
     );
     const isWholeColumnSelected = zones.some(
-      (zone) => zone.left === 0 && zone.right === numberOfColumns - 1
+      (zone) => zone.left === 0 && zone.right === numberOfCols - 1
     );
 
     const state: SelectionRenderingState = {
