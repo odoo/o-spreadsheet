@@ -2,7 +2,6 @@ import { GenericChartConfigPanel } from "../building_blocks/generic_side_panel/c
 
 export class HierarchicalChartConfigPanel extends GenericChartConfigPanel {
   static template = "o-spreadsheet-HierarchicalChartConfigPanel";
-  static components = { ...GenericChartConfigPanel.components };
 
   getLabelRangeOptions() {
     return [

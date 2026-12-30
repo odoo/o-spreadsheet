@@ -19,10 +19,12 @@ import { SelectionInput } from "./components/selection_input/selection_input";
 import { SelectionInputStore } from "./components/selection_input/selection_input_store";
 import {
   BarConfigPanel,
+  CalendarChartConfigPanel,
   ChartWithAxisDesignPanel,
   GaugeChartConfigPanel,
   GaugeChartDesignPanel,
   GenericChartConfigPanel,
+  GeoChartConfigPanel,
   LineConfigPanel,
   ScorecardChartConfigPanel,
   ScorecardChartDesignPanel,
@@ -470,6 +472,8 @@ export const components = {
   FunnelChartDesignPanel,
   SunburstChartDesignPanel,
   TreeMapChartDesignPanel,
+  GeoChartConfigPanel,
+  CalendarChartConfigPanel,
   ChartTypePicker,
   FigureComponent,
   MenuPopover,
