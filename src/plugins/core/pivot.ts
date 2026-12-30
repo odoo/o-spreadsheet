@@ -362,12 +362,12 @@ export class PivotCorePlugin extends CorePlugin<CoreState> implements CoreState 
 
   private resizeSheet(sheetId: UID, { col, row }: Position, table: SpreadsheetPivotTable) {
     const colLimit = table.getNumberOfDataColumns() + 1; // +1 for the Top-Left
-    const numberCols = this.getters.getNumberCols(sheetId);
-    const deltaCol = numberCols - col;
+    const { numberOfCols, numberOfRows } = this.getters.getSheetSize(sheetId);
+    const deltaCol = numberOfCols - col;
     if (deltaCol < colLimit) {
       this.dispatch("ADD_COLUMNS_ROWS", {
         dimension: "COL",
-        base: numberCols - 1,
+        base: numberOfCols - 1,
         sheetId: sheetId,
         sheetName: this.getters.getSheetName(sheetId),
         quantity: colLimit - deltaCol,
@@ -375,12 +375,11 @@ export class PivotCorePlugin extends CorePlugin<CoreState> implements CoreState 
       });
     }
     const rowLimit = table.columns.length + table.rows.length;
-    const numberRows = this.getters.getNumberRows(sheetId);
-    const deltaRow = numberRows - row;
+    const deltaRow = numberOfRows - row;
     if (deltaRow < rowLimit) {
       this.dispatch("ADD_COLUMNS_ROWS", {
         dimension: "ROW",
-        base: numberRows - 1,
+        base: numberOfRows - 1,
         sheetId: sheetId,
         sheetName: this.getters.getSheetName(sheetId),
         quantity: rowLimit - deltaRow,
