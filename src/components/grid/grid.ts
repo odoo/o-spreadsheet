@@ -337,18 +337,9 @@ export class Grid extends Component<Props, SpreadsheetChildEnv> {
     },
     "Ctrl+End": () => {
       const sheetId = this.env.model.getters.getActiveSheetId();
-      const col = this.env.model.getters.findVisibleHeader(
-        sheetId,
-        "COL",
-        this.env.model.getters.getNumberCols(sheetId) - 1,
-        0
-      )!;
-      const row = this.env.model.getters.findVisibleHeader(
-        sheetId,
-        "ROW",
-        this.env.model.getters.getNumberRows(sheetId) - 1,
-        0
-      )!;
+      const { numberOfCols, numberOfRows } = this.env.model.getters.getSheetSize(sheetId);
+      const col = this.env.model.getters.findVisibleHeader(sheetId, "COL", numberOfCols - 1, 0)!;
+      const row = this.env.model.getters.findVisibleHeader(sheetId, "ROW", numberOfRows - 1, 0)!;
       this.env.model.selection.selectCell(col, row);
     },
     "Shift+ ": () => {
