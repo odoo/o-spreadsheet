@@ -55,12 +55,11 @@ export class ImageClipboardHandler extends AbstractFigureClipboardHandler<Clipbo
     }
     const { zones, figureId } = target;
     const sheetId = this.getters.getActiveSheetId();
-    const numCols = this.getters.getNumberCols(sheetId);
-    const numRows = this.getters.getNumberRows(sheetId);
+    const { numberOfCols, numberOfRows } = this.getters.getSheetSize(sheetId);
     const targetX = this.getters.getColDimensions(sheetId, zones[0].left).start;
     const targetY = this.getters.getRowDimensions(sheetId, zones[0].top).start;
-    const maxX = this.getters.getColDimensions(sheetId, numCols - 1).end;
-    const maxY = this.getters.getRowDimensions(sheetId, numRows - 1).end;
+    const maxX = this.getters.getColDimensions(sheetId, numberOfCols - 1).end;
+    const maxY = this.getters.getRowDimensions(sheetId, numberOfRows - 1).end;
     const { width, height } = clippedContent.copiedFigure;
     const position = {
       x: maxX < width ? 0 : Math.min(targetX, maxX - width),
