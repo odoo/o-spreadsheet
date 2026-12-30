@@ -114,8 +114,8 @@ export class AggregateStatisticsStore extends SpreadsheetStore {
     const cells: EvaluatedCell[] = [];
 
     const recomputedZones = recomputeZones(getters.getSelectedZones(), []);
-    const heightMax = this.getters.getSheetSize(sheetId).numberOfRows - 1;
-    const widthMax = this.getters.getSheetSize(sheetId).numberOfCols - 1;
+    const heightMax = this.getters.getNumberRows(sheetId) - 1;
+    const widthMax = this.getters.getNumberCols(sheetId) - 1;
 
     for (const zone of recomputedZones) {
       for (let col = zone.left; col <= (zone.right ?? widthMax); col++) {

@@ -1,4 +1,5 @@
 import { CommandResult, Model, UID } from "../../src";
+import { getSheetEndCoordinates } from "../../src/components/helpers/figure_drag_helper";
 import { DEFAULT_CELL_HEIGHT, DEFAULT_CELL_WIDTH } from "../../src/constants";
 import { parseOSClipboardContent } from "../../src/helpers/clipboard/clipboard_helpers";
 import { UuidGenerator } from "../../src/helpers/uuid";
@@ -165,14 +166,7 @@ describe.each(["chart", "image"])("Clipboard for %s figures", (type: string) => 
     paste(model, "Z100");
     const copiedFigure = model.getters.getFigure(sheetId, getCopiedFigureId())!;
     const figureUI = model.getters.getFigureUI(sheetId, copiedFigure);
-    const maxX = model.getters.getColDimensions(
-      sheetId,
-      model.getters.getNumberCols(sheetId) - 1
-    ).end;
-    const maxY = model.getters.getRowDimensions(
-      sheetId,
-      model.getters.getNumberRows(sheetId) - 1
-    ).end;
+    const { maxX, maxY } = getSheetEndCoordinates(sheetId, model.getters);
     expect(figureUI.x).toBe(maxX - copiedFigure.width);
     expect(figureUI.y).toBe(maxY - copiedFigure.height);
   });
