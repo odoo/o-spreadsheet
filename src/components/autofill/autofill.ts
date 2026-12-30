@@ -87,8 +87,7 @@ export class Autofill extends OSComponent {
       };
       if (lastCol !== col || lastRow !== row) {
         const activeSheetId = this.model().getters.getActiveSheetId();
-        const numberOfCols = this.model().getters.getNumberCols(activeSheetId);
-        const numberOfRows = this.model().getters.getNumberRows(activeSheetId);
+        const { numberOfRows, numberOfCols } = this.model().getters.getSheetSize(activeSheetId);
         lastCol = col === -1 ? lastCol : clip(col, 0, numberOfCols);
         lastRow = row === -1 ? lastRow : clip(row, 0, numberOfRows);
         if (lastCol !== undefined && lastRow !== undefined) {

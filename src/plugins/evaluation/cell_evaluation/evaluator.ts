@@ -611,8 +611,7 @@ export class Evaluator {
     { sheetId, col, row }: CellPosition,
     matrixResult: Matrix<FunctionResultObject>
   ) {
-    const numberOfCols = this.getters.getNumberCols(sheetId);
-    const numberOfRows = this.getters.getNumberRows(sheetId);
+    const { numberOfCols, numberOfRows } = this.getters.getSheetSize(sheetId);
     const enoughCols = col + matrixResult.length <= numberOfCols;
     const enoughRows = row + matrixResult[0].length <= numberOfRows;
 

@@ -119,17 +119,12 @@ export class DraggedFigurePlugin extends Plugin {
   get sheetBoundaries(): Rect {
     const sheetId = this.model().getters.getActiveSheetId();
     const { scrollX, scrollY } = this.viewPlugin.activeSheetScrollInfo;
+    const { numberOfCols, numberOfRows } = this.model().getters.getSheetSize(sheetId);
     return {
       x: 0 - scrollX,
       y: 0 - scrollY,
-      width: this.model().getters.getColDimensions(
-        sheetId,
-        this.model().getters.getNumberCols(sheetId) - 1
-      ).end,
-      height: this.model().getters.getRowDimensions(
-        sheetId,
-        this.model().getters.getNumberRows(sheetId) - 1
-      ).end,
+      width: this.model().getters.getColDimensions(sheetId, numberOfCols - 1).end,
+      height: this.model().getters.getRowDimensions(sheetId, numberOfRows - 1).end,
     };
   }
 

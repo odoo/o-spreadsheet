@@ -396,9 +396,8 @@ export class SelectionStreamProcessorImpl implements SelectionStreamProcessor {
    */
   selectAll(): DispatchResult {
     const sheetId = this.getters.getActiveSheetId();
-    const bottom = this.getters.getNumberRows(sheetId) - 1;
-    const right = this.getters.getNumberCols(sheetId) - 1;
-    const zone = { left: 0, top: 0, bottom, right };
+    const { numberOfCols, numberOfRows } = this.getters.getSheetSize(sheetId);
+    const zone = { left: 0, top: 0, bottom: numberOfRows - 1, right: numberOfCols - 1 };
     return this.processEvent({
       mode: "overrideSelection",
       anchor: { zone, cell: this.anchor.cell },
@@ -447,9 +446,8 @@ export class SelectionStreamProcessorImpl implements SelectionStreamProcessor {
         return CommandResult.SelectionOutOfBound;
       }
     } else {
-      const numberCols = this.getters.getNumberCols(sheetId);
-      const numberRows = this.getters.getNumberRows(sheetId);
-      if (left < 0 || right > numberCols - 1 || top < 0 || bottom > numberRows - 1) {
+      const { numberOfCols, numberOfRows } = this.getters.getSheetSize(sheetId);
+      if (left < 0 || right > numberOfCols - 1 || top < 0 || bottom > numberOfRows - 1) {
         return CommandResult.SelectionOutOfBound;
       }
     }
