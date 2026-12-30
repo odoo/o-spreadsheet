@@ -255,8 +255,7 @@ export class CellComposerStore extends AbstractComposerStore {
       return;
     }
 
-    const numberOfRows = this.getters.getNumberRows(this.sheetId);
-    const numberOfCols = this.getters.getNumberCols(this.sheetId);
+    const { numberOfRows, numberOfCols } = this.getters.getSheetSize(this.sheetId);
 
     const missingRows = this.row + evaluated[0].length - numberOfRows;
     const missingCols = this.col + evaluated.length - numberOfCols;

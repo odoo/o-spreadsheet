@@ -52,16 +52,9 @@ export class Highlight extends Component<Props, SpreadsheetChildEnv> {
 
     const mouseMove = (col: HeaderIndex, row: HeaderIndex) => {
       if (lastCol !== col || lastRow !== row) {
-        lastCol = clip(
-          col === -1 ? lastCol : col,
-          0,
-          this.env.model.getters.getNumberCols(activeSheetId) - 1
-        );
-        lastRow = clip(
-          row === -1 ? lastRow : row,
-          0,
-          this.env.model.getters.getNumberRows(activeSheetId) - 1
-        );
+        const { numberOfCols, numberOfRows } = this.env.model.getters.getSheetSize(activeSheetId);
+        lastCol = clip(col === -1 ? lastCol : col, 0, numberOfCols - 1);
+        lastRow = clip(row === -1 ? lastRow : row, 0, numberOfRows - 1);
 
         const newZone: Zone = {
           left: Math.min(pivotCol, lastCol),
