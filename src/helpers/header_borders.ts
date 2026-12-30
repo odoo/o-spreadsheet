@@ -1,6 +1,6 @@
 import { defaultValue } from "../plugins/core/default";
 import { BorderDescr, Color, Dimension, HeaderIndex } from "../types/misc";
-import { deepEquals } from "./misc";
+import { deepEquals, range } from "./misc";
 
 type BorderDescrEmpty = BorderDescr | { style: "empty"; color: Color };
 export type BorderDescrInternal = { internal: "internal" | "external" | "both" } & BorderDescrEmpty;
@@ -56,7 +56,7 @@ export class HeaderBorders {
       return this.headerDefault[header] ?? this.sheetDefault;
     }
     const [col, row] = this.dimension === "COL" ? [header, line] : [line, header];
-    return this.cells[col]?.[row] ?? this.getCellDefault(col, row);
+    return this.cells[col]?.[row] ?? this.getDefault(this.headerDefault[header], line);
   }
 
   set(header: HeaderIndex, line: Line, border: OptionalBorder) {
@@ -65,8 +65,57 @@ export class HeaderBorders {
     } else {
       const [col, row] = this.dimension === "COL" ? [header, line] : [line, header];
       this.cells[col] ??= [];
-      setUnlessDefault(this.cells[col], row, border, this.getCellDefault(col, row));
+      setUnlessDefault(
+        this.cells[col],
+        row,
+        border,
+        this.getDefault(this.headerDefault[header], line)
+      );
     }
+  }
+
+  /** Border of the new headers on a line, when the headers around have different borders */
+  getLineDefault(line: Line): OptionalBorder {
+    // FIXME: in 20.0, the new columns had no border in this case. To get it back,
+    // return undefined here if `this.dimension` is "COL".
+    return (line === "default" ? undefined : this.lineDefault[line]) ?? this.sheetDefault;
+  }
+
+  insert(
+    start: HeaderIndex,
+    quantity: number,
+    oldSize: number,
+    newDefault: OptionalBorder,
+    newBorders: OptionalBorder[]
+  ) {
+    const headerDefault = isSameBorder(newDefault, this.sheetDefault) ? undefined : newDefault;
+    const newCells: OptionalBorder[] = [];
+    newBorders.forEach((border, line) => {
+      if (quantity > oldSize && !isSameBorder(border, this.getDefault(headerDefault, line))) {
+        // Most of the line has this border: store it once rather than in each header
+        this.setLineDefault(line, border, oldSize);
+      }
+      setUnlessDefault(newCells, line, border, this.getDefault(headerDefault, line));
+    });
+
+    if (this.dimension === "COL") {
+      const newColumns = Array.from({ length: quantity }, () => newCells.slice());
+      this.cells = insertItems(this.cells, start, newColumns);
+      this.colDefault = insertItems(this.colDefault, start, repeat(headerDefault, quantity));
+    } else {
+      for (let col = 0; col < newBorders.length; col++) {
+        const newRows = repeat(newCells[col], quantity);
+        this.cells[col] = insertItems(this.cells[col] ?? [], start, newRows);
+      }
+      this.rowDefault = insertItems(this.rowDefault, start, repeat(headerDefault, quantity));
+    }
+  }
+
+  private setLineDefault(line: HeaderIndex, border: OptionalBorder, size: number) {
+    // One more header, for the right (or bottom) border of the sheet
+    const currentBorders = range(0, size + 1).map((header) => this.get(header, line));
+    this.lineDefault[line] = border ?? EMPTY_BORDER;
+    currentBorders.forEach((current, header) => this.set(header, line, current));
   }
 
   remove(start: HeaderIndex, quantity: number) {
@@ -83,8 +132,23 @@ export class HeaderBorders {
     return this.dimension === "COL" ? this.colDefault : this.rowDefault;
   }
 
-  private getCellDefault(col: HeaderIndex, row: HeaderIndex): OptionalBorder {
-    return this.rowDefault[row] ?? this.colDefault[col] ?? this.sheetDefault;
+  private get lineDefault() {
+    return this.dimension === "COL" ? this.rowDefault : this.colDefault;
+  }
+
+  /**
+   * Default border of a cell. The default of its row always comes first, then the
+   * one of its column, then the one of the sheet.
+   */
+  private getDefault(headerDefault: OptionalBorder, line: HeaderIndex): OptionalBorder {
+    let rowDefault = headerDefault;
+    let colDefault = this.lineDefault[line];
+    if (this.dimension === "COL") {
+      // the headers are the columns, and the lines are the rows
+      rowDefault = this.lineDefault[line];
+      colDefault = headerDefault;
+    }
+    return rowDefault ?? colDefault ?? this.sheetDefault;
   }
 }
 
@@ -100,4 +164,15 @@ function setUnlessDefault(
   } else {
     borders[index] = border ?? EMPTY_BORDER;
   }
+}
+
+function insertItems<T>(items: T[], start: HeaderIndex, newItems: T[]): T[] {
+  const result = items.slice(0, start);
+  result.length = start;
+  return result.concat(newItems, items.slice(start));
+}
+
+function repeat(border: OptionalBorder, quantity: number): OptionalBorder[] {
+  const borders = new Array(quantity);
+  return border ? borders.fill(border) : borders;
 }

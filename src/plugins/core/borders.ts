@@ -5,7 +5,13 @@ import {
   iterateItemIdsPositions,
   mapToId,
 } from "../../helpers/data_normalization";
-import { BorderDescrInternal, EMPTY_BORDER, HeaderBorders } from "../../helpers/header_borders";
+import {
+  BorderDescrInternal,
+  EMPTY_BORDER,
+  HeaderBorders,
+  isEmptyBorder,
+  isSameBorder,
+} from "../../helpers/header_borders";
 import {
   deepCopy,
   deepEquals,
@@ -13,7 +19,6 @@ import {
   isDefined,
   isObjectEmptyRecursive,
   range,
-  rangeIterator,
 } from "../../helpers/misc";
 import { recomputeZones } from "../../helpers/recompute_zones";
 import { cellPositions, extendZone, getZoneArea, isZoneOrdered, toZone } from "../../helpers/zones";
@@ -169,6 +174,24 @@ function isBetweenHeaders(borderType: "LEFT" | "TOP", dimension: Dimension): boo
   return borderType === (dimension === "COL" ? "LEFT" : "TOP");
 }
 
+/**
+ * Border of the headers inserted between two others: the border of these two
+ * headers if they have the same one, the default border otherwise.
+ *
+ * At the start or the end of the sheet, one of them is undefined. The new headers
+ * then have the default border, unless the other header has no border.
+ */
+function getNewBorder(
+  previous: BorderDescrInternal | undefined,
+  next: BorderDescrInternal | undefined,
+  defaultBorder: BorderDescrInternal | undefined
+): BorderDescrInternal | undefined {
+  if (previous && next) {
+    return isSameBorder(previous, next) ? previous : defaultBorder;
+  }
+  return isEmptyBorder(previous ?? next) ? EMPTY_BORDER : defaultBorder;
+}
+
 function leftCol(zone: Zone): Zone {
   return { left: zone.left, right: zone.left, top: zone.top, bottom: zone.bottom };
 }
@@ -241,11 +264,79 @@ export class BordersPlugin
   }
 
   private onAddColumnsRows(cmd: AddColumnsRowsCommand) {
-    if (cmd.dimension === "COL") {
-      this.handleAddColumns(cmd);
-    } else {
-      this.handleAddRows(cmd);
+    const { sheetId, dimension, base, position, quantity } = cmd;
+    const start = position === "before" ? base : base + 1;
+    // The new headers are already in the sheet at this point
+    const oldSize = this.getters.getNumberHeaders(sheetId, dimension) - quantity;
+    for (const borderType of ["LEFT", "TOP"] as const) {
+      const borders = this.copyBorders(borderType, sheetId, dimension);
+      if (!borders) {
+        continue;
+      }
+      const lines = this.getLines(borderType, sheetId, dimension);
+      if (isBetweenHeaders(borderType, dimension)) {
+        const newBorders = lines.map((line) =>
+          this.getBordersAroundNewHeaders(borders, start, oldSize, line)
+        );
+        // The border at `start` is moved after the new headers by the insertion
+        lines.forEach((line, i) => borders.set(start, line, newBorders[i].last));
+        const [newDefault, ...newCells] = newBorders.map(({ middle }) => middle);
+        borders.insert(start, quantity, oldSize, newDefault, newCells);
+        lines.forEach((line, i) => borders.set(start, line, newBorders[i].first));
+      } else {
+        const [newDefault, ...newCells] = lines.map((line) =>
+          getNewBorder(
+            start > 0 ? borders.get(start - 1, line) ?? EMPTY_BORDER : undefined,
+            start < oldSize ? borders.get(start, line) ?? EMPTY_BORDER : undefined,
+            borders.getLineDefault(line)
+          )
+        );
+        borders.insert(start, quantity, oldSize, newDefault, newCells);
+      }
+      this.saveBorders(borderType, sheetId, borders);
     }
+  }
+
+  /**
+   * Get the borders before, between and after the headers inserted at `start`.
+   * The existing headers keep their own borders.
+   */
+  private getBordersAroundNewHeaders(
+    borders: HeaderBorders,
+    start: HeaderIndex,
+    oldSize: number,
+    line: HeaderIndex | "default"
+  ) {
+    const hasPrevious = start > 0;
+    const hasNext = start < oldSize;
+    const current = borders.get(start, line);
+    const defaultBorder = borders.getLineDefault(line);
+    // left borders of the columns around, or top borders of the rows around
+    const previousStart = hasPrevious ? borders.get(start - 1, line) : undefined;
+    const starts = [
+      hasPrevious ? keepSide(previousStart, "internal") ?? EMPTY_BORDER : undefined,
+      hasNext ? keepSide(current, "internal") ?? EMPTY_BORDER : undefined,
+    ] as const;
+    // right borders of the columns around, or bottom borders of the rows around
+    const nextEnd = hasNext ? borders.get(start + 1, line) : undefined;
+    const ends = [
+      hasPrevious ? keepSide(current, "external") ?? EMPTY_BORDER : undefined,
+      hasNext ? keepSide(nextEnd, "external") ?? EMPTY_BORDER : undefined,
+    ] as const;
+
+    // Next to the existing headers, their common border is kept rather than replaced
+    // by the default one. A border which belongs to only one of them stays with it.
+    const isOnlyNext = current?.internal === (hasNext ? "internal" : "external");
+    const isOnlyPrevious = current?.internal === (hasPrevious ? "external" : "internal");
+    const firstStart = getNewBorder(...starts, isOnlyNext ? defaultBorder : current);
+    const lastEnd = getNewBorder(...ends, isOnlyPrevious ? defaultBorder : current);
+    const newStart = getNewBorder(...starts, defaultBorder);
+    const newEnd = getNewBorder(...ends, defaultBorder);
+    return {
+      first: joinBorders(current, firstStart),
+      middle: joinBorders(newEnd, newStart),
+      last: joinBorders(lastEnd, current),
+    };
   }
 
   private copyBorders(
@@ -937,307 +1028,6 @@ export class BordersPlugin
     }
   }
 
-  /**
-   * Move borders according to the inserted columns.
-   * Ensure borders continuity.
-   */
-  private handleAddColumns(cmd: AddColumnsRowsCommand) {
-    // The new columns have already been inserted in the sheet at this point.
-    let colLeftOfInsertion: HeaderIndex;
-    let colRightOfInsertion: HeaderIndex;
-    if (cmd.position === "before") {
-      this.shiftBordersHorizontally(cmd.sheetId, cmd.base, cmd.quantity);
-      colLeftOfInsertion = cmd.base - 1;
-      colRightOfInsertion = cmd.base + cmd.quantity;
-    } else {
-      this.shiftBordersHorizontally(cmd.sheetId, cmd.base + 1, cmd.quantity);
-      colLeftOfInsertion = cmd.base;
-      colRightOfInsertion = cmd.base + cmd.quantity + 1;
-    }
-    this.ensureColumnBorderContinuity(cmd.sheetId, colLeftOfInsertion, colRightOfInsertion);
-  }
-
-  /**
-   * Move borders according to the inserted rows.
-   * Ensure borders continuity.
-   */
-  private handleAddRows(cmd: AddColumnsRowsCommand) {
-    // The new rows have already been inserted at this point.
-    let rowAboveInsertion: HeaderIndex;
-    let rowBelowInsertion: HeaderIndex;
-    if (cmd.position === "before") {
-      this.shiftBordersVertically(cmd.sheetId, cmd.base, cmd.quantity);
-      rowAboveInsertion = cmd.base - 1;
-      rowBelowInsertion = cmd.base + cmd.quantity;
-    } else {
-      this.shiftBordersVertically(cmd.sheetId, cmd.base + 1, cmd.quantity);
-      rowAboveInsertion = cmd.base;
-      rowBelowInsertion = cmd.base + cmd.quantity + 1;
-    }
-    this.ensureRowBorderContinuity(cmd.sheetId, rowAboveInsertion, rowBelowInsertion);
-  }
-
-  /**
-   * Ensure border continuity between two columns.
-   * If the two columns have the same borders (at each row respectively),
-   * the same borders are applied to each cell in between.
-   */
-  private ensureColumnBorderContinuity(
-    sheetId: UID,
-    leftColumn: HeaderIndex,
-    rightColumn: HeaderIndex
-  ) {
-    for (let row: HeaderIndex = 0; row <= this.getters.getNumberRows(sheetId) + 1; row++) {
-      const zone = { left: leftColumn + 1, right: rightColumn - 1, top: row, bottom: row };
-      const top = this.getBorderValue("TOP", sheetId, leftColumn, row);
-      if (top && deepEquals(top, this.getBorderValue("TOP", sheetId, rightColumn, row))) {
-        this.setBorder("TOP", sheetId, [zone], top);
-      }
-      const before = this.getCellBorder({ sheetId, col: leftColumn, row });
-      const after = this.getCellBorder({ sheetId, col: rightColumn, row });
-      if (before?.left && deepEquals(before.left, after?.left)) {
-        this.setBoundaryBorder("LEFT", sheetId, [zone], before.left, "internal");
-      }
-      if (before?.right && deepEquals(before.right, after?.right)) {
-        const rightEdges = { ...zone, left: zone.left + 1, right: zone.right + 1 };
-        this.setBoundaryBorder("LEFT", sheetId, [rightEdges], before.right, "external");
-      }
-    }
-  }
-
-  /**
-   * Ensure border continuity between two rows.
-   * If the two rows have the same borders (at each column respectively),
-   * the same borders are applied to each cell in between.
-   */
-  private ensureRowBorderContinuity(sheetId: UID, topRow: HeaderIndex, bottomRow: HeaderIndex) {
-    for (let col: HeaderIndex = 0; col < this.getters.getNumberCols(sheetId) + 1; col++) {
-      const zone = { left: col, right: col, top: topRow + 1, bottom: bottomRow - 1 };
-      const left = this.getBorderValue("LEFT", sheetId, col, topRow);
-      if (left && deepEquals(left, this.getBorderValue("LEFT", sheetId, col, bottomRow))) {
-        this.setBorder("LEFT", sheetId, [zone], left);
-      }
-      const before = this.getCellBorder({ sheetId, col, row: topRow });
-      const after = this.getCellBorder({ sheetId, col, row: bottomRow });
-      if (before?.top && deepEquals(before.top, after?.top)) {
-        this.setBoundaryBorder("TOP", sheetId, [zone], before.top, "internal");
-      }
-      if (before?.bottom && deepEquals(before.bottom, after?.bottom)) {
-        const bottomEdges = { ...zone, top: zone.top + 1, bottom: zone.bottom + 1 };
-        this.setBoundaryBorder("TOP", sheetId, [bottomEdges], before.bottom, "external");
-      }
-    }
-  }
-
-  /**
-   * Move borders of a sheet vertically.
-   * @param sheetId
-   * @param start starting column (included)
-   * @param delta how much borders will be moved (negative if moved to the left)
-   */
-  private shiftBordersVertically(sheetId: UID, start: HeaderIndex, quantity: number) {
-    for (const defaultKey of ["defaultTop", "defaultLeft"] as const) {
-      const positionValue = Object.entries(this[defaultKey][sheetId]?.rowDefault ?? []);
-      if (quantity > 0) {
-        positionValue.reverse();
-      }
-      for (const [rowIndex, value] of positionValue) {
-        const row = parseInt(rowIndex);
-        if (row < start) {
-          continue;
-        }
-        if (defaultKey === "defaultTop" && row === start) {
-          if (quantity < 0) {
-            const target = this.defaultTop[sheetId]?.rowDefault?.[row + quantity];
-            this.history.update(
-              defaultKey,
-              sheetId,
-              "rowDefault",
-              row + quantity,
-              mergeSides(target, value)
-            );
-            this.history.update(defaultKey, sheetId, "rowDefault", row, undefined);
-          } else {
-            if (value?.internal !== "external") {
-              this.history.update(defaultKey, sheetId, "rowDefault", row + quantity, value);
-            }
-            if (value?.internal === "internal") {
-              this.history.update(defaultKey, sheetId, "rowDefault", row, undefined);
-            }
-          }
-          continue;
-        }
-        this.history.update(defaultKey, sheetId, "rowDefault", row + quantity, value);
-        this.history.update(defaultKey, sheetId, "rowDefault", row, undefined);
-      }
-    }
-
-    for (const borderType of ["LEFT", "TOP"] as const) {
-      const borderKey = borderType === "LEFT" ? "bordersLeft" : "bordersTop";
-      let maxRow = -Infinity;
-      for (const col of Object.values(this[borderKey][sheetId] ?? {}).filter(isDefined)) {
-        maxRow = Math.max(maxRow, col.length - 1);
-      }
-      if (start > maxRow) {
-        continue;
-      }
-      let rows;
-      if (quantity > 0) {
-        rows = rangeIterator(maxRow, start - 1, -1);
-      } else {
-        rows = rangeIterator(start, maxRow + 1);
-      }
-      const cols = this.getColumnsWithBorders(borderType, sheetId);
-      for (const row of rows) {
-        for (const col of cols) {
-          const value = this[borderKey][sheetId]?.[col]?.[row];
-          if (borderType === "TOP" && row === start) {
-            if (quantity < 0) {
-              const target = this[borderKey][sheetId]?.[col]?.[row + quantity];
-              this.history.update(
-                borderKey,
-                sheetId,
-                col,
-                row + quantity,
-                mergeSides(target, value)
-              );
-              this.history.update(borderKey, sheetId, col, row, undefined);
-            } else {
-              if (value?.internal !== "external") {
-                this.history.update(borderKey, sheetId, col, row + quantity, value);
-              }
-              if (value?.internal === "internal") {
-                this.history.update(borderKey, sheetId, col, row, undefined);
-              }
-            }
-            continue;
-          }
-          this.history.update(borderKey, sheetId, col, row + quantity, value);
-          this.history.update(borderKey, sheetId, col, row, undefined);
-        }
-      }
-    }
-  }
-
-  /**
-   * Move borders of a sheet horizontally.
-   * @param sheetId
-   * @param start starting column (included)
-   * @param delta how much borders will be moved (negative if moved to the left)
-   */
-  private shiftBordersHorizontally(sheetId: UID, start: HeaderIndex, quantity: number) {
-    for (const defaultKey of ["defaultTop", "defaultLeft"] as const) {
-      const positionValue = Object.entries(this[defaultKey][sheetId]?.colDefault ?? []);
-      if (quantity > 0) {
-        positionValue.reverse();
-      }
-      for (const [colIndex, value] of positionValue) {
-        const col = parseInt(colIndex);
-        if (col < start) {
-          continue;
-        }
-        if (defaultKey === "defaultLeft" && col === start) {
-          if (quantity < 0) {
-            const target = this[defaultKey][sheetId]?.colDefault?.[col + quantity];
-            this.history.update(
-              defaultKey,
-              sheetId,
-              "colDefault",
-              col + quantity,
-              mergeSides(target, value)
-            );
-            this.history.update(defaultKey, sheetId, "colDefault", col, undefined);
-            continue;
-          }
-          if (value?.internal !== "external") {
-            this.history.update(defaultKey, sheetId, "colDefault", col + quantity, value);
-          }
-          if (value?.internal === "internal") {
-            this.history.update(defaultKey, sheetId, "colDefault", col, undefined);
-          }
-          continue;
-        }
-        this.history.update(defaultKey, sheetId, "colDefault", col + quantity, value);
-        this.history.update(defaultKey, sheetId, "colDefault", col, undefined);
-      }
-    }
-
-    for (const borderType of ["LEFT", "TOP"] as const) {
-      const cols = this.getColumnsWithBorders(borderType, sheetId);
-      const borderKey = borderType === "LEFT" ? "bordersLeft" : "bordersTop";
-      if (quantity > 0) {
-        cols.reverse();
-      }
-      for (const col of cols) {
-        if (col < start) {
-          continue;
-        }
-        const value = this[borderKey][sheetId]?.[col];
-        if (borderType === "LEFT" && col === start) {
-          if (quantity < 0) {
-            const target = this[borderKey][sheetId]?.[col + quantity];
-            const merged: Column<BorderDescrInternal> = [];
-            for (const row of new Set([
-              ...Object.keys(target ?? {}),
-              ...Object.keys(value ?? {}),
-            ])) {
-              const border = mergeSides(target?.[row], value?.[row]);
-              if (border) {
-                merged[row] = border;
-              }
-            }
-            this.history.update(borderKey, sheetId, col + quantity, merged);
-            this.history.update(borderKey, sheetId, col, undefined);
-            continue;
-          }
-          const { internal, external } = this.splitInternalExternal(value);
-          this.history.update(borderKey, sheetId, col + quantity, internal);
-          this.history.update(borderKey, sheetId, col, external);
-          continue;
-        }
-        if (value) {
-          this.history.update(borderKey, sheetId, col + quantity, value);
-          this.history.update(borderKey, sheetId, col, undefined);
-        }
-      }
-    }
-  }
-
-  private getColumnsWithBorders(borderType: "LEFT" | "TOP", sheetId: UID): HeaderIndex[] {
-    const borderKey = borderType === "LEFT" ? "bordersLeft" : "bordersTop";
-    const sheetBorders = this[borderKey][sheetId];
-    if (!sheetBorders) {
-      return [];
-    }
-    return Object.keys(sheetBorders).map((index) => parseInt(index));
-  }
-
-  private splitInternalExternal(borders: Column<BorderDescrInternal>): {
-    internal: Column<BorderDescrInternal>;
-    external: Column<BorderDescrInternal>;
-  } {
-    if (!borders || borders.length === 0) {
-      return { internal: undefined, external: undefined };
-    }
-    const internal = [];
-    const external = [];
-    for (const [key, value] of Object.entries(borders)) {
-      if (!value) {
-        continue;
-      }
-      if (value?.internal !== "external") {
-        internal[key] = value;
-      }
-      if (value?.internal !== "internal") {
-        external[key] = value;
-      }
-    }
-    return { internal, external };
-  }
-
-  /**
-   * Compute the borders to add to the given zone merged.
-   */
   private mergeBorders(sheetId: UID, zone: Zone) {
     // Adapt external borders
     const { left, right, top, bottom } = zone;

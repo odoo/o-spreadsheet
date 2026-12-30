@@ -10,7 +10,7 @@ import { DEFAULT_BORDER_DESC } from "../../src/constants";
 import { getClipboardDataPositions } from "../../src/helpers/clipboard/clipboard_helpers";
 import { toCartesian, toXC } from "../../src/helpers/coordinates";
 import { range } from "../../src/helpers/misc";
-import { positions, toZone, zoneToXc } from "../../src/helpers/zones";
+import { getZoneArea, positions, toZone, zoneToXc } from "../../src/helpers/zones";
 import { clipboardHandlersRegistries } from "../../src/registries/clipboard_handlers_registries";
 import {
   activateSheet,
@@ -353,6 +353,85 @@ describe("Default Borders", () => {
       expect(getCellBorder(model, "C3")).toEqual(ALL_BORDER);
       expect(getCellBorder(model, "D3")).toBeNull();
     });
+
+    test("Inserting a column between two columns styled separately keeps the color of their common border", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 10 }] });
+      setZoneBorders(model, { position: "all", color: "#000000" }, ["A1:J10"]);
+      setZoneBorders(model, { position: "all", color: "#FF0000" }, ["B1:B10", "C1:C10"]);
+
+      addColumns(model, "after", "B", 1);
+      expect(getCellBorder(model, "B2")?.right?.color).toBe("#FF0000");
+      expect(getCellBorder(model, "C2")?.left).toBeUndefined();
+      expect(getCellBorder(model, "D2")?.left).toBeUndefined();
+      expect(getCellBorder(model, "C2")?.right?.color).toBe("#FF0000");
+    });
+
+    test("Inserting a column next to a range with inner vertical borders does not add a border to the range", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 10 }] });
+      setZoneBorders(model, { position: "v" }, ["A1:G10"]);
+
+      addColumns(model, "after", "G", 1);
+      expect(getCellBorder(model, "G2")?.right).toBeUndefined();
+      expect(getCellBorder(model, "H2")).toBeNull();
+    });
+
+    test("Inserted columns do not share their borders", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 10 }] });
+      setZoneBorders(model, { position: "all" }, ["B2:D4"]);
+
+      addColumns(model, "before", "C", 3);
+      expectBorders(model, "C2:E4", ALL_BORDER);
+
+      setZoneBorders(model, { position: "all", color: "#FF0000" }, ["C2"]);
+      expectBorders(model, "E2:E4", ALL_BORDER);
+    });
+
+    test("Inserting many columns in a bordered range only adds borders in this range", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 20 }] });
+      setZoneBorders(model, { position: "all" }, ["B2:E5"]);
+
+      addColumns(model, "before", "C", 20);
+      expectBorders(model, "B2:Y5", ALL_BORDER);
+      for (const xc of ["A1:AD1", "A2:A5", "Z2:AD5", "A6:AD20"]) {
+        expectBorders(model, xc, null);
+      }
+
+      undo(model);
+      expectBorders(model, "B2:E5", ALL_BORDER);
+      expect(getCellBorder(model, "F6")).toBeNull();
+
+      redo(model);
+      expectBorders(model, "B2:Y5", ALL_BORDER);
+    });
+
+    test("Inserting many columns in a bordered range does not store the border of each cell", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 20 }] });
+      setZoneBorders(model, { position: "all" }, ["B2:E5"]);
+
+      addColumns(model, "before", "C", 20);
+      const borders = model.exportData().sheets[0].borders;
+
+      expect(
+        Object.keys(borders)
+          .map(toZone)
+          .some((zone) => getZoneArea(zone) >= 20)
+      ).toBe(false);
+      expectBorders(new Model(model.exportData()), "B2:Y5", ALL_BORDER);
+    });
+
+    test.each([
+      { range: "A1:P10", position: "before", base: "T", inserted: "T1:V100" },
+      { range: "A1:P10", position: "after", base: "Z", inserted: "AA1:AC100" },
+      { range: "K1:Z10", position: "before", base: "A", inserted: "A1:C100" },
+    ] as const)(
+      "Inserting columns $position $base does not extend the borders of $range",
+      ({ range, position, base, inserted }) => {
+        const model = new Model();
+        setZoneBorders(model, { position: "all" }, [range]);
+        addColumns(model, position, base, 3);
+        expectBorders(model, inserted, null);
+      }
+    );
   });
 
   describe("Sheet Manipulation: Remove Column", () => {
@@ -570,6 +649,85 @@ describe("Default Borders", () => {
       expect(getCellBorder(model, "A100")).toBeNull();
       expect(getCellBorder(model, "A110")).toBeNull();
     });
+
+    test("Inserting a row between two rows styled separately keeps the color of their common border", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 10 }] });
+      setZoneBorders(model, { position: "all", color: "#000000" }, ["A1:J10"]);
+      setZoneBorders(model, { position: "all", color: "#FF0000" }, ["A2:J2", "A3:J3"]);
+
+      addRows(model, "after", 1, 1);
+      expect(getCellBorder(model, "B2")?.bottom?.color).toBe("#FF0000");
+      expect(getCellBorder(model, "B3")?.top).toBeUndefined();
+      expect(getCellBorder(model, "B4")?.top).toBeUndefined();
+      expect(getCellBorder(model, "B3")?.bottom?.color).toBe("#FF0000");
+    });
+
+    test("Inserting a row next to a range with inner horizontal borders does not add a border to the range", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 10 }] });
+      setZoneBorders(model, { position: "h" }, ["A1:J7"]);
+
+      addRows(model, "after", 6, 1);
+      expect(getCellBorder(model, "B7")?.bottom).toBeUndefined();
+      expect(getCellBorder(model, "B8")).toBeNull();
+    });
+
+    test("Inserted rows do not share their borders", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 10, rowNumber: 10 }] });
+      setZoneBorders(model, { position: "all" }, ["B2:D4"]);
+
+      addRows(model, "before", 2, 3);
+      expectBorders(model, "B3:D5", ALL_BORDER);
+
+      setZoneBorders(model, { position: "all", color: "#FF0000" }, ["B3"]);
+      expectBorders(model, "B5:D5", ALL_BORDER);
+    });
+
+    test("Inserting many rows in a bordered range only adds borders in this range", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 20, rowNumber: 10 }] });
+      setZoneBorders(model, { position: "all" }, ["B2:E5"]);
+
+      addRows(model, "before", 2, 20);
+      expectBorders(model, "B2:E25", ALL_BORDER);
+      for (const xc of ["A1:A30", "B1:E1", "B26:E30", "F1:T30"]) {
+        expectBorders(model, xc, null);
+      }
+
+      undo(model);
+      expectBorders(model, "B2:E5", ALL_BORDER);
+      expect(getCellBorder(model, "F6")).toBeNull();
+
+      redo(model);
+      expectBorders(model, "B2:E25", ALL_BORDER);
+    });
+
+    test("Inserting many rows in a bordered range does not store the border of each cell", () => {
+      const model = new Model({ sheets: [{ id: "sh1", colNumber: 20, rowNumber: 10 }] });
+      setZoneBorders(model, { position: "all" }, ["B2:E5"]);
+
+      addRows(model, "before", 2, 20);
+      const borders = model.exportData().sheets[0].borders;
+
+      expect(
+        Object.keys(borders)
+          .map(toZone)
+          .some((zone) => getZoneArea(zone) >= 20)
+      ).toBe(false);
+      expectBorders(new Model(model.exportData()), "B2:E25", ALL_BORDER);
+    });
+
+    test.each([
+      { range: "A1:F60", position: "before", base: 79, inserted: "A80:Z82" },
+      { range: "A1:F60", position: "after", base: 99, inserted: "A101:Z103" },
+      { range: "A41:F100", position: "before", base: 0, inserted: "A1:Z3" },
+    ] as const)(
+      "Inserting rows $position row index $base does not extend the borders of $range",
+      ({ range, position, base, inserted }) => {
+        const model = new Model();
+        setZoneBorders(model, { position: "all" }, [range]);
+        addRows(model, position, base, 3);
+        expectBorders(model, inserted, null);
+      }
+    );
   });
 
   describe("Sheet Manipulation: Remove Row", () => {
