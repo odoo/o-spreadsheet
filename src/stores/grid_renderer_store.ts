@@ -513,8 +513,7 @@ export class GridRenderer extends DisposableStore {
     const selection = renderingContext.selectedZones;
     const selectedCols = getZonesCols(selection);
     const selectedRows = getZonesRows(selection);
-    const numberOfCols = this.getters.getNumberCols(sheetId);
-    const numberOfRows = this.getters.getNumberRows(sheetId);
+    const { numberOfCols, numberOfRows } = this.getters.getSheetSize(sheetId);
     const activeCols = renderingContext.activeCols;
     const activeRows = renderingContext.activeRows;
 
