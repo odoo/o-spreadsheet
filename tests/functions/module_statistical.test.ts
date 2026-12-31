@@ -3125,6 +3125,43 @@ describe("SPEARMAN formula", () => {
     }
   });
 
+  test("Tied values share their average rank", () => {
+    // expected values: scipy.stats.spearmanr
+    //prettier-ignore
+    const grid = {
+      A1: "1", B1: "1", C1: "1",
+      A2: "1", B2: "2", C2: "2",
+      A3: "1", B3: "3", C3: "2",
+      A4: "2", B4: "1", C4: "4",
+      A5: "2", B5: "2", C5: "3",
+      A6: "2", B6: "3", C6: "5",
+      A7: "3", B7: "1", C7: "5",
+      A8: "3", B8: "2", C8: "6",
+      A9: "3", B9: "3", C9: "5",
+      A10: "=SPEARMAN(A1:A9, B1:B9)",
+      A11: "=SPEARMAN(A1:A9, C1:C9)",
+      A12: "=SPEARMAN(C1:C9, A1:A9)",
+    };
+    expect(evaluateCell("A10", grid)).toBeCloseTo(0);
+    expect(evaluateCell("A11", grid)).toBeCloseTo(0.91524923, 8);
+    expect(evaluateCell("A12", grid)).toBeCloseTo(0.91524923, 8);
+  });
+
+  test("Constant input returns #DIV/0!, as CORREL does", () => {
+    //prettier-ignore
+    const grid = {
+      A1: "3", B1: "1",
+      A2: "3", B2: "2",
+      A3: "3", B3: "3",
+      A4: "=SPEARMAN(A1:A3, B1:B3)",
+      A5: "=SPEARMAN(B1:B3, A1:A3)",
+      A6: "=CORREL(A1:A3, B1:B3)",
+    };
+    for (const cell of ["A4", "A5", "A6"]) {
+      expect(evaluateCell(cell, grid)).toBe("#DIV/0!");
+    }
+  });
+
   test("Unconsistent dimensions", () => {
     //prettier-ignore
     const grid = {
