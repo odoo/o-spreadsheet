@@ -1,4 +1,4 @@
-import { proxy, signal, useEffect, useListener, usePlugin, useProps } from "@odoo/owl";
+import { proxy, signal, useListener, useOnChange, usePlugin, useProps } from "@odoo/owl";
 import { Action } from "../../actions/action";
 import { setStyle } from "../../actions/menu_items_actions";
 import { DEFAULT_FONT_SIZE } from "../../constants";
@@ -14,8 +14,11 @@ import { PropsOf } from "../../types/props_of";
 import { Store } from "../../types/store_engine";
 import { ComposerFocusStore } from "../composer/composer_focus_store";
 import { TopBarComposer } from "../composer/top_bar_composer/top_bar_composer";
-import { getBoundingRectAsPOJO, keyboardEventToShortcutString } from "../helpers/dom_helpers";
-import { useElementRect } from "../helpers/position_hook";
+import {
+  getBoundingRectAsPOJO,
+  getElBoundingRect,
+  keyboardEventToShortcutString,
+} from "../helpers/dom_helpers";
 import { MenuPopover, MenuState } from "../menu_popover/menu_popover";
 import { NamedRangeSelector } from "../named_range_selector/named_range_selector";
 import { OSComponent } from "../os_component";
@@ -67,20 +70,14 @@ export class TopBar extends OSComponent {
   topBarToolPlugin = usePlugin(TopBarToolPlugin);
 
   toolBarContainerRef = signal.ref();
-  toolBarContainerDimensions = useElementRect(this.toolBarContainerRef);
-
   toolbarRef = signal.ref();
-  toolBarDimensions = useElementRect(this.toolbarRef);
-
   namedRangesRef = signal.ref();
-  namedRangesDimensions = useElementRect(this.namedRangesRef);
 
   topBarTopRef = signal.ref();
 
   moreToolsContainerRef = signal.ref();
 
   moreToolsButtonRef = signal.ref();
-  moreToolsButtonDimensions = useElementRect(this.moreToolsButtonRef);
 
   spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
   isSmallPlugin = usePlugin(IsSmallPlugin);
@@ -92,10 +89,20 @@ export class TopBar extends OSComponent {
     useListener(window, "keydown", this.onKeydown.bind(this));
     this.menus = topbarMenuRegistry.getMenuItems();
 
-    useEffect(() => {
-      this.state.toolsPopoverState.isOpen = false;
-      this.setVisibilityToolsGroups();
-    });
+    // Only recompute when the available width (or the readonly mode) changes: the
+    // computation forces several reflows and must not run on every model update.
+    useOnChange(
+      () => [
+        this.spreadsheetRectPlugin.rect().width,
+        this.model().getters.isReadonly(),
+        this.toolbarRef(),
+        this.toolBarContainerRef(),
+      ],
+      () => {
+        this.state.toolsPopoverState.isOpen = false;
+        this.setVisibilityToolsGroups();
+      }
+    );
   }
 
   setVisibilityToolsGroups() {
@@ -109,14 +116,14 @@ export class TopBar extends OSComponent {
     if (!toolbarEl || !containerEl) {
       return;
     }
-    const { x: toolsX } = this.toolBarDimensions();
-    const { x } = this.toolBarContainerDimensions();
+    const { x: toolsX } = toolbarEl.getBoundingClientRect();
+    const { x } = containerEl.getBoundingClientRect();
 
     // Compute the with of the button that will toggle the hidden tools
     this.moreToolsContainerRef()?.classList.remove("d-none");
-    const moreToolsWidth = this.moreToolsButtonDimensions().width;
+    const moreToolsWidth = this.moreToolsButtonRef()?.getBoundingClientRect().width || 0;
 
-    const namedRangeWidth = this.namedRangesDimensions().width;
+    const namedRangeWidth = getElBoundingRect(this.namedRangesRef()).width;
     const spreadsheetWidth = this.spreadsheetRectPlugin.rect().width;
 
     // The actual width in which we can place our tools so that they are visible.

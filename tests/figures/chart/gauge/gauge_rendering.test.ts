@@ -12,6 +12,7 @@ import { MockCanvasRenderingContext2D } from "../../../setup/canvas.mock";
 import { extendMockGetBoundingClientRect } from "../../../test_helpers";
 import {
   createGaugeChart,
+  selectCell,
   setCellContent,
   setViewportOffset,
 } from "../../../test_helpers/commands_helpers";
@@ -337,4 +338,21 @@ test("Gauge is re-render on element size change", async () => {
   window.resizers.resize();
   await nextTick();
   expect(spy).toHaveBeenCalledTimes(2);
+});
+
+test("Gauge is only re-drawn when its runtime changes", async () => {
+  const model = new Model();
+  createGaugeChart(model, { metric: "=A1" });
+  const { fixture } = await mountSpreadsheet({ model });
+
+  const canvas = fixture.querySelector<HTMLCanvasElement>("canvas.o-gauge-chart")!;
+  const spy = jest.spyOn(canvas.getContext("2d")!, "scale"); // first call of the gauge rendering
+
+  selectCell(model, "D4");
+  await nextTick();
+  expect(spy).not.toHaveBeenCalled();
+
+  setCellContent(model, "A1", "42");
+  await nextTick();
+  expect(spy).toHaveBeenCalledTimes(1);
 });

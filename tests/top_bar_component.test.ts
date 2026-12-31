@@ -1241,6 +1241,18 @@ describe("Responsive Top bar behaviour", () => {
     expect(fixture.querySelector(".o-popover")).toBeNull();
   });
 
+  test("the popover stays open when the model is updated", async () => {
+    const { model } = await mountParent();
+    await changeSpreadsheetWidth(namedRangeWidth + (toolWidth * categories.length) / 2);
+    await click(fixture, ".more-tools");
+    expect(".o-popover").toHaveCount(1);
+
+    selectCell(model, "B2");
+    setCellContent(model, "A1", "hello");
+    await nextTick();
+    expect(".o-popover").toHaveCount(1);
+  });
+
   test("the popover should close when clicking visible tools", async () => {
     await mountParent();
     await changeSpreadsheetWidth(namedRangeWidth + (toolWidth * categories.length) / 2);
@@ -1282,7 +1294,6 @@ describe("Responsive Top bar behaviour", () => {
     await click(fixture, ".more-tools");
     await click(fixture, '.o-popover .o-menu-item-button[title="Strikethrough"]');
     expect(getStyle(model, "A1").strikethrough).toBeTruthy();
-    await click(fixture, ".more-tools");
     await click(fixture, '.o-popover .o-menu-item-button[title="Strikethrough"]');
     expect(getStyle(model, "A1").strikethrough).toBeFalsy();
   });

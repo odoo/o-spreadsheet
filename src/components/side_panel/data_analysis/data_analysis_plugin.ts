@@ -1,6 +1,15 @@
-import { computed, signal } from "@odoo/owl";
-import { analyzeColumns, hasSameRowSpan } from "../../../helpers/data_statistics/data_analysis";
-import { DateGranularity, StatValue } from "../../../helpers/data_statistics/statistics_items";
+import { computed, signal, untrack } from "@odoo/owl";
+import { invalidateEvaluationCommands } from "../../../command_registry";
+import {
+  analyzeColumns,
+  ColumnAnalysis,
+  hasSameRowSpan,
+} from "../../../helpers/data_statistics/data_analysis";
+import {
+  DateGranularity,
+  DateSections,
+  StatValue,
+} from "../../../helpers/data_statistics/statistics_items";
 import {
   buildBooleanItems,
   buildDateStatSections,
@@ -8,9 +17,12 @@ import {
   buildOccurrencesItems,
 } from "../../../helpers/data_statistics/statistics_suggestion";
 import { getChartSuggestions } from "../../../helpers/figures/charts/chart_suggestion_engine";
+import { deepEquals } from "../../../helpers/misc";
 import { cellsSortingCriterion } from "../../../helpers/sort";
 import { OwlPluginWithModel } from "../../../owl_plugins/owl_plugin_with_model";
 import { CellValueType } from "../../../types/cells";
+import { Command } from "../../../types/commands";
+import { UID, Zone } from "../../../types/misc";
 
 const OCCURRENCES_PAGE_SIZE = 50;
 
@@ -20,53 +32,146 @@ export interface OccurrencesSortType {
   order: "asc" | "desc" | "none";
 }
 
+interface DataAnalysis {
+  sheetId: UID;
+  hasSameRowSpan: boolean;
+  hasData: boolean;
+  columns: ColumnAnalysis[];
+}
+
+interface ColumnStatistics {
+  generalStatItems: StatValue[];
+  occurrencesItems: StatValue[];
+  dateStatSections: DateSections;
+}
+
+const EMPTY_STATISTICS: ColumnStatistics = {
+  generalStatItems: [],
+  occurrencesItems: [],
+  dateStatSections: { year: [], quarter: [], month: [], week: [], weekday: [], day: [], date: [] },
+};
+
+/**
+ * A computed that only depends on `source`: `compute` runs untracked, so it can read
+ * the model without being recomputed on every model update.
+ */
+function computedFrom<S, T>(source: () => S, compute: (value: S) => T) {
+  return computed(() => {
+    const value = source();
+    return untrack(() => compute(value));
+  });
+}
+
 export class DataAnalysisPlugin extends OwlPluginWithModel {
-  hasSameRowSpan = computed(() => {
-    const zones = this.model().getters.getSelectedZones();
-    return hasSameRowSpan(zones);
-  });
+  /**
+   * The analysis is expensive, and each new chart suggestion re-creates a chart preview
+   * in the panel: it must not be recomputed on every model update. It only depends on
+   * the selection and on `dataChanged`, triggered by the commands that can change the
+   * analyzed data. Chart suggestions and statistics only depend on the analysis.
+   */
+  private dataChanged = signal(undefined);
+  private isDataChanged = false;
 
-  hasData = computed(() => {
-    if (!this.hasSameRowSpan()) {
-      return false;
+  private selection = computed(
+    () => {
+      const getters = this.model().getters;
+      return { sheetId: getters.getActiveSheetId(), zones: getters.getSelectedZones() };
+    },
+    { equals: deepEquals }
+  );
+
+  private analysis = computedFrom(
+    () => {
+      this.dataChanged();
+      return this.selection();
+    },
+    ({ sheetId, zones }) => this.analyze(sheetId, zones)
+  );
+
+  private statistics = computedFrom(this.analysis, (analysis) => this.computeStatistics(analysis));
+
+  chartSuggestions = computedFrom(this.analysis, ({ hasData, columns }) =>
+    hasData ? getChartSuggestions(columns, this.model().getters) : []
+  );
+
+  protected handle(cmd: Command) {
+    if (
+      invalidateEvaluationCommands.has(cmd.type) ||
+      (cmd.type === "UPDATE_CELL" && ("content" in cmd || "format" in cmd))
+    ) {
+      this.isDataChanged = true;
     }
-    const sheetId = this.model().getters.getActiveSheetId();
-    const zones = this.model().getters.getSelectedZones();
-    return zones.some((zone) =>
-      this.model()
-        .getters.getEvaluatedCellsInZone(sheetId, zone)
-        .some((cell) => cell.type !== CellValueType.empty)
-    );
-  });
+    switch (cmd.type) {
+      case "HIDE_COLUMNS_ROWS":
+      case "UNHIDE_COLUMNS_ROWS":
+      case "GROUP_HEADERS":
+      case "UNGROUP_HEADERS":
+      case "EVALUATE_CELLS":
+      case "SET_FORMATTING":
+      case "CLEAR_FORMATTING":
+        this.isDataChanged = true;
+        break;
+    }
+  }
 
-  private analyzedColumns = computed(() => {
-    const zones = this.model().getters.getSelectedZones();
-    return analyzeColumns(zones, this.model().getters);
-  });
+  protected finalize() {
+    if (this.isDataChanged) {
+      this.isDataChanged = false;
+      signal.trigger(this.dataChanged);
+    }
+  }
 
-  hasHeader = computed(() => {
-    return this.analyzedColumns().some((c) => c.headerInZone);
-  });
+  private analyze(sheetId: UID, zones: Zone[]): DataAnalysis {
+    const getters = this.model().getters;
+    const sameRowSpan = hasSameRowSpan(zones);
+    const hasData =
+      sameRowSpan &&
+      zones.some((zone) =>
+        getters
+          .getEvaluatedCellsInZone(sheetId, zone)
+          .some((cell) => cell.type !== CellValueType.empty)
+      );
+    return {
+      sheetId,
+      hasSameRowSpan: sameRowSpan,
+      hasData,
+      columns: analyzeColumns(zones, getters),
+    };
+  }
 
-  chartSuggestions = computed(() => {
-    return this.hasData() ? getChartSuggestions(this.analyzedColumns(), this.model().getters) : [];
-  });
+  private computeStatistics({ sheetId, hasData, columns }: DataAnalysis): ColumnStatistics {
+    if (!hasData || columns.length !== 1) {
+      return EMPTY_STATISTICS;
+    }
+    const getters = this.model().getters;
+    const col = columns[0];
+    const statistics = {
+      ...EMPTY_STATISTICS,
+      generalStatItems: buildGeneralStatItems(getters, col, sheetId),
+    };
+    switch (col.type) {
+      case "date":
+        statistics.dateStatSections = buildDateStatSections(getters, col, sheetId);
+        break;
+      case "boolean":
+        statistics.occurrencesItems = buildBooleanItems(getters, col, sheetId);
+        break;
+      default:
+        statistics.occurrencesItems = buildOccurrencesItems(getters, col, sheetId);
+    }
+    return statistics;
+  }
+
+  hasSameRowSpan = computed(() => this.analysis().hasSameRowSpan);
+  hasData = computed(() => this.analysis().hasData);
+  analyzedColumns = computed(() => this.analysis().columns);
+  hasHeader = computed(() => this.analyzedColumns().some((c) => c.headerInZone));
 
   // ---------------------------------------------------------------------------
   //  General statistics
   // ---------------------------------------------------------------------------
 
-  generalStatItems = computed(() => {
-    if (this.hasData() && this.analyzedColumns().length === 1) {
-      const col = this.analyzedColumns()[0];
-      return buildGeneralStatItems(
-        this.model().getters,
-        col,
-        this.model().getters.getActiveSheetId()
-      );
-    }
-    return [];
-  });
+  generalStatItems = computed(() => this.statistics().generalStatItems);
 
   // ---------------------------------------------------------------------------
   //  Occurrences statistics
@@ -80,19 +185,7 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
     () => this.sortedOccurrencesItems().length > this.numberOfDisplayedOccurrences()
   );
 
-  occurrencesItems = computed(() => {
-    if (this.hasData() && this.analyzedColumns().length === 1) {
-      const col = this.analyzedColumns()[0];
-      const sheetId = this.model().getters.getActiveSheetId();
-      switch (col.type) {
-        case "boolean":
-          return buildBooleanItems(this.model().getters, col, sheetId);
-        default:
-          return buildOccurrencesItems(this.model().getters, col, sheetId);
-      }
-    }
-    return [];
-  });
+  occurrencesItems = computed(() => this.statistics().occurrencesItems);
 
   sortedOccurrencesItems = computed(() => {
     const { sortOn, order } = this.occurrencesSortType();
@@ -143,19 +236,7 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
   //  Date statistics
   // ---------------------------------------------------------------------------
 
-  dateStatSections = computed(() => {
-    if (this.hasData() && this.analyzedColumns().length === 1) {
-      const col = this.analyzedColumns()[0];
-      const sheetId = this.model().getters.getActiveSheetId();
-      switch (col.type) {
-        case "date":
-          return buildDateStatSections(this.model().getters, col, sheetId);
-        default:
-          return this.defaultDateSections;
-      }
-    }
-    return this.defaultDateSections;
-  });
+  dateStatSections = computed(() => this.statistics().dateStatSections);
 
   dateGranularity = signal<DateGranularity>("month");
 
@@ -190,18 +271,6 @@ export class DataAnalysisPlugin extends OwlPluginWithModel {
         this.dateOccurenceSortType.set("asc");
         break;
     }
-  }
-
-  get defaultDateSections() {
-    return {
-      year: [],
-      quarter: [],
-      month: [],
-      week: [],
-      weekday: [],
-      day: [],
-      date: [],
-    };
   }
 }
 
