@@ -26,6 +26,9 @@ export class HeaderSizeUIPlugin extends UIPlugin<HeaderSizeState> implements Hea
 
   readonly tallestCellInRow: Immutable<Record<UID, Array<CellWithSize | undefined>>> = {};
 
+  /** Tallest cells of the sheet before a column deletion, while the command is being handled */
+  private tallestCellsBeforeDeletion: ReadonlyArray<CellWithSize | undefined> = [];
+
   private ctx = document.createElement("canvas").getContext("2d")!;
 
   beforeHandle(cmd: Command) {
@@ -35,10 +38,11 @@ export class HeaderSizeUIPlugin extends UIPlugin<HeaderSizeState> implements Hea
       // If "ADD_COLUMNS_ROWS" has not been processed yet by header_sizes_ui,
       // size updates may apply to incorrect (pre-insert) rows.
       case "ADD_COLUMNS_ROWS":
+        const addIndex = getAddHeaderStartIndex(cmd.position, cmd.base);
         if (cmd.dimension === "COL") {
+          this.shiftTallestCellsOnColumnsAddition(cmd.sheetId, addIndex, cmd.quantity);
           return;
         }
-        const addIndex = getAddHeaderStartIndex(cmd.position, cmd.base);
         const newCells = Array(cmd.quantity).fill(undefined);
         const newTallestCells = insertItemsAtIndex(
           this.tallestCellInRow[cmd.sheetId],
@@ -46,6 +50,11 @@ export class HeaderSizeUIPlugin extends UIPlugin<HeaderSizeState> implements Hea
           addIndex
         );
         this.history.update("tallestCellInRow", cmd.sheetId, newTallestCells);
+        break;
+      case "REMOVE_COLUMNS_ROWS":
+        if (cmd.dimension === "COL") {
+          this.tallestCellsBeforeDeletion = [...this.tallestCellInRow[cmd.sheetId]];
+        }
         break;
     }
   }
@@ -74,12 +83,16 @@ export class HeaderSizeUIPlugin extends UIPlugin<HeaderSizeState> implements Hea
         break;
       case "REMOVE_COLUMNS_ROWS": {
         if (cmd.dimension === "COL") {
+          this.updateTallestCellsOnColumnsDeletion(cmd.sheetId, cmd.elements);
           return;
         }
         const tallestCells = removeIndexesFromArray(
           this.tallestCellInRow[cmd.sheetId],
           cmd.elements
         );
+        for (const row of this.getRowsNextToDeletedRows(cmd.sheetId, cmd.elements)) {
+          tallestCells[row] = this.getRowTallestCell(cmd.sheetId, row);
+        }
         this.history.update("tallestCellInRow", cmd.sheetId, tallestCells);
         break;
       }
@@ -130,6 +143,52 @@ export class HeaderSizeUIPlugin extends UIPlugin<HeaderSizeState> implements Hea
     return dimension === "ROW"
       ? this.getRowSize(sheetId, index)
       : this.getters.getColSize(sheetId, index);
+  }
+
+  private shiftTallestCellsOnColumnsAddition(
+    sheetId: UID,
+    addIndex: HeaderIndex,
+    quantity: number
+  ) {
+    const tallestCells = this.tallestCellInRow[sheetId].map((tallestCell) =>
+      tallestCell && tallestCell.cell.col >= addIndex
+        ? moveToColumn(tallestCell, tallestCell.cell.col + quantity)
+        : tallestCell
+    );
+    this.history.update("tallestCellInRow", sheetId, tallestCells);
+  }
+
+  private updateTallestCellsOnColumnsDeletion(sheetId: UID, deletedColumns: HeaderIndex[]) {
+    const deleted = new Set(deletedColumns);
+    const tallestCells = this.tallestCellsBeforeDeletion.map((tallestCell, row) => {
+      if (!tallestCell) {
+        return undefined;
+      }
+      const col = tallestCell.cell.col;
+      if (deleted.has(col)) {
+        return this.getRowTallestCell(sheetId, row);
+      }
+      const shift = [...deleted].filter((deletedCol) => deletedCol < col).length;
+      return moveToColumn(tallestCell, col - shift);
+    });
+    this.tallestCellsBeforeDeletion = [];
+    this.history.update("tallestCellInRow", sheetId, tallestCells);
+  }
+
+  private getRowsNextToDeletedRows(sheetId: UID, deletedRows: HeaderIndex[]): Set<HeaderIndex> {
+    const numberOfRows = this.getters.getNumberRows(sheetId);
+    const rows = new Set<HeaderIndex>();
+    [...new Set(deletedRows)]
+      .sort((a, b) => a - b)
+      .forEach((deletedRow, numberOfDeletedRowsBefore) => {
+        const nextRow = deletedRow - numberOfDeletedRowsBefore;
+        for (const row of [nextRow - 1, nextRow]) {
+          if (row >= 0 && row < numberOfRows) {
+            rows.add(row);
+          }
+        }
+      });
+    return rows;
   }
 
   private updateRowSizeForCellChange(sheetId: UID, row: HeaderIndex, col: HeaderIndex) {
@@ -214,4 +273,8 @@ export class HeaderSizeUIPlugin extends UIPlugin<HeaderSizeState> implements Hea
 
     return undefined;
   }
+}
+
+function moveToColumn(tallestCell: CellWithSize, col: HeaderIndex): CellWithSize {
+  return { ...tallestCell, cell: { ...tallestCell.cell, col } };
 }
