@@ -69,6 +69,7 @@ export class CellClipboardHandler extends AbstractCellClipboardHandler<
         const evaluatedCell = this.getters.getEvaluatedCell(position);
         const dynamicToStaticRule = getDynamicToStaticFormulaRule(position, this.getters);
         const spreader = this.getters.getArrayFormulaSpreadingOn(position);
+        const isSpreadCell = mode !== "shiftCells" && !!spreader && !deepEquals(spreader, position);
         if (mode !== "shiftCells" && dynamicToStaticRule && spreader) {
           if (!isCopiedAsDynamicFormula(this.getters, position, data)) {
             cell = {
@@ -80,7 +81,7 @@ export class CellClipboardHandler extends AbstractCellClipboardHandler<
               parsedValue: evaluatedCell.value,
             };
           }
-        } else if (mode !== "shiftCells" && spreader && !deepEquals(spreader, position)) {
+        } else if (isSpreadCell) {
           const isSpreaderCopied =
             rowsIndexes.includes(spreader.row) && columnsIndexes.includes(spreader.col);
           const content = isSpreaderCopied
@@ -126,8 +127,9 @@ export class CellClipboardHandler extends AbstractCellClipboardHandler<
         }
 
         // Truly empty cells (no content, no style, no format) are stored as null
-        // to avoid polluting copiedData with useless entries.
-        if (!squishedContent && !cell?.style && !cell?.format) {
+        // to avoid polluting copiedData with useless entries. A spread cell copied with its
+        // formula has no content but keeps its value, needed to paste as value.
+        if (!squishedContent && !cell?.style && !cell?.format && !isSpreadCell) {
           result[ri][ci] = null;
           continue;
         }
@@ -507,8 +509,10 @@ export class CellClipboardHandler extends AbstractCellClipboardHandler<
           content: _content,
           ...rest
         } = cell;
+        const hasValueWithoutContent = cell.content === "" && ecRest.value !== null;
         const isPlainLiteral = typeof cell.content === "string" && !cell.content.startsWith("=");
-        const evaluatedCell: CompactEvaluatedCell = isPlainLiteral ? {} : { ...ecRest };
+        const evaluatedCell: CompactEvaluatedCell =
+          isPlainLiteral && !hasValueWithoutContent ? {} : { ...ecRest };
         if (ecFormat !== undefined && ecFormat !== format) {
           evaluatedCell.format = ecFormat;
         }

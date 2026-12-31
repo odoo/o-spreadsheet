@@ -2390,6 +2390,32 @@ describe("clipboard", () => {
     expect(getCellRawContent(model, "G4")).toBe("=PIVOT(1)");
   });
 
+  test("Can paste as value a whole spread pivot", () => {
+    // prettier-ignore
+    const grid = {
+      A1: "Customer", B1: "Price", C1: "=PIVOT(1)",
+      A2: "Alice",    B2: "10",
+      A3: "Bob",      B3: "30"
+    };
+    ({ plugin, model } = makeClipboardPlugin(createModelFromGrid(grid)));
+    addPivot(model, "A1:B3", {
+      columns: [],
+      rows: [{ fieldName: "Customer" }],
+      measures: [{ id: "Price:sum", fieldName: "Price", aggregator: "sum" }],
+    });
+
+    copy(model, "C1:D5");
+    paste(model, "G1", "asValue");
+    setFormulaVisibility(model, true);
+    expect(getEvaluatedGrid(model, "G1:H5")).toEqual([
+      ["Pivot", "Total"],
+      ["", "Price"],
+      ["Alice", "10"],
+      ["Bob", "30"],
+      ["Total", "40"],
+    ]);
+  });
+
   test("copying a part of a spread formula registered in dynamicToStaticFormulaRegistry gives its static formulas", () => {
     addToRegistry(dynamicToStaticFormulaRegistry, "sequence", {
       condition: (position, getters) =>
@@ -2791,6 +2817,17 @@ describe("clipboard: pasting outside of sheet", () => {
     paste(model, "C2");
     expect(getEvaluatedCell(model, "C2").value).toBe(2);
     expect(getEvaluatedCell(model, "D2").value).toBe(3);
+  });
+
+  test("Can paste as value a whole spread", () => {
+    ({ model, getPlugin, plugin } = makeClipboardPlugin());
+    setCellContent(model, "A1", "=SEQUENCE(3)");
+    copy(model, "A1:A3");
+    expect(plugin.getClipboardTextContent()).toBe("1\n2\n3");
+    paste(model, "C1", "asValue");
+    expect(getCellRawContent(model, "C1")).toBe("1");
+    expect(getCellRawContent(model, "C2")).toBe("2");
+    expect(getCellRawContent(model, "C3")).toBe("3");
   });
 
   test("Cutting parts of the spread values will make a copy of the values", () => {
