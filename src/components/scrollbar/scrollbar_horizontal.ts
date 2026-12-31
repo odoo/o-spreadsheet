@@ -1,6 +1,5 @@
 import { usePlugin, useProps, xml } from "@odoo/owl";
 import { ViewportsPlugin } from "../../owl_plugins/viewports_owl_plugin";
-import { ZoomPlugin } from "../../owl_plugins/zoom_plugin";
 import { OSComponent } from "../os_component";
 import { types } from "../props_validation";
 import { ScrollBar } from "./scrollbar";
@@ -8,7 +7,6 @@ import { ScrollBar } from "./scrollbar";
 export class HorizontalScrollBar extends OSComponent {
   static components = { ScrollBar };
   private viewPlugin = usePlugin(ViewportsPlugin);
-  private zoomPlugin = usePlugin(ZoomPlugin);
   static template = xml/*xml*/ `
       <ScrollBar
         t-if="this.isDisplayed"
@@ -44,12 +42,11 @@ export class HorizontalScrollBar extends OSComponent {
     const { x } = this.viewPlugin
       .viewports()
       .getMainViewportRect(this.viewPlugin.displayedSheetId());
-    const scrollbarWidth = this.zoomPlugin.scrollBarWidth();
     return {
       left: `${this.props.leftOffset + x}px`,
       bottom: "0px",
-      height: `${scrollbarWidth}px`,
-      right: `${scrollbarWidth}px`,
+      height: "var(--os-scrollbar-width)",
+      right: "var(--os-scrollbar-width)",
     };
   }
 

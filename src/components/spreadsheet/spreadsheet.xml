@@ -9,7 +9,7 @@
         <SpreadsheetPrint/>
       </t>
       <t t-elif="this.model().getters.isDashboard()">
-        <SpreadsheetDashboard getGridSize.bind="this.getGridSize"/>
+        <SpreadsheetDashboard/>
         <FullScreenFigure/>
       </t>
       <t t-else="">
@@ -18,6 +18,7 @@
         </div>
         <div
           class="o-grid-container"
+          t-ref="this.gridContainerRef"
           t-att-class="{'o-two-columns': !this.sidePanelPlugin.isMainPanelOpen()}"
           t-att-style="this.gridContainerStyle"
           t-on-click="this.focusGrid">
@@ -31,7 +32,7 @@
           <div class="o-group-grid overflow-hidden">
             <Grid
               exposeFocus="(focus) => this._focusGrid = focus"
-              getGridSize.bind="this.getGridSize"
+              getGridLayout.bind="this.getGridLayout"
             />
           </div>
         </div>

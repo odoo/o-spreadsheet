@@ -12,7 +12,9 @@ import {
 import { colors, toHex } from "../../src/helpers/color";
 import { toZone } from "../../src/helpers/zones";
 import { ViewportsPlugin } from "../../src/owl_plugins/viewports_owl_plugin";
+import { ZoomPlugin } from "../../src/owl_plugins/zoom_plugin";
 import { OwlPluginGetter, SpreadsheetActionEnv } from "../../src/types/spreadsheet_env";
+import { registerCleanup } from "../setup/jest.setup";
 import {
   activateSheet,
   addCfRule,
@@ -46,6 +48,7 @@ import {
   simulateClick,
   triggerMouseEvent,
   triggerWheelEvent,
+  zoomWithWheel,
 } from "../test_helpers/dom_helper";
 import {
   getActivePosition,
@@ -724,6 +727,21 @@ describe("Grid composer", () => {
       top: viewport.top + 4,
       bottom: viewport.bottom + 4,
     });
+  });
+
+  test("Ctrl+wheel on a composer with a scrollbar zooms neither the page nor the spreadsheet", async () => {
+    const clientHeight = jest.spyOn(HTMLDivElement.prototype, "clientHeight", "get");
+    const scrollHeight = jest.spyOn(HTMLDivElement.prototype, "scrollHeight", "get");
+    registerCleanup(() => {
+      clientHeight.mockRestore();
+      scrollHeight.mockRestore();
+    });
+    clientHeight.mockImplementation(() => 50);
+    scrollHeight.mockImplementation(() => 150);
+    await startComposition("5");
+    const ev = zoomWithWheel(document.activeElement!, "in");
+    expect(ev.defaultPrevented).toBe(true);
+    expect(env.getPlugin(ZoomPlugin).zoomLevel()).toBe(1);
   });
 
   describe("grid composer basic style", () => {

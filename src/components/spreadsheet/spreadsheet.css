@@ -92,6 +92,9 @@
 
   .o-grid-container {
     display: grid;
+    /* Fill the space left by the bars and side panels, never more: the grid size is computed from it */
+    min-width: 0;
+    min-height: 0;
 
     .o-top-left {
       border: 1px solid var(--os-grid-border-color);
@@ -109,8 +112,17 @@
     }
 
     .o-group-grid {
-      border-top: 1px solid var(--os-grid-border-color);
-      border-left: 1px solid var(--os-grid-border-color);
+      position: relative;
+
+      /* Drawn over the grid rather than as a border, so it does not shift the grid */
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-top: 1px solid var(--os-grid-border-color);
+        border-left: 1px solid var(--os-grid-border-color);
+        pointer-events: none;
+      }
     }
   }
 

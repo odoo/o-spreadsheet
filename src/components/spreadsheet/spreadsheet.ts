@@ -11,10 +11,16 @@ import {
   useProps,
   useScope,
 } from "@odoo/owl";
-import { GROUP_LAYER_WIDTH, MAXIMAL_FREEZABLE_RATIO } from "../../constants";
+import {
+  GROUP_LAYER_WIDTH,
+  HEADER_HEIGHT,
+  HEADER_WIDTH,
+  MAXIMAL_FREEZABLE_RATIO,
+} from "../../constants";
 import { DARK_MODE_FILTER_STRING } from "../../helpers/color";
 import { unregisterChartJsExtensions } from "../../helpers/figures/charts/chart_js_extension";
 import { render, useMaybePlugin } from "../../helpers/owl3_helpers";
+import { getVisibleSheetSize } from "../../helpers/rectangle";
 import { Model } from "../../model";
 import { Component } from "../../owl3_compatibility_layer";
 import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
@@ -28,7 +34,7 @@ import { _t } from "../../translation";
 import { CommandResult } from "../../types/commands";
 import { CSSProperties, HeaderGroup, Pixel } from "../../types/misc";
 import { PropsOf } from "../../types/props_of";
-import { ColorThemeName } from "../../types/rendering";
+import { ColorThemeName, DOMDimension, GridLayout } from "../../types/rendering";
 import { BottomBar } from "../bottom_bar/bottom_bar";
 import { SpreadsheetDashboard } from "../dashboard/dashboard";
 import { FiguresDragAndDropContainer } from "../figures/figure_dnd_container/figure_dnd_container";
@@ -36,7 +42,7 @@ import { FullScreenFigure } from "../full_screen_figure/full_screen_figure";
 import { Grid } from "../grid/grid";
 import { HeaderGroupContainer } from "../header_group/header_group_container";
 import { cssPropertiesToCss } from "../helpers/css";
-import { keyboardEventToShortcutString, zoomCorrectedElementRect } from "../helpers/dom_helpers";
+import { getCssZoomedElementRect, keyboardEventToShortcutString } from "../helpers/dom_helpers";
 import { types } from "../props_validation";
 import {
   DEFAULT_SIDE_PANEL_SIZE,
@@ -72,6 +78,7 @@ export class Spreadsheet extends Component {
 
   sidePanelPlugin!: PluginInstance<typeof SidePanelPlugin>;
   spreadsheetRef = signal.ref();
+  gridContainerRef = signal.ref();
 
   private _focusGrid?: () => void;
 
@@ -236,13 +243,41 @@ export class Spreadsheet extends Component {
   }
 
   get gridContainerStyle(): string {
-    const gridColSize = GROUP_LAYER_WIDTH * this.rowLayers.length;
-    const gridRowSize = GROUP_LAYER_WIDTH * this.colLayers.length;
+    const { width, height } = this.headerGroupsSize;
     return cssPropertiesToCss({
-      "grid-template-columns": `${gridColSize ? gridColSize + 2 : 0}px auto`, // +2: margins
-      "grid-template-rows": `${gridRowSize ? gridRowSize + 2 : 0}px auto`,
+      "grid-template-columns": `${width}px auto`,
+      "grid-template-rows": `${height}px auto`,
       zoom: this.zoomPlugin.zoomLevel().toString(),
     });
+  }
+
+  private get headerGroupsSize(): DOMDimension {
+    const rowGroupsWidth = GROUP_LAYER_WIDTH * this.rowLayers.length;
+    const colGroupsHeight = GROUP_LAYER_WIDTH * this.colLayers.length;
+    return {
+      width: rowGroupsWidth ? rowGroupsWidth + 2 : 0, // +2: margins
+      height: colGroupsHeight ? colGroupsHeight + 2 : 0,
+    };
+  }
+
+  /**
+   * Computed from the zoom argument rather than measured, because the page
+   * still shows the previous zoom while zooming.
+   */
+  getGridLayout(zoom: number): GridLayout {
+    const containerRect = getCssZoomedElementRect(this.gridContainerRef());
+    const headerGroups = this.headerGroupsSize;
+    const gridLeft = headerGroups.width * zoom;
+    const gridTop = headerGroups.height * zoom;
+    return {
+      position: { x: containerRect.x + gridLeft, y: containerRect.y + gridTop },
+      sheetView: {
+        width: getVisibleSheetSize(containerRect.width - gridLeft, zoom) - HEADER_WIDTH,
+        height: getVisibleSheetSize(containerRect.height - gridTop, zoom) - HEADER_HEIGHT,
+        gridOffsetX: HEADER_WIDTH,
+        gridOffsetY: HEADER_HEIGHT,
+      },
+    };
   }
 
   get rowLayers(): HeaderGroup[][] {
@@ -253,34 +288,6 @@ export class Spreadsheet extends Component {
   get colLayers(): HeaderGroup[][] {
     const sheetId = this.model().getters.getActiveSheetId();
     return this.model().getters.getVisibleGroupLayers(sheetId, "COL");
-  }
-
-  getGridSize() {
-    const el = this.spreadsheetRef();
-    if (!el) {
-      return { width: 0, height: 0 };
-    }
-
-    const zoom = this.zoomPlugin.zoomLevel();
-    const scrollbarWidth = this.zoomPlugin.scrollBarWidth();
-
-    const getHeight = (s: string) =>
-      (el.querySelector(s) && zoomCorrectedElementRect(el.querySelector(s)!, zoom).height) || 0;
-    const getWidth = (s: string) =>
-      (el.querySelector(s) && zoomCorrectedElementRect(el.querySelector(s)!, zoom).width) || 0;
-
-    const rect = el.getBoundingClientRect();
-    const topBarHeight = getHeight(".o-spreadsheet-topbar-wrapper");
-    const bottomBarHeight = getHeight(".o-spreadsheet-bottombar-wrapper");
-    const colGroupHeight = getHeight(".o-column-groups");
-    const gridWidth = getWidth(".o-grid");
-
-    const gridHeight = rect.height - colGroupHeight - topBarHeight - bottomBarHeight;
-
-    return {
-      width: Math.floor(Math.max(gridWidth / zoom - scrollbarWidth, 0)),
-      height: Math.floor(Math.max(gridHeight / zoom - scrollbarWidth, 0)),
-    };
   }
 
   getSpreadSheetClasses() {

@@ -41,21 +41,29 @@ export function gridOverlayPosition(zoom = 1): Rect {
 
 export function zoomCorrectedElementRect(el: Element, zoomLevel: number): Rect {
   const zoomedElement = el.closest(".o-zoomable");
-
-  let targetEl: Element;
-  let zoom: number = 1;
-  if (zoomedElement) {
-    targetEl = zoomedElement;
-    // FIXME
-    // Some browsers, like Safari, mess up the computation of getBoundingClientRect on elements subjected to a zoom CSS property.
-    // See https://bugs.webkit.org/show_bug.cgi?id=77998
-    // The issue is supposedly fixed in webkit https://github.com/WebKit/WebKit/pull/52333
-    // we should monitor this and remove the workaround when Safari is fixed
-    zoom = zoomCssDoesNotAffectBoundingRect ? zoomLevel : 1;
-  } else {
-    targetEl = el;
+  if (!zoomedElement) {
+    return getBoundingRectAsPOJO(el);
   }
-  const rect = targetEl.getBoundingClientRect();
+  return correctCssZoomedRect(zoomedElement.getBoundingClientRect(), zoomLevel);
+}
+
+/** Screen bounding rect of an element that has the CSS `zoom` property itself */
+export function getCssZoomedElementRect(el: HTMLElement | null): Rect {
+  if (!el) {
+    return { x: 0, y: 0, width: 0, height: 0 };
+  }
+  // the zoom the page shows, which lags behind the zoom level until the next render
+  const displayedZoom = Number(el.style.zoom) || 1;
+  return correctCssZoomedRect(el.getBoundingClientRect(), displayedZoom);
+}
+
+function correctCssZoomedRect(rect: DOMRect, zoomLevel: number): Rect {
+  // FIXME
+  // Some browsers, like Safari, mess up the computation of getBoundingClientRect on elements subjected to a zoom CSS property.
+  // See https://bugs.webkit.org/show_bug.cgi?id=77998
+  // The issue is supposedly fixed in webkit https://github.com/WebKit/WebKit/pull/52333
+  // we should monitor this and remove the workaround when Safari is fixed
+  const zoom = zoomCssDoesNotAffectBoundingRect ? zoomLevel : 1;
   return {
     x: rect.x * zoom,
     y: rect.y * zoom,
@@ -250,6 +258,11 @@ export function isMacOS(): boolean {
  */
 export function isCtrlKey(ev: KeyboardEvent | MouseEvent): boolean {
   return isMacOS() || isIOS() ? ev.metaKey : ev.ctrlKey;
+}
+
+/** `ctrlKey`: browsers send a trackpad pinch as ctrl+wheel, even on macOS */
+export function isZoomWheelEvent(ev: WheelEvent): boolean {
+  return ev.ctrlKey || isCtrlKey(ev);
 }
 
 /**

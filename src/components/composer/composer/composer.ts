@@ -24,7 +24,12 @@ import { FunctionDescription } from "../../../types/functions";
 import { CSSProperties, Color, Direction } from "../../../types/misc";
 import { Rect } from "../../../types/rendering";
 import { cssPropertiesToCss } from "../../helpers/css";
-import { isIOS, isMobileOS, keyboardEventToShortcutString } from "../../helpers/dom_helpers";
+import {
+  isIOS,
+  isMobileOS,
+  isZoomWheelEvent,
+  keyboardEventToShortcutString,
+} from "../../helpers/dom_helpers";
 import { useElementFocusing } from "../../helpers/element_focusing_hook";
 import { updateSelectionWithArrowKeys } from "../../helpers/selection_helpers";
 import { types } from "../../props_validation";
@@ -585,6 +590,9 @@ export class Composer extends OSComponent {
   }
 
   onWheel(event: WheelEvent) {
+    if (isZoomWheelEvent(event)) {
+      return;
+    }
     // detect if scrollbar is available
     const composerEl = this.composerRef();
     if (composerEl && composerEl.scrollHeight > composerEl.clientHeight) {

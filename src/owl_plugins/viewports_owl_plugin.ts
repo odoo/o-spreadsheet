@@ -20,6 +20,7 @@ import { Command } from "../types/commands";
 import {
   DOMCoordinates,
   DOMDimension,
+  GridLayout,
   Rect,
   SheetDOMScrollInfo,
   Viewport,
@@ -36,6 +37,30 @@ type getHeaderDimensionsCallback = (
 export type ReadonlyViewportCollection = ReadonlyView<ViewportCollection>;
 
 export type ViewportsPluginInstance = PluginInstance<typeof ViewportsPlugin>;
+
+function getOffsetInGrid(
+  clientPoint: DOMCoordinates,
+  gridPosition: DOMCoordinates,
+  zoom: number
+): DOMCoordinates {
+  return {
+    x: (clientPoint.x - gridPosition.x) / zoom,
+    y: (clientPoint.y - gridPosition.y) / zoom,
+  };
+}
+
+/** Keeps the zoom point in place. `fixedSize` is the non-scrolling headers + frozen panes. */
+function getScrollAfterZoom(
+  scroll: Pixel,
+  pointBeforeZoom: Pixel,
+  pointAfterZoom: Pixel,
+  fixedSize: Pixel
+): Pixel {
+  if (pointBeforeZoom <= fixedSize) {
+    return scroll;
+  }
+  return scroll + pointBeforeZoom - pointAfterZoom;
+}
 
 /**
  * Viewports plugin.
@@ -191,6 +216,48 @@ export class ViewportsPlugin extends OwlPluginWithModel {
     }
     this.collection.resizeSheetView(dimensions);
     this.invalidate();
+  }
+
+  /**
+   * Zoom while keeping the part of the sheet under `clientPoint` at the same place on the screen.
+   *
+   * @param getGridLayout the grid layout at any zoom, also before the page shows it
+   */
+  setZoomAroundPoint(
+    zoom: number,
+    clientPoint: DOMCoordinates,
+    getGridLayout: (zoom: number) => GridLayout
+  ) {
+    const sheetId = this.displayedSheetId();
+    const oldZoom = this.zoomPlugin.zoomLevel();
+    const { scrollX, scrollY } = this.collection.getSheetScrollInfo(sheetId);
+    const pointBefore = getOffsetInGrid(clientPoint, getGridLayout(oldZoom).position, oldZoom);
+
+    this.zoomPlugin.setZoom(zoom);
+    const newZoom = this.zoomPlugin.zoomLevel();
+    if (newZoom === oldZoom) {
+      return;
+    }
+    const { position, sheetView } = getGridLayout(newZoom);
+    // the scroll is clipped to the sheet view size, which depends on the zoom
+    this.resizeSheetView(sheetView);
+
+    const pointAfter = getOffsetInGrid(clientPoint, position, newZoom);
+    const gridOffset = this.collection.getGridOffset();
+    const frozenPanesSize = this.collection.getMainViewportCoordinates(sheetId);
+    const fixedWidth = gridOffset.x + frozenPanesSize.x;
+    const fixedHeight = gridOffset.y + frozenPanesSize.y;
+    // an axis can no longer scroll once its frozen panes fill the sheet view
+    const { canScrollHorizontally, canScrollVertically } =
+      this.collection.getMainInternalViewport(sheetId);
+    this.setViewportOffset({
+      offsetX: canScrollHorizontally
+        ? getScrollAfterZoom(scrollX, pointBefore.x, pointAfter.x, fixedWidth)
+        : 0,
+      offsetY: canScrollVertically
+        ? getScrollAfterZoom(scrollY, pointBefore.y, pointAfter.y, fixedHeight)
+        : 0,
+    });
   }
 
   shiftViewportDown() {

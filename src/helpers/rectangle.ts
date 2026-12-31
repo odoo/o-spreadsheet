@@ -1,4 +1,5 @@
-import { Zone } from "../types/misc";
+import { SCROLLBAR_WIDTH } from "../constants";
+import { Pixel, Zone } from "../types/misc";
 import { Rect } from "../types/rendering";
 import { intersection, union } from "./zones";
 
@@ -49,4 +50,8 @@ export function getZoomedRect(zoom: number, rect: Rect): Rect {
     x: rect.x * zoom,
     y: rect.y * zoom,
   };
+}
+
+export function getVisibleSheetSize(screenSize: Pixel, zoom: number): Pixel {
+  return Math.floor(Math.max((screenSize - SCROLLBAR_WIDTH) / zoom, 0));
 }

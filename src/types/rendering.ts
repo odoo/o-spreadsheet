@@ -3,7 +3,17 @@ import { ReadonlyViewportCollection } from "../owl_plugins/viewports_owl_plugin"
 import { SelectionState } from "../plugins/ui_stateful/selection";
 import { GridIcon } from "../registries/icons_on_cell_registry";
 import { ImageSVG } from "./image";
-import { Alias, Align, BorderDescr, Color, DataBarFill, Pixel, Style, Zone } from "./misc";
+import {
+  Alias,
+  Align,
+  BorderDescr,
+  Color,
+  DataBarFill,
+  Pixel,
+  SheetViewDimensions,
+  Style,
+  Zone,
+} from "./misc";
 
 /**
  * Coordinate in pixels
@@ -19,6 +29,13 @@ export interface DOMDimension {
 }
 
 export type Rect = DOMCoordinates & DOMDimension;
+
+/** Where the grid is on the screen and which part of the sheet it can show, at a given zoom */
+export interface GridLayout {
+  /** Screen position of the top left corner of the grid, headers included */
+  position: DOMCoordinates;
+  sheetView: SheetViewDimensions;
+}
 
 export interface BoxTextContent {
   textLines: string[];

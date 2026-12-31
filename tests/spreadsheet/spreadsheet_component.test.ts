@@ -75,6 +75,9 @@ beforeEach(() => {
     "o-grid": () => {
       return { x: 0, y: 0, width: spreadsheetWidth, height: spreadsheetHeight };
     },
+    "o-grid-container": () => {
+      return { x: 0, y: 0, width: spreadsheetWidth, height: spreadsheetHeight };
+    },
   });
 });
 
