@@ -749,3 +749,64 @@ describe("XOR formula", () => {
     expect(evaluateCell("A1", { A1: "=XOR(A2:A5)", A3: "=kqjsd", A4: "0" })).toBe("#BAD_EXPR");
   });
 });
+
+describe("LET formula", () => {
+  test("names can be used in the calculation and in the following values", () => {
+    expect(evaluateCell("A1", { A1: "=LET(x, 2, x*3)" })).toBe(6);
+    expect(evaluateCell("A1", { A1: "=LET(x, 2, y, x+1, x*y)" })).toBe(6);
+  });
+
+  test("names are case insensitive", () => {
+    expect(evaluateCell("A1", { A1: "=LET(Total, 5, TOTAL+total)" })).toBe(10);
+  });
+
+  test("a name can be bound to a cell or a range", () => {
+    const grid = {
+      A1: "=LET(cell, B1, values, B1:B3, cell + SUM(values))",
+      B1: "1",
+      B2: "2",
+      B3: "3",
+    };
+    expect(evaluateCell("A1", grid)).toBe(7);
+  });
+
+  test("a scalar name can be used where a range is expected", () => {
+    expect(evaluateCell("A1", { A1: "=LET(x, 5, ROWS(x))" })).toBe(1);
+  });
+
+  test("no duplicated name", () => {
+    expect(evaluateCell("A1", { A1: "=LET(x, 1, x, x+1, x)" })).toBe("#NAME?");
+  });
+
+  test("inner LET shadows outer LET", () => {
+    expect(evaluateCell("A1", { A1: "=LET(x, 1, LET(x, 10, x) + x)" })).toBe(11);
+  });
+
+  test("the result can spill", () => {
+    const model = createModelFromGrid({ A1: "=LET(r, B1:B2, r*2)", B1: "1", B2: "2" });
+    expect(getRangeValuesAsMatrix(model, "A1:A2")).toEqual([[2], [4]]);
+  });
+
+  test("an error in an unused value is ignored", () => {
+    expect(evaluateCell("A1", { A1: "=LET(x, 1/0, 5)" })).toBe(5);
+    expect(evaluateCell("A1", { A1: "=LET(x, 1/0, x)" })).toBe("#DIV/0!");
+  });
+
+  test("unknown name is a bad expression", () => {
+    expect(evaluateCell("A1", { A1: "=LET(x, 1, y)" })).toBe("#BAD_EXPR");
+    expect(evaluateCell("A1", { A1: "=LET(x, x, x)" })).toBe("#BAD_EXPR");
+  });
+
+  test("wrong number of arguments", () => {
+    expect(evaluateCell("A1", { A1: "=LET(x)" })).toBe("#BAD_EXPR");
+    expect(evaluateCell("A1", { A1: "=LET(x, 1)" })).toBe("#BAD_EXPR");
+    expect(evaluateCell("A1", { A1: "=LET(x, 1, y, 2)" })).toBe("#BAD_EXPR");
+  });
+
+  test("names must be symbols", () => {
+    expect(evaluateCell("A1", { A1: "=LET(1, 1, 1)" })).toBe("#NAME?");
+    expect(evaluateCell("A1", { A1: "=LET(B1, 1, 1)" })).toBe("#NAME?");
+    expect(evaluateCell("A1", { A1: '=LET("x", 1, 1)' })).toBe("#NAME?");
+    expect(evaluateCell("A1", { A1: "=LET(x, 1, y+1, 2, 1)" })).toBe("#NAME?");
+  });
+});
