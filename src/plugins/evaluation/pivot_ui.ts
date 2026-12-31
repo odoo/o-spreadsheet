@@ -284,7 +284,8 @@ export class PivotUIPlugin extends EvaluationPlugin {
         const pivotCells = pivot.getCollapsedTableStructure().getPivotCells(pivotStyle);
         const pivotCol = position.col - mainPosition.col;
         const pivotRow = position.row - mainPosition.row;
-        return pivotCells[pivotCol][pivotRow];
+        // The position is out of the table if the pivot data changed since the last evaluation
+        return pivotCells[pivotCol][pivotRow] ?? EMPTY_PIVOT_CELL;
       }
       const offsetRow = position.row - mainPosition.row;
       const offsetCol = position.col - mainPosition.col;
