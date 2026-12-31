@@ -1,9 +1,9 @@
 import { splitZoneForPaste } from "../helpers/clipboard/clipboard_helpers";
 import { getItemId } from "../helpers/data_normalization";
+import { BorderDescrInternal } from "../helpers/header_borders";
 import { groupConsecutive, range } from "../helpers/misc";
 import { recomputeZones } from "../helpers/recompute_zones";
 import { positionToZone } from "../helpers/zones";
-import { BorderDescrInternal } from "../plugins/core/borders";
 import { defaultValue } from "../plugins/core/default";
 import { ClipboardCellData, ClipboardOptions, ClipboardPasteTarget } from "../types/clipboard";
 import {
