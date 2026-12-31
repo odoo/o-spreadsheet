@@ -21,7 +21,13 @@
         </span>
         <div
           class="o-composer w-100 text-start"
+<<<<<<< 04630bb2d05ce22a494e3e2820165ffc10f110c5
           t-att-class="{ 'text-muted': this.model().getters.isReadonly(), 'active': this.props.focus !== 'inactive' }"
+||||||| 1314d1292b5efb3d4ffb395fee9f6a328eb2d975
+          t-att-class="{ 'text-muted': this.env.model.getters.isReadonly(), 'active': this.props.focus !== 'inactive' }"
+=======
+          t-att-class="{ 'text-muted': this.env.model.getters.isReadonly(), 'active': this.props.focus !== 'inactive', 'os-theme-dependant light-theme': this.props.composerStore.editionMode !== 'inactive' }"
+>>>>>>> bab8a88ffc31f9bb0dae5af0edd8df0aa5f1e563
           t-att-style="this.props.inputStyle"
           t-ref="this.composerRef"
           tabindex="1"
