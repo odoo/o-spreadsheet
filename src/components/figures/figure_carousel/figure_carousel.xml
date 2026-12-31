@@ -98,12 +98,16 @@
         t-elif="selectedItem.type === 'carouselDataView' and selectedItem.range"
         class="o-carousel-content position-absolute overflow-hidden"
         t-att-style="this.contentStyle">
+        <t t-set="dataViewKey" t-value="this.selectedDataViewKey"/>
         <StandaloneViewport
           range="this.removeEmptyHeadersFromRange(selectedItem.range)"
           columnWeights="selectedItem.columnWeights"
           canResizeColumns="this.canResizeDataViewColumns"
           onResizeColumns.bind="this.onResizeColumns"
           size="this.carouselLayout.contentRect"
+          initialScroll="this.getDataViewScroll(dataViewKey)"
+          onScroll="(scroll) => this.saveDataViewScroll(dataViewKey, scroll)"
+          t-key="dataViewKey"
         />
       </div>
     </div>
