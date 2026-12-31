@@ -2342,6 +2342,32 @@ describe("Test XLSX export", () => {
     expect(namedRanges[1].getAttribute("name")).toBe("MySecondNamedRange");
     expect(namedRanges[1].textContent).toBe("'Sheet 2'!$C:$C");
   });
+
+  test("src/xlsx/functions/cells.ts:108 — sheet name of a trim reference stays quoted", () => {
+    expect(adaptFormulaToExcel("='My Sheet'!A1.:.B2")).toEqual("_xlfn._TRO_ALL('My Sheet'!A1:B2)");
+  });
+
+  test("src/helpers/range.ts:168 — named ranges are exported without trim operator", async () => {
+    const model = new Model({
+      sheets: [{ id: "sheet1", name: "Sheet1" }],
+      namedRanges: { MyRange: "Sheet1!A1.:.B2" },
+    });
+    const exported = await exportPrettifiedXlsx(model);
+    const workbook = exported.files.find((file) => file.path.endsWith("workbook.xml"))!;
+    const xml = parseXML(workbook["content"]);
+    expect(xml.querySelector("definedNames definedName")!.textContent).toBe("Sheet1!$A$1:$B$2");
+  });
+
+  test("src/helpers/range.ts:168 — chart ranges are exported without trim operator", async () => {
+    const model = new Model();
+    createChart(model, {
+      ...toChartDataSource({ dataSets: [{ dataRange: "A1:A5" }], labelRange: "B1.:.B5" }),
+      type: "bar",
+    });
+    const exported = await exportPrettifiedXlsx(model);
+    const contents = exported.files.map((file) => file["content"] ?? "").join("");
+    expect(contents).not.toContain(".:.");
+  });
 });
 
 describe("XML parser", () => {

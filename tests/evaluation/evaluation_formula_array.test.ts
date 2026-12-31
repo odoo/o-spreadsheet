@@ -156,6 +156,12 @@ describe("evaluate formulas that use/return an array", () => {
     expect(getCellRawContent(model, "D2")).toBe("=SUM(B2.:.C6)");
   });
 
+  test("src/helpers/range.ts:168 — trim operator survives a range shrinking to one cell", () => {
+    const model = createModelFromGrid({ C1: "=ROWS(A4.:.A5)" });
+    deleteRows(model, [3]);
+    expect(getCellRawContent(model, "C1")).toBe("=ROWS(A4.:.A4)");
+  });
+
   test("trim range operator is kept on copy/paste", () => {
     const model = createModelFromGrid({ C1: "=SUM(A1.:.B5)" });
     makeOwlPluginManager([], { model });

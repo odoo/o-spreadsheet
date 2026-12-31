@@ -95,4 +95,13 @@ describe("loopThroughReferenceType", () => {
       expect(setXcToFixedReferenceType(ref, "colrow")).toBe("$A$1:$C$3");
     });
   });
+
+  test.each([
+    ["A1.:.B2", "$A$1.:.$B$2"],
+    ["A1.:B2", "$A$1.:$B$2"],
+    ["A1:.B2", "$A$1:.$B$2"],
+    ["A.:.A", "$A.:.$A"],
+  ])("src/helpers/references.ts:69 — F4 keeps the trim operator of %s", (ref, expected) => {
+    expect(loopThroughReferenceType(refToken(ref))).toEqual(refToken(expected));
+  });
 });

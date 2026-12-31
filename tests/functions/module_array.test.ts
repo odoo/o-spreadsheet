@@ -1524,6 +1524,15 @@ describe("TRIMRANGE function", () => {
     });
     expect(getRangeValuesAsMatrix(model, "G1:H1")).toEqual([[2, 2]]);
   });
+
+  test("src/helpers/formulas.ts:153 — SORT of a fully empty trimmed range does not crash", () => {
+    const model = createModelFromGrid({ C1: "=SORT(A1.:.A5)" });
+    expect(getEvaluatedCell(model, "C1")["message"] ?? "").not.toContain("unexpected error");
+  });
+
+  test("src/helpers/formulas.ts:153 — COUNT of a fully empty trimmed range is 0", () => {
+    expect(evaluateCell("C1", { C1: "=COUNT(A1.:.A5)" })).toBe(0);
+  });
 });
 
 describe("VSTACK function", () => {

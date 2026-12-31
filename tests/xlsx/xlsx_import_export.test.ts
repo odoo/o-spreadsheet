@@ -677,6 +677,17 @@ describe("Export data to xlsx then import it", () => {
 
     expect(importedChart.slicesColors).toEqual(["#FF0000", "#00FF00", "#0000FF"]);
   });
+
+  test.each([".:.", ".:", ":."])(
+    "src/xlsx/conversion/formula_conversion.ts:56 — trim operator %s survives a roundtrip",
+    async (operator) => {
+      setCellContent(model, "A2", "5");
+      setCellContent(model, "C1", `=SUM(A1${operator}A5)`);
+      const importedModel = await exportToXlsxThenImport(model);
+      expect(getCellRawContent(importedModel, "C1")).toBe(`=SUM(A1${operator}A5)`);
+      expect(getEvaluatedCell(importedModel, "C1").value).toBe(5);
+    }
+  );
 });
 
 describe("Col/row default styles round-trip", () => {
