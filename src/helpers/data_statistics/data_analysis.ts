@@ -1,4 +1,4 @@
-import { NUMBER_OR_PERCENTAGE } from "../../constants";
+import { CATEG_OR_LABEL_OR_BOOLEAN, NUMBER_OR_PERCENTAGE } from "../../constants";
 import { CellValueType, EvaluatedCell } from "../../types/cells";
 import { Getters } from "../../types/getters";
 import { CellPosition, UID, Zone } from "../../types/misc";
@@ -32,12 +32,24 @@ export function hasSameRowSpan(zones: Zone[]) {
   return otherZones.every((zone) => zone.top === firstZone.top && zone.bottom === firstZone.bottom);
 }
 
+function getColumnRank(col: ColumnAnalysis): number {
+  if (CATEG_OR_LABEL_OR_BOOLEAN.includes(col.type)) {
+    return 2;
+  }
+  if (col.type === "date") {
+    return 1;
+  }
+  if (NUMBER_OR_PERCENTAGE.includes(col.type)) {
+    return 0;
+  }
+  return -1;
+}
+
 export function analyzeColumns(zones: Zone[], getters: Getters): ColumnAnalysis[] {
   const columns = getZonesByColumns(zones)
     .map((zone) => analyzeColumn(zone, getters))
     .filter((c) => c.type !== "empty");
-  const isNum = (col: ColumnAnalysis) => (NUMBER_OR_PERCENTAGE.includes(col.type) ? 1 : 0);
-  return columns.sort((a, b) => isNum(a) - isNum(b));
+  return columns.sort((a, b) => getColumnRank(b) - getColumnRank(a));
 }
 
 function analyzeColumn(zone: Zone, getters: Getters): ColumnAnalysis {

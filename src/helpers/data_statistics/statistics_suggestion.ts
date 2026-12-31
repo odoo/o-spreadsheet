@@ -97,7 +97,6 @@ export function buildGeneralStatItems(
   });
 }
 
-/** Pattern A + B + D + E — Single number/percentage or categorical/label column: general stats + occurrences per value. */
 export function buildOccurrencesItems(
   getters: Getters,
   col: ColumnAnalysis,
@@ -188,7 +187,6 @@ export function buildBooleanItems(
   return withPercentages(items, col.nonEmpty.length);
 }
 
-/** Pattern C — Single date column */
 export function buildDateStatSections(
   getters: Getters,
   col: ColumnAnalysis,

@@ -40,6 +40,7 @@ describe("Insert chart menu item", () => {
         name: "Sheet1",
         rows: {},
         cells: {
+          A1: "Products",
           A2: "P1",
           A3: "P2",
           A4: "P3",
@@ -51,7 +52,7 @@ describe("Insert chart menu item", () => {
           B4: "12",
           B5: "13",
 
-          C1: "",
+          C1: "Title0",
           C2: "2",
           C3: "4",
           C4: "6",
@@ -71,7 +72,7 @@ describe("Insert chart menu item", () => {
           F3: "8",
           F4: "9",
 
-          G1: "",
+          G1: "Title3",
           G2: "7",
           G3: "8",
           G4: "9",
@@ -390,6 +391,8 @@ describe("Insert chart menu item", () => {
       definition: {
         ...defaultPayload.definition,
         legendPosition: "top",
+        aggregated: false,
+        title: { text: "" },
         ...toChartDataSource({
           dataSets: [
             { dataRange: "B1:B5" },
@@ -483,7 +486,7 @@ describe("Smart chart type detection", () => {
   test.each([
     [["percentage"], { type: "pie", dataSetsHaveTitle: false }],
     [["number"], { type: "bar", dataSetsHaveTitle: false }],
-    [["text"], { type: "pie", labelRange: "A1:A6", aggregated: true, dataSetsHaveTitle: true }], // categorical pie chart, the data range is also the label range
+    [["text"], { type: "bar", aggregated: true, dataSetsHaveTitle: false }],
     [["boolean"], { type: "pie", labelRange: "A1:A6", aggregated: true, dataSetsHaveTitle: false }],
     [["percentage_with_header"], { type: "pie", dataSetsHaveTitle: true }],
   ] as const)("Single column %s creates chart", async (datasetPattern, expected) => {
@@ -517,7 +520,7 @@ describe("Smart chart type detection", () => {
       title: title ? { text: title } : {},
       dataSource: {
         type: "range",
-        dataSets: [],
+        dataSets: [{ dataRange: "A1:A6", dataSetId: "0" }],
         labelRange: "A1:A6",
       },
       horizontalGroupBy: "day_of_week",
@@ -528,13 +531,12 @@ describe("Smart chart type detection", () => {
   test.each([
     [["text", "percentage"], { type: "pie", dataSetsHaveTitle: false }],
     [["number", "percentage"], { type: "pie", dataSetsHaveTitle: false }],
-    [["date", "percentage"], { type: "pie", dataSetsHaveTitle: false }],
+    [["date", "percentage"], { type: "line", dataSetsHaveTitle: false }],
     [["number", "number"], { type: "scatter", dataSetsHaveTitle: false }],
     [["date", "number"], { type: "line", dataSetsHaveTitle: false }],
     [["text", "number"], { type: "bar", dataSetsHaveTitle: false }],
     [["text_repeated", "number"], { type: "treemap", dataSetsHaveTitle: false }],
-    [["text", "date"], { type: "bar", dataSetsHaveTitle: false }],
-    [["number", "text"], { type: "bar", dataSetsHaveTitle: true }],
+    [["date", "text"], { type: "line", dataSetsHaveTitle: false }],
     [["text", "number_with_header"], { type: "bar", dataSetsHaveTitle: true }],
     [["number", "number_with_header"], { type: "scatter", dataSetsHaveTitle: true }],
   ])("Two columns %s creates %s chart", async (datasetPattern, expected) => {
@@ -591,21 +593,12 @@ describe("Smart chart type detection", () => {
   );
 
   test.each([
-    [["text", "percentage", "percentage"], { type: "pie", dataSetsHaveTitle: false }],
-    [
-      ["number", "percentage", "percentage", "percentage"],
-      { type: "pie", dataSetsHaveTitle: false },
-    ],
+    [["text", "percentage", "percentage"], { type: "bar", dataSetsHaveTitle: false }],
     [["date", "number", "number"], { type: "line", dataSetsHaveTitle: false }],
-    // Any other combination should give a bar chart with correct datasets
     [["text", "number", "percentage"], { type: "bar", dataSetsHaveTitle: false }],
-    [["text", "number", "date"], { type: "bar", dataSetsHaveTitle: false }],
     [["text", "number", "number"], { type: "bar", dataSetsHaveTitle: false }],
-    [["number", "number", "number"], { type: "bar", dataSetsHaveTitle: false }],
-    [["date", "date", "number", "text"], { type: "bar", dataSetsHaveTitle: false }],
     [["text", "number_with_header", "percentage"], { type: "bar", dataSetsHaveTitle: true }],
-    [["text", "number", "date_with_header"], { type: "bar", dataSetsHaveTitle: true }],
-  ])("Multiple columns  %s create a %s chart", async (datasetPattern, expected) => {
+  ])("Multiple columns %s create a %s chart", async (datasetPattern, expected) => {
     createDatasetFromDescription(datasetPattern);
     await doAction(["insert", "insert_chart"], env);
 
@@ -627,6 +620,34 @@ describe("Smart chart type detection", () => {
       }),
     });
   });
+
+  test.each([
+    [["number", "percentage", "percentage", "percentage"], { type: "line" }],
+    [["number", "number", "number"], { type: "line" }],
+    // No matching suggestion rule: default bar chart with every column as a dataset
+    [["text", "number", "date"], { type: "bar" }],
+    [["date", "date", "number", "text"], { type: "bar" }],
+    [["text", "number", "date_with_header"], { type: "bar" }],
+  ])(
+    "Multiple columns %s without label column create a %s chart",
+    async (datasetPattern, expected) => {
+      createDatasetFromDescription(datasetPattern);
+      await doAction(["insert", "insert_chart"], env);
+
+      const expectedDatasets = datasetPattern.map((_, i) => ({
+        dataRange: toXC(i, 0) + ":" + toXC(i, 5),
+        dataSetId: i.toString(),
+      }));
+
+      const chartId = model.getters.getChartIds(model.getters.getActiveSheetId())[0];
+      const definition = model.getters.getChartDefinition(chartId);
+      expect(definition).toMatchObject({
+        type: expected.type,
+        ...toChartDataSource({ dataSets: expectedDatasets, dataSetsHaveTitle: false }),
+      });
+      expect(definition).toMatchObject({ dataSource: { labelRange: undefined } });
+    }
+  );
 
   test("Empty columns are passed in the chart dataset if the whole selection is empty", async () => {
     setSelection(model, ["A1:B6"]);
