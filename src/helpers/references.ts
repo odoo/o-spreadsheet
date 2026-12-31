@@ -7,8 +7,8 @@ const colHeader = new RegExp(/^\$?([A-Z]{1,3})+$/, "i");
 const rowHeader = new RegExp(/^\$?([0-9]{1,7})+$/, "i");
 const colReference = new RegExp(/^\s*('.+'!|[^']+!)?\$?([A-Z]{1,3})$/, "i");
 const rowReference = new RegExp(/^\s*('.+'!|[^']+!)?\$?([0-9]{1,7})$/, "i");
-const fullRowXc = /(\$?[A-Z]{1,3})?\$?[0-9]{1,7}\s*:\s*(\$?[A-Z]{1,3})?\$?[0-9]{1,7}\s*/i;
-const fullColXc = /\$?[A-Z]{1,3}(\$?[0-9]{1,7})?\s*:\s*\$?[A-Z]{1,3}(\$?[0-9]{1,7})?\s*/i;
+const fullRowXc = /(\$?[A-Z]{1,3})?\$?[0-9]{1,7}\s*\.?:\.?\s*(\$?[A-Z]{1,3})?\$?[0-9]{1,7}\s*/i;
+const fullColXc = /\$?[A-Z]{1,3}(\$?[0-9]{1,7})?\s*\.?:\.?\s*\$?[A-Z]{1,3}(\$?[0-9]{1,7})?\s*/i;
 
 export const rangeReference = new RegExp(
   /^\s*('.+'!|[^']+!)?/.source +

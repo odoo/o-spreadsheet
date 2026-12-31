@@ -1,3 +1,4 @@
+import { RANGE_OPERATORS, RangeOperator } from "../formulas/tokenizer";
 import { Registry } from "../registries/registry";
 import {
   AddColumnsRowsCommand,
@@ -44,6 +45,7 @@ interface RangeArgs {
   invalidSheetName?: string;
   /** the sheet on which the range is defined */
   sheetId: UID;
+  operator?: RangeOperator;
 }
 
 interface RangeXcArgs {
@@ -63,6 +65,7 @@ export function createRange(args: RangeArgs, getSheetSize: (sheetId: UID) => Zon
   } else if (args.parts.length === 2 && getZoneArea(zone) === 1) {
     parts = [args.parts[0]];
   }
+  const operator = args.operator || (parts.length === 2 ? ":" : undefined);
   return {
     unboundedZone,
     zone,
@@ -70,6 +73,7 @@ export function createRange(args: RangeArgs, getSheetSize: (sheetId: UID) => Zon
     prefixSheet: args.prefixSheet,
     invalidSheetName: args.invalidSheetName,
     sheetId: args.sheetId,
+    operator,
   };
 }
 
@@ -83,6 +87,7 @@ export function createRangeFromXc(
 ): Range {
   const fullXc = args.xc;
   const { xc, sheetName } = splitReference(fullXc);
+  const operator = RANGE_OPERATORS.find((op) => xc.includes(op));
   const unboundedZone = toUnboundedZone(xc);
   const parts = getRangeParts(xc, unboundedZone);
   return createRange(
@@ -92,6 +97,7 @@ export function createRangeFromXc(
       sheetId: args.sheetId,
       prefixSheet: Boolean(sheetName),
       invalidSheetName: args.invalidSheetName,
+      operator,
     },
     getSheetSize
   );
@@ -159,7 +165,7 @@ export function getRangeString(
       range.parts[1].colFixed ||
       options.doNotSimplifyRange
     ) {
-      rangeString += ":";
+      rangeString += range.operator || ":";
       rangeString += getRangePartString(range, 1, options);
     }
   }
@@ -209,7 +215,8 @@ export function getCellPositionsInRanges(ranges: Range[]): CellPosition[] {
 }
 
 function getRangeParts(xc: string, zone: UnboundedZone): RangePart[] {
-  const parts = xc.split(":").map((p) => {
+  const op = RANGE_OPERATORS.find((op) => xc.includes(op)) || ":";
+  const parts = xc.split(op).map((p) => {
     const isFullRow = isRowReference(p);
     return {
       colFixed: isFullRow ? false : p.startsWith("$"),
@@ -291,6 +298,7 @@ export function orderRange(range: Range): Range {
     prefixSheet: range.prefixSheet,
     invalidSheetName: range.invalidSheetName,
     sheetId: range.sheetId,
+    operator: range.operator,
   };
 }
 

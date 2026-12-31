@@ -1,9 +1,11 @@
 import { astToFormula } from "../../formulas/formula_formatter";
 import { AST, ASTFuncall, ASTString, convertAstNodes, parse } from "../../formulas/parser";
+import { RANGE_OPERATORS, RangeOperator } from "../../formulas/tokenizer";
 import { functionRegistry } from "../../functions/function_registry";
 import { mdyDateRegexp, parseDateTime, timeRegexp, ymdDateRegexp } from "../../helpers/dates";
 import { formatValue } from "../../helpers/format/format";
 import { isNumber } from "../../helpers/numbers";
+import { splitReference } from "../../helpers/references";
 import { CellValue } from "../../types/cells";
 import { CellErrorType } from "../../types/errors";
 import { Format } from "../../types/format";
@@ -86,7 +88,31 @@ export function adaptFormulaToExcel(formulaText: string): string {
   ast = convertAstNodes(ast, "REFERENCE", (ast) => {
     return ast.value === CellErrorType.InvalidReference ? { ...ast, value: "#REF!" } : ast;
   });
+  ast = convertAstNodes(ast, "REFERENCE", convertTrimReference);
   return ast ? astToFormula(ast) : formulaText;
+}
+
+const TRIM_REFERENCE_FUNCTIONS: Partial<Record<RangeOperator, string>> = {
+  ".:.": "_xlfn._TRO_ALL",
+  ".:": "_xlfn._TRO_LEADING",
+  ":.": "_xlfn._TRO_TRAILING",
+};
+
+function convertTrimReference(ast: Extract<AST, { type: "REFERENCE" }>): AST {
+  const { sheetName, xc } = splitReference(ast.value);
+  const operator = RANGE_OPERATORS.find((op) => xc.includes(op));
+  const functionName = operator && TRIM_REFERENCE_FUNCTIONS[operator];
+  if (!operator || !functionName) {
+    return ast;
+  }
+  const value = sheetName ? sheetName + "!" + xc.replace(operator, ":") : xc.replace(operator, ":");
+  return {
+    type: "FUNCALL",
+    value: functionName,
+    args: [{ ...ast, value }],
+    tokenStartIndex: ast.tokenStartIndex,
+    tokenEndIndex: ast.tokenEndIndex,
+  };
 }
 
 function adaptFormulaValueToExcel(formulaValue: CellValue): CellValue {

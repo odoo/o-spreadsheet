@@ -239,6 +239,54 @@ describe("tokenizer", () => {
     ]);
   });
 
+  test("trim range operators on full columns", () => {
+    expect(tokenize("=A.:A")).toEqual([
+      { type: "OPERATOR", value: "=" },
+      { type: "SYMBOL", value: "A" },
+      { type: "OPERATOR", value: ".:" },
+      { type: "SYMBOL", value: "A" },
+    ]);
+    expect(tokenize("=A:.A")).toEqual([
+      { type: "OPERATOR", value: "=" },
+      { type: "SYMBOL", value: "A" },
+      { type: "OPERATOR", value: ":." },
+      { type: "SYMBOL", value: "A" },
+    ]);
+    expect(tokenize("=A.:.A")).toEqual([
+      { type: "OPERATOR", value: "=" },
+      { type: "SYMBOL", value: "A" },
+      { type: "OPERATOR", value: ".:." },
+      { type: "SYMBOL", value: "A" },
+    ]);
+  });
+
+  test.each([".:", ":.", ".:."])("trim range operator %s between cell references", (op) => {
+    expect(tokenize(`=A1${op}B2`)).toEqual([
+      { type: "OPERATOR", value: "=" },
+      { type: "REFERENCE", value: "A1" },
+      { type: "OPERATOR", value: op },
+      { type: "REFERENCE", value: "B2" },
+    ]);
+  });
+
+  test.each([".:", ":.", ".:."])("trim range operator %s on full rows", (op) => {
+    expect(tokenize(`=1${op}3`)).toEqual([
+      { type: "OPERATOR", value: "=" },
+      { type: "NUMBER", value: "1" },
+      { type: "OPERATOR", value: op },
+      { type: "NUMBER", value: "3" },
+    ]);
+  });
+
+  test("decimal numbers are still tokenized as numbers", () => {
+    expect(tokenize("=1.5+.5")).toEqual([
+      { type: "OPERATOR", value: "=" },
+      { type: "NUMBER", value: "1.5" },
+      { type: "OPERATOR", value: "+" },
+      { type: "NUMBER", value: ".5" },
+    ]);
+  });
+
   test("reference and sheets", () => {
     expect(tokenize("=Sheet1!A1")).toEqual([
       { type: "OPERATOR", value: "=" },

@@ -465,6 +465,19 @@ describe("Test XLSX export", () => {
       expect(adaptFormulaToExcel('=DAY("02/04/2020")')).toEqual('DAY("2020-02-04")');
       // non-retrocompatible on Excel
       expect(adaptFormulaToExcel("=ACOT(2)")).toEqual("_xlfn.ACOT(2)");
+      expect(adaptFormulaToExcel("=TRIMRANGE(A1:B2)")).toEqual("_xlfn.TRIMRANGE(A1:B2)");
+    });
+
+    test("trim references are exported as hidden functions", () => {
+      expect(adaptFormulaToExcel("=A.:.A")).toEqual("_xlfn._TRO_ALL(A:A)");
+      expect(adaptFormulaToExcel("=A1.:.B2")).toEqual("_xlfn._TRO_ALL(A1:B2)");
+      expect(adaptFormulaToExcel("=A1.:B2")).toEqual("_xlfn._TRO_LEADING(A1:B2)");
+      expect(adaptFormulaToExcel("=A1:.B2")).toEqual("_xlfn._TRO_TRAILING(A1:B2)");
+      expect(adaptFormulaToExcel("=1.:.3")).toEqual("_xlfn._TRO_ALL(1:3)");
+      expect(adaptFormulaToExcel("=Sheet1!A1.:.B2")).toEqual("_xlfn._TRO_ALL(Sheet1!A1:B2)");
+      expect(adaptFormulaToExcel("=SUM(A1:.B2)+A1:B2")).toEqual(
+        "SUM(_xlfn._TRO_TRAILING(A1:B2))+A1:B2"
+      );
     });
     test("composite functions", () => {
       // simple
@@ -2328,6 +2341,32 @@ describe("Test XLSX export", () => {
     expect(namedRanges[0].textContent).toBe("Sheet1!$A$1:$B$2");
     expect(namedRanges[1].getAttribute("name")).toBe("MySecondNamedRange");
     expect(namedRanges[1].textContent).toBe("'Sheet 2'!$C:$C");
+  });
+
+  test("src/xlsx/functions/cells.ts:108 — sheet name of a trim reference stays quoted", () => {
+    expect(adaptFormulaToExcel("='My Sheet'!A1.:.B2")).toEqual("_xlfn._TRO_ALL('My Sheet'!A1:B2)");
+  });
+
+  test("src/helpers/range.ts:168 — named ranges are exported without trim operator", async () => {
+    const model = new Model({
+      sheets: [{ id: "sheet1", name: "Sheet1" }],
+      namedRanges: { MyRange: "Sheet1!A1.:.B2" },
+    });
+    const exported = await exportPrettifiedXlsx(model);
+    const workbook = exported.files.find((file) => file.path.endsWith("workbook.xml"))!;
+    const xml = parseXML(workbook["content"]);
+    expect(xml.querySelector("definedNames definedName")!.textContent).toBe("Sheet1!$A$1:$B$2");
+  });
+
+  test("src/helpers/range.ts:168 — chart ranges are exported without trim operator", async () => {
+    const model = new Model();
+    createChart(model, {
+      ...toChartDataSource({ dataSets: [{ dataRange: "A1:A5" }], labelRange: "B1.:.B5" }),
+      type: "bar",
+    });
+    const exported = await exportPrettifiedXlsx(model);
+    const contents = exported.files.map((file) => file["content"] ?? "").join("");
+    expect(contents).not.toContain(".:.");
   });
 });
 

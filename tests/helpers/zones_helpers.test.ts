@@ -90,6 +90,13 @@ describe("toZone", () => {
   test("should support lowercase cell reference", () => {
     expect(toZone("c35")).toStrictEqual({ right: 2, top: 34, bottom: 34, left: 2 } as Zone);
   });
+
+  test.each(["A1.B2", "A1.5"])(
+    "src/helpers/zones.ts:60 — %s does not give a zone with negative bounds",
+    (xc) => {
+      expect(toUnboundedZone(xc).left).toBeGreaterThanOrEqual(0);
+    }
+  );
 });
 
 describe("positions", () => {

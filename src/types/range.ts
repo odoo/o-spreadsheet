@@ -1,3 +1,4 @@
+import { RangeOperator } from "../formulas/tokenizer";
 import { UID, UnboundedZone, Zone } from "./misc";
 
 export interface RangePart {
@@ -16,6 +17,7 @@ export interface Range {
   readonly invalidSheetName?: string;
   /** the sheet on which the range is defined */
   readonly sheetId: UID;
+  readonly operator?: RangeOperator;
 }
 
 export interface BoundedRange {

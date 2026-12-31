@@ -33,6 +33,7 @@ import {
   setFormat,
   setFormatting,
   setSelection,
+  startChangeHighlight,
   undo,
   updateLocale,
 } from "../test_helpers/commands_helpers";
@@ -1401,6 +1402,16 @@ describe("edition", () => {
     expect(composerPlugin.currentContent).toBe(
       "=SUM(11111111, 22222222, 33333333, 44444444, 55555555, 66666666, 77777777, 88888888)"
     );
+  });
+
+  test("src/components/composer/composer/abstract_composer_owl_plugin.ts:585 — moving a highlight keeps the trim operator", () => {
+    composerPlugin.startEdition("=SUM(A1.:.A5)");
+    startChangeHighlight(model, "A1:A5");
+    model.selection.selectZone(
+      { cell: { col: 1, row: 0 }, zone: toZone("B1:B5") },
+      { unbounded: true }
+    );
+    expect(composerPlugin.currentContent).toBe("=SUM(B1.:.B5)");
   });
 });
 

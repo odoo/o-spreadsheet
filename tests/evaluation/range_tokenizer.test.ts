@@ -8,6 +8,15 @@ describe("rangeTokenizer", () => {
       { type: "REFERENCE", value: xc },
     ]);
   });
+  test.each(["A1.:A2", "A1:.A2", "A1.:.A2", "A.:.B", "1.:3", "1:.3", "1.:.3", "Sheet1!A1.:.B2"])(
+    "range with trim operator %s",
+    (xc) => {
+      expect(rangeTokenize(`=${xc}`)).toEqual([
+        { type: "OPERATOR", value: "=" },
+        { type: "REFERENCE", value: xc },
+      ]);
+    }
+  );
   test("operation and no range", () => {
     expect(rangeTokenize("=A3+A1")).toEqual([
       { type: "OPERATOR", value: "=" },

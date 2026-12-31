@@ -606,6 +606,19 @@ describe("Converting AST to string", () => {
     expect(astToFormula(parse("+5"))).toBe("+5");
   });
 
+  test("Convert trim range operators", () => {
+    expect(astToFormula(parse("A.:A"))).toBe("A.:A");
+    expect(astToFormula(parse("A:.A"))).toBe("A:.A");
+    expect(astToFormula(parse("A.:.A"))).toBe("A.:.A");
+    expect(astToFormula(parse("A1.:B2"))).toBe("A1.:B2");
+    expect(astToFormula(parse("A1:.B2"))).toBe("A1:.B2");
+    expect(astToFormula(parse("A1.:.B2"))).toBe("A1.:.B2");
+    expect(astToFormula(parse("Sheet1!A1.:.B2"))).toBe("Sheet1!A1.:.B2");
+    expect(astToFormula(parse("1.:3"))).toBe("1.:3");
+    expect(astToFormula(parse("1:.3"))).toBe("1:.3");
+    expect(astToFormula(parse("1.:.3"))).toBe("1.:.3");
+  });
+
   test.each(["=SUM(1, 2)", "=SUM(1,)", "=SUM(,2)", "=SUM(,)"])(
     "Parsed function args always matched to ARG_SEPARATORS when possible",
     (string) => {

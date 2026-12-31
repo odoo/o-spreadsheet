@@ -359,4 +359,11 @@ describe("Named range plugin", () => {
       range: { sheetId: newSheetId, zone: toZone("A5000") },
     });
   });
+
+  test("src/plugins/core/range.ts:277 — named range keeps the trim operator", () => {
+    setCellContent(model, "A2", "a");
+    createNamedRange(model, "MyRange", "A1.:.A10");
+    setCellContent(model, "C1", "=ROWS(MyRange)");
+    expect(getEvaluatedCell(model, "C1").value).toBe(1);
+  });
 });
