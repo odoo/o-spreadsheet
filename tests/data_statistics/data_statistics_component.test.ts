@@ -60,6 +60,17 @@ describe("data statistics", () => {
     expect('[data-test-id="banana"]').toHaveText("2");
   });
 
+  test("long names and values expose their full text as a tooltip", async () => {
+    const longText = "a very long category name that would not fit in the side panel";
+    const model = createModelFromGrid({ A1: longText, A2: longText });
+    await mountSpreadsheet({ model });
+    setSelection(model, ["A1:A2"]);
+    await simulateClick(".o-data-analysis-button");
+    const name = document.querySelector("[data-test-id='Occurrences'] [data-test-id='stat-name']")!;
+    expect(name.getAttribute("title")).toBe(longText);
+    expect(document.querySelector('[data-test-id="non_empty"]')!.getAttribute("title")).toBe("2");
+  });
+
   test("statistics are updated if the selection changes", async () => {
     const grid = { A1: "apple", A2: "banana", A3: "banana" };
     const model = createModelFromGrid(grid);
