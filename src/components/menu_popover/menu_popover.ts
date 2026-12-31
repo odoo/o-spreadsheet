@@ -10,6 +10,7 @@ import {
 import { Action, getMenuItemsAndSeparators, isMenuItemEnabled } from "../../actions/action";
 import { DESKTOP_MENU_ITEM_HEIGHT, MENU_VERTICAL_PADDING, MENU_WIDTH } from "../../constants";
 import { ElementFocusingPlugin } from "../../owl_plugins/element_focusing_plugin";
+import { IsSmallPlugin } from "../../owl_plugins/is_small_plugin";
 import { MenuMouseEvent, Pixel, UID } from "../../types/misc";
 import { PropsOf } from "../../types/props_of";
 import { Rect } from "../../types/rendering";
@@ -86,6 +87,7 @@ export class MenuPopover extends OSComponent {
     hoveredMenu: this.props.autoSelectFirstItem ? this.getNextEnabledMenuItem() : undefined,
   });
   private menuRef = signal.ref();
+  private isSmallPlugin = usePlugin(IsSmallPlugin);
 
   private openingTimeOut = useTimeOut();
 
@@ -107,6 +109,13 @@ export class MenuPopover extends OSComponent {
     });
   }
 
+  private get menuWidth(): Pixel | undefined {
+    if (this.props.width) {
+      return this.props.width;
+    }
+    return this.isSmallPlugin.isSmall() ? undefined : MENU_WIDTH;
+  }
+
   get menuProps(): PropsOf<Menu> {
     const menItems = this.menuItems;
     const hoveredMenuId = menItems
@@ -118,7 +127,7 @@ export class MenuPopover extends OSComponent {
       onClickMenu: this.onClickMenu.bind(this),
       onMouseEnter: this.onMenuItemMouseEnter.bind(this),
       onMouseLeave: this.onMouseLeave.bind(this),
-      width: this.props.width || MENU_WIDTH,
+      width: this.menuWidth,
       onScroll: this.onScroll.bind(this),
       onKeyDown: this.onKeydown.bind(this),
       hoveredMenuId,
@@ -158,7 +167,7 @@ export class MenuPopover extends OSComponent {
       anchorRect: {
         x: this.props.anchorRect.x,
         y: this.props.anchorRect.y,
-        width: isRoot ? this.props.anchorRect.width : this.props.width || MENU_WIDTH,
+        width: this.props.anchorRect.width,
         height: isRoot ? this.props.anchorRect.height : DESKTOP_MENU_ITEM_HEIGHT,
       },
       positioning: this.props.popoverPositioning,
@@ -241,10 +250,11 @@ export class MenuPopover extends OSComponent {
    * correct position according to available surrounding space.
    */
   private openSubMenu(menu: Action, y: number, autoSelectFirstItem = false) {
+    const menuRect = getElBoundingRect(this.menuRef());
     this.subMenu.anchorRect = {
-      x: getElBoundingRect(this.menuRef()).x,
+      x: menuRect.x,
       y: y - (this.subMenu.scrollOffset || 0),
-      width: this.props.width || MENU_WIDTH,
+      width: this.menuWidth ?? menuRect.width,
       height: DESKTOP_MENU_ITEM_HEIGHT,
     };
     this.subMenu.parentMenu = menu;

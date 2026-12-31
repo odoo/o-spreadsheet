@@ -1,4 +1,5 @@
 import { signal, useEffect, usePlugin, useProps } from "@odoo/owl";
+import { clip } from "../../helpers/misc";
 import { rectIntersection } from "../../helpers/rectangle";
 import { SpreadsheetRectPlugin } from "../../owl_plugins/spreadsheet_rect_plugin";
 import { CSSProperties } from "../../types/misc";
@@ -90,7 +91,7 @@ export class Popover extends OSComponent {
           );
 
     el.style["max-height"] = popoverPositionHelper.getMaxHeight(elDims.height) + "px";
-    el.style["max-width"] = popoverPositionHelper.getMaxWidth(elDims.width) + "px";
+    el.style["max-width"] = popoverPositionHelper.getMaxWidth() + "px";
     // Re-compute the dimensions after setting the max-width and max-height
     elDims = {
       width: el.getBoundingClientRect().width,
@@ -172,10 +173,8 @@ abstract class PopoverPositionContext {
       : availableHeight;
   }
 
-  getMaxWidth(elementWidth: number) {
-    const shouldRenderAtRight = this.shouldRenderAtRight(elementWidth);
-    const availableWidth = shouldRenderAtRight ? this.availableWidthRight : this.availableWidthLeft;
-
+  getMaxWidth() {
+    const availableWidth = this.containerRect.width;
     return this.propsMaxSize.width
       ? Math.min(availableWidth, this.propsMaxSize.width)
       : availableWidth;
@@ -183,13 +182,20 @@ abstract class PopoverPositionContext {
 
   getCss(elDims: DOMDimension, verticalOffset: number): CSSProperties {
     const maxHeight = this.getMaxHeight(elDims.height);
-    const maxWidth = this.getMaxWidth(elDims.width);
+    const maxWidth = this.getMaxWidth();
 
     const actualHeight = Math.min(maxHeight, elDims.height);
     const actualWidth = Math.min(maxWidth, elDims.width);
 
     const shouldRenderAtBottom = this.shouldRenderAtBottom(elDims.height);
     const shouldRenderAtRight = this.shouldRenderAtRight(elDims.width);
+
+    const { x, width } = this.containerRect;
+    const left = clip(
+      this.getLeftCoordinate(actualWidth, shouldRenderAtRight),
+      x,
+      x + width - actualWidth
+    );
 
     verticalOffset = shouldRenderAtBottom ? verticalOffset : -verticalOffset;
     return {
@@ -198,8 +204,7 @@ abstract class PopoverPositionContext {
         this.spreadsheetOffset.y -
         verticalOffset +
         "px",
-      left:
-        this.getLeftCoordinate(actualWidth, shouldRenderAtRight) - this.spreadsheetOffset.x + "px",
+      left: left - this.spreadsheetOffset.x + "px",
     };
   }
 

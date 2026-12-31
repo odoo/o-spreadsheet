@@ -4,7 +4,7 @@ import { Action, createActions } from "../../src/actions/action";
 import { Menu } from "../../src/components/menu/menu";
 import { MenuPopover } from "../../src/components/menu_popover/menu_popover";
 import { simulateClick } from "../test_helpers/dom_helper";
-import { mountComponent, mountSpreadsheet, nextTick } from "../test_helpers/helpers";
+import { mountComponent, mountSpreadsheet, nextTick, setMobileMode } from "../test_helpers/helpers";
 
 function createMenuItemsWithSubMenu() {
   return createActions([
@@ -75,6 +75,18 @@ describe("Menu component", () => {
     expect(fixture.querySelector(selector)!.classList).toContain("disabled");
     await simulateClick(selector);
     expect(callback).not.toHaveBeenCalled();
+  });
+
+  test("Keyboard shortcuts are hidden on mobile, descriptions are kept", async () => {
+    setMobileMode();
+    const menuItems = createActions([
+      { id: "copy", name: "Copy", shortcut: "Ctrl+C", execute: () => {} },
+      { id: "number", name: "Number", description: "1,000.12", execute: () => {} },
+    ]);
+    await mountComponent(Menu, { props: { menuItems, onClose: () => {} } });
+
+    expect("[data-name='copy'] .o-menu-item-description").toHaveCount(0);
+    expect("[data-name='number'] .o-menu-item-description").toHaveText("1,000.12");
   });
 
   test("Opening a menu popover with no visible menu items does not open a popover", async () => {
