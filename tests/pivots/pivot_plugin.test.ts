@@ -462,6 +462,20 @@ describe("Pivot plugin", () => {
     );
   });
 
+  test("getPivotCellFromPosition returns an empty cell when the pivot table shrinks before the evaluation", () => {
+    const model = createModelWithPivot("A1:I5");
+    setCellContent(model, "A40", "=PIVOT(1)");
+    // the pivot data changes and has no row anymore, but the sheet is not re-evaluated yet
+    const table = model.getters.getPivot("1").getCollapsedTableStructure();
+    jest.spyOn(table, "getPivotCells").mockReturnValue([[]]);
+    expect(getEvaluatedCell(model, "A42").value).toBe("Total");
+
+    const sheetId = model.getters.getActiveSheetId();
+    expect(model.getters.getPivotCellFromPosition(toCellPosition(sheetId, "A42"))).toEqual(
+      EMPTY_PIVOT_CELL
+    );
+  });
+
   describe("isPivotUnused getter", () => {
     test("Can use getter to detect unused pivot", () => {
       const model = createModelWithPivot("A1:I5");
