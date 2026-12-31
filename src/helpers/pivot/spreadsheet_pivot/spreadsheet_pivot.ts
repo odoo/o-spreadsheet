@@ -19,7 +19,7 @@ import {
 import { InitPivotParams, Pivot } from "../../../types/pivot_runtime";
 import { Range } from "../../../types/range";
 import { toXC } from "../../coordinates";
-import { isValueFiltered } from "../../filter_helpers";
+import { getFilterPredicate } from "../../filter_helpers";
 import { formatValue, isDateTimeFormat } from "../../format/format";
 import { deepEquals, isDefined, lazy } from "../../misc";
 import {
@@ -414,20 +414,16 @@ export class SpreadsheetPivot implements Pivot<SpreadsheetPivotRuntimeDefinition
       return [];
     }
     if (this._definition && this._definition.filters) {
-      dataEntries = dataEntries.filter((dataEntry) => {
-        let passesAllFilters = true;
-        for (const filter of this._definition?.filters ?? []) {
-          const fieldData = dataEntry[filter.fieldName];
-          if (!fieldData) {
-            continue;
-          }
-          if (isValueFiltered(this.getters, sheetId, fieldData, filter)) {
-            passesAllFilters = false;
-            break;
-          }
-        }
-        return passesAllFilters;
-      });
+      const filters = this._definition.filters.map((filter) => ({
+        fieldName: filter.fieldName,
+        isValueFiltered: getFilterPredicate(this.getters, sheetId, filter),
+      }));
+      dataEntries = dataEntries.filter((dataEntry) =>
+        filters.every(({ fieldName, isValueFiltered }) => {
+          const fieldData = dataEntry[fieldName];
+          return !fieldData || !isValueFiltered(fieldData);
+        })
+      );
     }
     return dataEntries;
   }

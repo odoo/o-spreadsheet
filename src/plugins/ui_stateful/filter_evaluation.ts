@@ -1,5 +1,5 @@
 import { toXC } from "../../helpers/coordinates";
-import { isValueFiltered } from "../../helpers/filter_helpers";
+import { getFilterPredicate } from "../../helpers/filter_helpers";
 import { deepCopy, getUniqueText, range } from "../../helpers/misc";
 import { positions, toZone, zoneToDimension } from "../../helpers/zones";
 import { criterionEvaluatorRegistry } from "../../registries/criterion_registry";
@@ -187,12 +187,16 @@ export class FilterEvaluationPlugin extends UIPlugin {
         );
       }
 
+      const isValueFiltered = getFilterPredicate(
+        this.getters,
+        sheetId,
+        filterValue,
+        preComputedCriterion
+      );
       for (let row = filteredZone.top; row <= filteredZone.bottom; row++) {
         const position = { sheetId, col: filter.col, row };
         const evaluatedCell = this.getters.getEvaluatedCell(position);
-        if (
-          isValueFiltered(this.getters, sheetId, evaluatedCell, filterValue, preComputedCriterion)
-        ) {
+        if (isValueFiltered(evaluatedCell)) {
           hiddenRows.add(row);
         }
       }
@@ -224,13 +228,14 @@ export class FilterEvaluationPlugin extends UIPlugin {
             : [];
 
           if (filteredValues.length) {
+            const filteredValuesSet = new Set(filteredValues);
             const xlsxDisplayedValues = valuesInFilterZone
               .filter((val) => val)
-              .filter((val) => !filteredValues.includes(val));
+              .filter((val) => !filteredValuesSet.has(val));
             filters.push({
               colId: i,
               displayedValues: [...new Set(xlsxDisplayedValues)],
-              displayBlanks: !filteredValues.includes("") && valuesInFilterZone.some((val) => !val),
+              displayBlanks: !filteredValuesSet.has("") && valuesInFilterZone.some((val) => !val),
             });
           }
 

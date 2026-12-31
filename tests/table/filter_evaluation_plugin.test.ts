@@ -492,4 +492,19 @@ describe("Filter criterion test", () => {
 
     expect(getFilteredRows()).toEqual([2]);
   });
+
+  test("criterion formula is not re-evaluated for each filtered row", () => {
+    const compute = jest.fn(() => "a");
+    addToRegistry(functionRegistry, "GETVALUE", { description: "Get value", compute, args: [] });
+    setGrid(model, { A2: "a", A3: "b", A4: "c" });
+    createTableWithFilter(model, "A1:A4");
+
+    updateFilterCriterion(model, "A1", { type: "containsText", values: ["=GETVALUE()"] });
+
+    expect(getFilteredRows()).toEqual([2, 3]);
+
+    compute.mockClear();
+    model.dispatch("EVALUATE_CELLS");
+    expect(compute).toHaveBeenCalledTimes(1);
+  });
 });
