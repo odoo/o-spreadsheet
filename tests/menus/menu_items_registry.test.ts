@@ -1271,6 +1271,22 @@ describe("Menu Item actions", () => {
       expect(setNumberFormatAction.isActive?.(env)).toBe(false);
     });
 
+    test("Format on a specific cell is active in the menu when format was set on the whole column", () => {
+      setCellContent(model, "A1", "0.5");
+      setFormat(model, zoneToXc(model.getters.getColsZone(sheetId, 0, 0)), "0.00%");
+      selectCell(model, "A1");
+      const setAutomaticFormatAction = getNode(
+        ["format", "format_number", "format_number_automatic"],
+        env
+      );
+      const setNumberPercentAction = getNode(
+        ["format", "format_number", "format_number_percent"],
+        env
+      );
+      expect(setAutomaticFormatAction.isActive?.(env)).toBe(false);
+      expect(setNumberPercentAction.isActive?.(env)).toBe(true);
+    });
+
     test("cancel edition when setting a format", async () => {
       const composerStore = env.getStore(CellComposerStore);
       composerStore.startEdition("hello");

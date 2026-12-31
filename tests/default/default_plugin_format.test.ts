@@ -6,6 +6,7 @@ import { clipboardHandlersRegistries } from "../../src/registries/clipboardHandl
 import {
   addColumns,
   addRows,
+  clearFormatting,
   deleteCells,
   deleteColumns,
   deleteRows,
@@ -256,6 +257,63 @@ describe("Default Plugin: Format", () => {
       expect(getCellFormat(model, "B1")).toBeUndefined();
       expect(getCellFormat(model, "A2")).toEqual(rowFormat);
       expect(getCellFormat(model, "B2")).toEqual(cellFormat);
+    });
+  });
+
+  describe("Format precedence", () => {
+    test("Row format equal to the sheet format is not stored without col format", () => {
+      setFormat(model, [model.getters.getSheetZone(sheetId)], PERCENT_FORMAT);
+      setFormat(model, [model.getters.getRowsZone(sheetId, 1, 1)], PERCENT_FORMAT);
+      expect(model.getters.getDefaultFormat(sheetId, "ROW", 1)).toBeUndefined();
+      expect(getCellFormat(model, "A2")).toBe(PERCENT_FORMAT);
+    });
+
+    test("Row format equal to the sheet format is stored when a col format exists", () => {
+      setFormat(model, [model.getters.getSheetZone(sheetId)], PERCENT_FORMAT);
+      setFormat(model, [model.getters.getColsZone(sheetId, 1, 1)], DATE_FORMAT);
+      setFormat(model, [model.getters.getRowsZone(sheetId, 1, 1)], PERCENT_FORMAT);
+      expect(model.getters.getDefaultFormat(sheetId, "ROW", 1)).toBe(PERCENT_FORMAT);
+      expect(getCellFormat(model, "B1")).toBe(DATE_FORMAT);
+      expect(getCellFormat(model, "B2")).toBe(PERCENT_FORMAT);
+    });
+
+    test("Empty row format is not stored without col format", () => {
+      setFormat(model, [model.getters.getRowsZone(sheetId, 1, 1)], "");
+      expect(model.getters.getDefaultFormat(sheetId, "ROW", 1)).toBeUndefined();
+      expect(model.exportData().sheets[0].defaultFormat).toBeUndefined();
+    });
+
+    test("Empty row format is kept to override a col format", () => {
+      setFormat(model, [model.getters.getColsZone(sheetId, 0, 0)], PERCENT_FORMAT);
+      setFormat(model, [model.getters.getRowsZone(sheetId, 0, 0)], "");
+      expect(model.getters.getDefaultFormat(sheetId, "ROW", 0)).toBe("");
+      expect(getCellFormat(model, "A1")).toBe("");
+      expect(getCellFormat(model, "A2")).toBe(PERCENT_FORMAT);
+      setCellContent(model, "A1", "5%");
+      expect(getCellFormat(model, "A1")).toBe("0%");
+    });
+
+    test("Clear formatting on a row without col format does not store a row format", () => {
+      clearFormatting(model, "A2:Y2");
+      expect(model.getters.getDefaultFormat(sheetId, "ROW", 1)).toBeUndefined();
+    });
+
+    test("Empty sheet format is not stored", () => {
+      setFormat(model, [model.getters.getSheetZone(sheetId)], "");
+      expect(model.getters.getDefaultFormat(sheetId, "SHEET", undefined)).toBeUndefined();
+      expect(getCellFormat(model, "A1")).toBeUndefined();
+
+      setFormat(model, [model.getters.getSheetZone(sheetId)], PERCENT_FORMAT);
+      setFormat(model, [model.getters.getSheetZone(sheetId)], "");
+      expect(model.getters.getDefaultFormat(sheetId, "SHEET", undefined)).toBeUndefined();
+      expect(getCellFormat(model, "A1")).toBeUndefined();
+    });
+
+    test("Clear formatting on the sheet removes the sheet format", () => {
+      setFormat(model, [model.getters.getSheetZone(sheetId)], PERCENT_FORMAT);
+      clearFormatting(model, "A1:Y20");
+      expect(model.getters.getDefaultFormat(sheetId, "SHEET", undefined)).toBeUndefined();
+      expect(getCellFormat(model, "A1")).toBeUndefined();
     });
   });
 
@@ -891,6 +949,32 @@ describe("Default Plugin: setSheetFormat preserves cells outside the zone", () =
       reloadedModel.getters.getEvaluatedCell({ sheetId, ...toCartesian("A1") }).formattedValue
     ).toBe("1");
   });
+});
+
+describe("editing a cell with a default format", () => {
+  test.each(["A1:A100", "A1:Z1"])(
+    "the row/column format %s is not stored in the cell",
+    (defaultZone) => {
+      const model = new Model();
+      setFormat(model, [toZone(defaultZone)], "0.00%");
+      setCellContent(model, "A1", "5");
+
+      expect(getCellFormat(model, "A1")).toBe("0.00%");
+      expect(model.exportData().sheets[0].formats).toEqual({});
+    }
+  );
+
+  test.each(["A1:A100", "A1:Z1"])(
+    "Empty default format in %s is overridden by a new format",
+    (xc) => {
+      const model = new Model();
+      setFormat(model, [model.getters.getSheetZone(model.getters.getActiveSheetId())], "0.00");
+      setFormat(model, [toZone(xc)], "");
+      expect(getCellFormat(model, "A1")).toBe("");
+      setCellContent(model, "A1", "5%");
+      expect(getCellFormat(model, "A1")).toBe("0%");
+    }
+  );
 });
 
 describe("inserting headers next to a header holding a default", () => {
