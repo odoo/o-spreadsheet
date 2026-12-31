@@ -13,6 +13,8 @@ import {
   isZoneValid,
   largeMax,
   largeMin,
+  MAX_COL,
+  MAX_ROW,
   range,
   toCartesian,
 } from "../../helpers/index";
@@ -71,6 +73,7 @@ export class SheetPlugin extends CorePlugin<SheetState> implements SheetState {
     "getNumberCols",
     "getNumberRows",
     "getNumberHeaders",
+    "getAllowedQuantityForAddingHeaders",
     "getGridLinesVisibility",
     "getNextSheetName",
     "getSheetSize",
@@ -142,6 +145,9 @@ export class SheetPlugin extends CorePlugin<SheetState> implements SheetState {
         if (!this.doesHeaderExist(cmd.sheetId, cmd.dimension, cmd.base)) {
           return CommandResult.InvalidHeaderIndex;
         } else if (cmd.quantity <= 0) {
+          return CommandResult.InvalidQuantity;
+        }
+        if (cmd.quantity > this.getAllowedQuantityForAddingHeaders(cmd.sheetId, cmd.dimension)) {
           return CommandResult.InvalidQuantity;
         }
         return CommandResult.Success;
@@ -439,6 +445,12 @@ export class SheetPlugin extends CorePlugin<SheetState> implements SheetState {
 
   getNumberHeaders(sheetId: UID, dimension: Dimension) {
     return dimension === "COL" ? this.getNumberCols(sheetId) : this.getNumberRows(sheetId);
+  }
+
+  getAllowedQuantityForAddingHeaders(sheetId: UID, dimension: Dimension): number {
+    return dimension === "COL"
+      ? MAX_COL + 1 - this.getNumberCols(sheetId)
+      : MAX_ROW + 1 - this.getNumberRows(sheetId);
   }
 
   getNextSheetName(baseName = "Sheet"): string {

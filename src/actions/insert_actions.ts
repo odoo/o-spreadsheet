@@ -1,5 +1,5 @@
 import { functionRegistry } from "../functions";
-import { isDefined } from "../helpers";
+import { getNumberOfHeadersToInsert, isDefined } from "../helpers";
 import { localizeDataValidationRule } from "../helpers/locale";
 import { handlePasteResult } from "../helpers/ui/paste_interactive";
 import { _t } from "../translation";
@@ -8,7 +8,7 @@ import * as ACTIONS from "./menu_items_actions";
 
 export const insertRow: ActionSpec = {
   name: (env) => {
-    const number = getRowsNumber(env);
+    const number = getNumberOfHeadersToInsert(env.model.getters, "ROW");
     return number === 1 ? _t("Insert row") : _t("Insert %s rows", number.toString());
   },
   isVisible: (env) => ACTIONS.CAN_INSERT_HEADER(env, "ROW"),
@@ -17,7 +17,7 @@ export const insertRow: ActionSpec = {
 
 export const rowInsertRowBefore: ActionSpec = {
   name: (env) => {
-    const number = getRowsNumber(env);
+    const number = getNumberOfHeadersToInsert(env.model.getters, "ROW");
     return number === 1 ? _t("Insert row above") : _t("Insert %s rows above", number.toString());
   },
   execute: ACTIONS.INSERT_ROWS_BEFORE_ACTION,
@@ -28,7 +28,7 @@ export const rowInsertRowBefore: ActionSpec = {
 export const topBarInsertRowsBefore: ActionSpec = {
   ...rowInsertRowBefore,
   name: (env) => {
-    const number = getRowsNumber(env);
+    const number = getNumberOfHeadersToInsert(env.model.getters, "ROW");
     if (number === 1) {
       return _t("Row above");
     }
@@ -39,20 +39,19 @@ export const topBarInsertRowsBefore: ActionSpec = {
 export const cellInsertRowsBefore: ActionSpec = {
   ...rowInsertRowBefore,
   name: (env) => {
-    const number = getRowsNumber(env);
+    const number = getNumberOfHeadersToInsert(env.model.getters, "ROW");
     if (number === 1) {
       return _t("Insert row");
     }
     return _t("Insert %s rows", number.toString());
   },
-  isVisible: ACTIONS.IS_ONLY_ONE_RANGE,
   icon: "o-spreadsheet-Icon.INSERT_ROW_BEFORE",
 };
 
 export const rowInsertRowsAfter: ActionSpec = {
   execute: ACTIONS.INSERT_ROWS_AFTER_ACTION,
   name: (env) => {
-    const number = getRowsNumber(env);
+    const number = getNumberOfHeadersToInsert(env.model.getters, "ROW");
     return number === 1 ? _t("Insert row below") : _t("Insert %s rows below", number.toString());
   },
   isVisible: (env) => ACTIONS.CAN_INSERT_HEADER(env, "ROW"),
@@ -62,7 +61,7 @@ export const rowInsertRowsAfter: ActionSpec = {
 export const topBarInsertRowsAfter: ActionSpec = {
   ...rowInsertRowsAfter,
   name: (env) => {
-    const number = getRowsNumber(env);
+    const number = getNumberOfHeadersToInsert(env.model.getters, "ROW");
     if (number === 1) {
       return _t("Row below");
     }
@@ -72,7 +71,7 @@ export const topBarInsertRowsAfter: ActionSpec = {
 
 export const insertCol: ActionSpec = {
   name: (env) => {
-    const number = getColumnsNumber(env);
+    const number = getNumberOfHeadersToInsert(env.model.getters, "COL");
     return number === 1 ? _t("Insert column") : _t("Insert %s columns", number.toString());
   },
   isVisible: (env) => ACTIONS.CAN_INSERT_HEADER(env, "COL"),
@@ -81,7 +80,7 @@ export const insertCol: ActionSpec = {
 
 export const colInsertColsBefore: ActionSpec = {
   name: (env) => {
-    const number = getColumnsNumber(env);
+    const number = getNumberOfHeadersToInsert(env.model.getters, "COL");
     return number === 1
       ? _t("Insert column left")
       : _t("Insert %s columns left", number.toString());
@@ -94,7 +93,7 @@ export const colInsertColsBefore: ActionSpec = {
 export const topBarInsertColsBefore: ActionSpec = {
   ...colInsertColsBefore,
   name: (env) => {
-    const number = getColumnsNumber(env);
+    const number = getNumberOfHeadersToInsert(env.model.getters, "COL");
     if (number === 1) {
       return _t("Column left");
     }
@@ -105,19 +104,18 @@ export const topBarInsertColsBefore: ActionSpec = {
 export const cellInsertColsBefore: ActionSpec = {
   ...colInsertColsBefore,
   name: (env) => {
-    const number = getColumnsNumber(env);
+    const number = getNumberOfHeadersToInsert(env.model.getters, "COL");
     if (number === 1) {
       return _t("Insert column");
     }
     return _t("Insert %s columns", number.toString());
   },
-  isVisible: ACTIONS.IS_ONLY_ONE_RANGE,
   icon: "o-spreadsheet-Icon.INSERT_COL_BEFORE",
 };
 
 export const colInsertColsAfter: ActionSpec = {
   name: (env) => {
-    const number = getColumnsNumber(env);
+    const number = getNumberOfHeadersToInsert(env.model.getters, "COL");
     return number === 1
       ? _t("Insert column right")
       : _t("Insert %s columns right", number.toString());
@@ -130,7 +128,7 @@ export const colInsertColsAfter: ActionSpec = {
 export const topBarInsertColsAfter: ActionSpec = {
   ...colInsertColsAfter,
   name: (env) => {
-    const number = getColumnsNumber(env);
+    const number = getNumberOfHeadersToInsert(env.model.getters, "COL");
     if (number === 1) {
       return _t("Column right");
     }
@@ -342,24 +340,4 @@ function createFormulaFunctions(fnNames: string[]): ActionSpec[] {
       execute: (env) => env.startCellEdition(`=${fnName}(`),
     };
   });
-}
-
-function getRowsNumber(env): number {
-  const activeRows = env.model.getters.getActiveRows();
-  if (activeRows.size) {
-    return activeRows.size;
-  } else {
-    const zone = env.model.getters.getSelectedZones()[0];
-    return zone.bottom - zone.top + 1;
-  }
-}
-
-function getColumnsNumber(env): number {
-  const activeCols = env.model.getters.getActiveCols();
-  if (activeCols.size) {
-    return activeCols.size;
-  } else {
-    const zone = env.model.getters.getSelectedZones()[0];
-    return zone.right - zone.left + 1;
-  }
 }
