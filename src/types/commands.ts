@@ -1343,6 +1343,7 @@ export const enum CommandResult {
   InvalidDefinition = "InvalidDefinition",
   InvalidColor = "InvalidColor",
   InvalidPivotDataSet = "InvalidPivotDataSet",
+  InvalidHeaderIndexes = "InvalidHeaderIndexes",
 }
 
 export interface CommandHandler<T> {
