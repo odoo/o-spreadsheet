@@ -976,6 +976,48 @@ export function isExcelCompatible(format: Format): boolean {
   return true;
 }
 
+/**
+ * A currency is a `[$…]` literal in the format, except the empty and k/m/b
+ * suffixes added by the large number formats, which are not units of measure.
+ */
+function isCurrencyFormat(format: Format | undefined): boolean {
+  return !!format && /\[\$(?![kmb]?\])[^\]]*\]/.test(format);
+}
+
+/** Priority of a format kind when combining formats: percent < number < date < currency */
+function getFormatPriority(format: Format | undefined): number {
+  if (!format) {
+    return 0;
+  }
+  if (isCurrencyFormat(format)) {
+    return 4;
+  }
+  if (isDateTimeFormat(format)) {
+    return 3;
+  }
+  if (format.includes("%")) {
+    return 1;
+  }
+  return 2;
+}
+
+/**
+ * Format of the product/quotient of two values.
+ * The format with the highest priority (percent < number < date < currency) is kept,
+ * except that two currencies (units) cancel out for a product or a quotient, and that
+ * dividing by a currency gives a "per unit" value, which has no format.
+ */
+export function inferMultiplicativeFormat(
+  format1: Format | undefined,
+  format2: Format | undefined,
+  operation: "multiply" | "divide"
+): Format | undefined {
+  if (isCurrencyFormat(format2) && (operation === "divide" || isCurrencyFormat(format1))) {
+    return undefined;
+  }
+  return getFormatPriority(format2) > getFormatPriority(format1) ? format2 : format1 || format2;
+}
+
 export function isTextFormat(format: Format | undefined): boolean {
   if (!format) {
     return false;

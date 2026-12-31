@@ -1,6 +1,8 @@
+import { inferMultiplicativeFormat } from "../helpers/format/format";
 import { doesCellContainFunction } from "../helpers/misc";
 import { _t } from "../translation";
 import { DivisionByZeroError, EvaluationError, InvalidReferenceError } from "../types/errors";
+import { Format } from "../types/format";
 import { AddFunctionDescription } from "../types/functions";
 import {
   Arg,
@@ -991,6 +993,7 @@ export const PRODUCT = {
   compute: function (...factors: Arg[]) {
     let count = 0;
     let acc = 1;
+    let format: Format | undefined = undefined;
     for (const n of factors) {
       if (isMatrix(n)) {
         for (const i of n) {
@@ -999,6 +1002,7 @@ export const PRODUCT = {
             if (typeof f === "number") {
               acc *= f;
               count += 1;
+              format = inferMultiplicativeFormat(format, j.format, "multiply");
             }
             if (isEvaluationError(f)) {
               return j;
@@ -1008,11 +1012,12 @@ export const PRODUCT = {
       } else if (n !== undefined && n.value !== null) {
         acc *= strictToNumber(n, this.locale);
         count += 1;
+        format = inferMultiplicativeFormat(format, n.format, "multiply");
       }
     }
     return {
       value: count === 0 ? 0 : acc,
-      format: inferFormat(factors[0]),
+      format,
     };
   },
   isExported: true,

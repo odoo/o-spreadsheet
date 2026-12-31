@@ -2069,15 +2069,26 @@ describe("PRODUCT formula", () => {
     expect(gridResult.E1).toBe(0);
   });
 
-  test("result format depends on 1st argument", () => {
+  test("result format depends on the arguments formats", () => {
     expect(evaluateCellFormat("A1", { A1: "=PRODUCT(A2, 2)", A2: "42" })).toBe("");
     expect(evaluateCellFormat("A1", { A1: "=PRODUCT(A2:A3)", A2: "42%", A3: "1" })).toBe("0%");
-    expect(evaluateCellFormat("A1", { A1: "=PRODUCT(A2:A3)", A2: "1", A3: "42%" })).toBe("");
+    expect(evaluateCellFormat("A1", { A1: "=PRODUCT(A2:A3)", A2: "1", A3: "42%" })).toBe("0%");
   });
 
   test("PRODUCT does not accept error in values", () => {
     expect(evaluateCell("A1", { A1: "=PRODUCT(1, KABOUM)" })).toBe("#BAD_EXPR");
     expect(evaluateCell("A1", { A1: "=PRODUCT(1, A2)", A2: "=KABOUM" })).toBe("#BAD_EXPR");
+  });
+  test("result format follows MULTIPLY", () => {
+    const format = (A1: string, A2: string) =>
+      evaluateCellFormat("A3", { A1, A2, A3: "=PRODUCT(A1, A2)" });
+    expect(format("100€", "10%")).toBe("#,##0[$€]");
+    expect(format("10%", "100€")).toBe("#,##0[$€]");
+    expect(format("10%", "10%")).toBe("0%");
+    expect(format("10€", "10€")).toBe("");
+    expect(evaluateCellFormat("A3", { A1: "100€", A2: "2", A3: "=PRODUCT(A1:A2)" })).toBe(
+      "#,##0[$€]"
+    );
   });
 });
 

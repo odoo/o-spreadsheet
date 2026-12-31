@@ -142,6 +142,14 @@ describe("DIVIDE formula", () => {
     expect(evaluateCellFormat("A3", { A1: "42%", A2: "1", A3: "=A1/A2" })).toBe("0%");
     expect(evaluateCellFormat("A3", { A1: "1", A2: "42%", A3: "=A1/A2" })).toBe("0%");
   });
+
+  test("result format with units of measure", () => {
+    expect(evaluateCellFormat("A3", { A1: "100€", A2: "10%", A3: "=A1/A2" })).toBe("#,##0[$€]");
+    expect(evaluateCellFormat("A3", { A1: "100€", A2: "3", A3: "=A1/A2" })).toBe("#,##0[$€]");
+    expect(evaluateCellFormat("A3", { A1: "100€", A2: "50€", A3: "=A1/A2" })).toBe("");
+    expect(evaluateCellFormat("A3", { A1: "10%", A2: "100€", A3: "=A1/A2" })).toBe("");
+    expect(evaluateCellFormat("A3", { A1: "3", A2: "100€", A3: "=A1/A2" })).toBe("");
+  });
 });
 
 describe("EQ formula", () => {
@@ -708,6 +716,21 @@ describe("MULTIPLY formula", () => {
     expect(evaluateCellFormat("A3", { A1: "0.42", A2: "1", A3: "=A1*A2" })).toBe("");
     expect(evaluateCellFormat("A3", { A1: "42%", A2: "1", A3: "=A1*A2" })).toBe("0%");
     expect(evaluateCellFormat("A3", { A1: "1", A2: "42%", A3: "=A1*A2" })).toBe("0%");
+  });
+
+  test("result format with units of measure", () => {
+    expect(evaluateCellFormat("A3", { A1: "100€", A2: "10%", A3: "=A1*A2" })).toBe("#,##0[$€]");
+    expect(evaluateCellFormat("A3", { A1: "10%", A2: "100€", A3: "=A1*A2" })).toBe("#,##0[$€]");
+    expect(evaluateCellFormat("A3", { A1: "100€", A2: "3", A3: "=A1*A2" })).toBe("#,##0[$€]");
+    expect(evaluateCellFormat("A3", { A1: "10%", A2: "10%", A3: "=A1*A2" })).toBe("0%");
+    expect(evaluateCellFormat("A3", { A1: "10%", A2: "3", A3: "=A1*A2" })).toBe("0%");
+    expect(evaluateCellFormat("A3", { A1: "10€", A2: "10€", A3: "=A1*A2" })).toBe("");
+    expect(
+      evaluateCellFormat("A3", { A1: "2€", A2: "=FORMAT.LARGE.NUMBER(250000)", A3: "=A1*A2" })
+    ).toBe("#,##0[$€]");
+    expect(
+      evaluateCellFormat("A3", { A1: "2€", A2: "=FORMAT.LARGE.NUMBER(5000)", A3: "=A1*A2" })
+    ).toBe("#,##0[$€]");
   });
 });
 
