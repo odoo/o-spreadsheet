@@ -53,7 +53,7 @@ import {
   getStyle,
 } from "../test_helpers/getters_helpers";
 import "../test_helpers/helpers";
-import { target, testUndoRedo } from "../test_helpers/helpers";
+import { testUndoRedo } from "../test_helpers/helpers";
 
 describe("sheets", () => {
   test("can create a new sheet, then undo, then redo", () => {
@@ -1338,17 +1338,6 @@ describe("sheets", () => {
     });
     expect(result).toBeSuccessfullyDispatched();
     expect(spy).toHaveBeenCalledTimes(4);
-
-    // @ts-ignore
-    result = model.dispatch("MOVE_RANGES", {
-      target: target("A1"),
-      sheetId,
-      targetSheetId: sheetId,
-      col: 1,
-      row: 1,
-    });
-    expect(result).toBeSuccessfullyDispatched();
-    expect(spy).toHaveBeenCalledTimes(5);
     spy.mockRestore();
   });
 });

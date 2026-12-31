@@ -25,8 +25,13 @@ export class HeaderSizePlugin
 {
   static readonly dependencies = [SheetPlugin] as const;
   static getters = ["getUserRowSize", "getColSize"] as const;
+  static commands = ["RESIZE_COLUMNS_ROWS"] as const;
 
   readonly sizes: Record<UID, Record<Dimension, Array<Pixel | undefined>>> = {};
+
+  validators = {
+    "*HeaderSizePluginCommands": this.getters.isSheetCommandValid,
+  };
 
   handlers = {
     RESIZE_COLUMNS_ROWS: this.onResizeColumnsRows,

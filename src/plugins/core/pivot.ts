@@ -20,8 +20,8 @@ import { PivotCoreDefinition, PivotCoreMeasure } from "../../types/pivot";
 import { Range } from "../../types/range";
 import { WorkbookData } from "../../types/workbook_data";
 import { CorePlugin } from "../core_plugin";
+import { CellPlugin } from "./cell";
 import { NamedRangesPlugin } from "./named_range";
-import { SheetPlugin } from "./sheet";
 
 interface Pivot {
   definition: PivotCoreDefinition;
@@ -44,7 +44,7 @@ export class PivotCorePlugin
   extends CorePlugin<typeof PivotCorePlugin, CoreState>
   implements CoreState
 {
-  static readonly dependencies = [SheetPlugin, NamedRangesPlugin] as const;
+  static readonly dependencies = [CellPlugin, NamedRangesPlugin] as const;
   static getters = [
     "getPivotCoreDefinition",
     "getPivotDisplayName",
@@ -56,8 +56,17 @@ export class PivotCorePlugin
     "isExistingPivot",
     "getMeasureFullDependencies",
   ] as const;
+  static commands = [
+    "INSERT_PIVOT",
+    "RENAME_PIVOT",
+    "REMOVE_PIVOT",
+    "DUPLICATE_PIVOT",
+    "ADD_PIVOT",
+    "UPDATE_PIVOT",
+  ] as const;
 
   validators = {
+    "*PivotCorePluginCommands": this.getters.isSheetCommandValid,
     ADD_PIVOT: this.checkAddPivot,
     UPDATE_PIVOT: this.checkUpdatePivot,
     RENAME_PIVOT: this.checkRenamePivot,

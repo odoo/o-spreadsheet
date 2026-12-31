@@ -18,6 +18,7 @@ export class HeaderVisibilityPlugin extends CorePlugin<typeof HeaderVisibilityPl
     "isColHiddenOrFoldedByUser",
     "getVisibleGroupLayers",
   ] as const;
+  static commands = [] as const;
 
   validators = {
     REMOVE_COLUMNS_ROWS: this.checkRemoveHeaders,

@@ -23,9 +23,11 @@ export class CarouselPlugin
 {
   static readonly dependencies = [FigurePlugin, ChartPlugin] as const;
   static getters = ["getCarousel", "doesCarouselExist", "carouselToCarouselData"] as const;
+  static commands = ["CREATE_CAROUSEL", "UPDATE_CAROUSEL"] as const;
   readonly carousels: Record<UID, Record<UID, Carousel | undefined> | undefined> = {};
 
   validators = {
+    "*CarouselPluginCommands": this.getters.isSheetCommandValid,
     CREATE_CAROUSEL: this.checkCreateCarousel,
     UPDATE_CAROUSEL: this.checkUpdateCarousel,
   };

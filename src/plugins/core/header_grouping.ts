@@ -37,10 +37,21 @@ export class HeaderGroupingPlugin extends CorePlugin<typeof HeaderGroupingPlugin
     "isRowFolded",
     "isColFolded",
   ] as const;
+  static commands = [
+    "GROUP_HEADERS",
+    "UNGROUP_HEADERS",
+    "FOLD_HEADER_GROUP",
+    "UNFOLD_HEADER_GROUP",
+    "FOLD_ALL_HEADER_GROUPS",
+    "UNFOLD_ALL_HEADER_GROUPS",
+    "FOLD_HEADER_GROUPS_IN_ZONE",
+    "UNFOLD_HEADER_GROUPS_IN_ZONE",
+  ] as const;
 
   private readonly groups: Record<UID, Record<Dimension, HeaderGroup[]>> = {};
 
   validators = {
+    "*HeaderGroupingPluginCommands": this.getters.isSheetCommandValid,
     GROUP_HEADERS: this.checkGroupHeaders,
     UNGROUP_HEADERS: this.checkHeaderGroupStartEnd,
   };

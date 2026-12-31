@@ -60,11 +60,13 @@ export class MergePlugin extends CorePlugin<typeof MergePlugin, MergeState> impl
     "zoneToXC",
   ] as const;
 
+  static commands = ["ADD_MERGE", "REMOVE_MERGE"] as const;
   private nextId: number = 1;
 
   readonly merges: Record<UID, Record<number, Range | undefined> | undefined> = {};
 
   validators = {
+    "*MergePluginCommands": this.getters.isSheetCommandValid,
     ADD_MERGE: this.checkAddMerge,
     UPDATE_CELL: this.checkMergedContentUpdate,
     REMOVE_MERGE: this.checkMergeExists,

@@ -35,6 +35,7 @@ export class TableStylePlugin
     "getTableStyles",
     "isTableStyleEditable",
   ] as const;
+  static commands = ["CREATE_TABLE_STYLE", "REMOVE_TABLE_STYLE"] as const;
   readonly styles: { [styleId: string]: TableStyle } = {};
 
   private checkTableStyleExists(cmd: CreateTableCommand | UpdateTableCommand) {
@@ -57,6 +58,7 @@ export class TableStylePlugin
   }
 
   validators = {
+    "*TableStylePluginCommands": this.getters.isSheetCommandValid,
     CREATE_TABLE: this.checkTableStyleExists,
     UPDATE_TABLE: this.checkTableStyleExists,
     CREATE_TABLE_STYLE: this.checkTableStyleIsValid,

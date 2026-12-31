@@ -17,6 +17,7 @@ interface ImageState {
 export class ImagePlugin extends CorePlugin<typeof ImagePlugin, ImageState> implements ImageState {
   static readonly dependencies = [FigurePlugin] as const;
   static getters = ["getImage", "getImagePath", "getImageSize", "getImageFile"] as const;
+  static commands = ["CREATE_IMAGE"] as const;
   readonly fileStore?: FileStore;
   readonly images: Record<UID, Record<UID, Image | undefined> | undefined> = {};
   /**
@@ -25,6 +26,7 @@ export class ImagePlugin extends CorePlugin<typeof ImagePlugin, ImageState> impl
   readonly syncedImages: Set<Image["path"]> = new Set();
 
   validators = {
+    "*ImagePluginCommands": this.getters.isSheetCommandValid,
     CREATE_IMAGE: this.checkImageFigureIdIsFree,
   };
 

@@ -57,10 +57,16 @@ export class ConditionalFormatPlugin
     "getRulesByCell",
     "getAdaptedCfRanges",
   ] as const;
+  static commands = [
+    "ADD_CONDITIONAL_FORMAT",
+    "REMOVE_CONDITIONAL_FORMAT",
+    "CHANGE_CONDITIONAL_FORMAT_PRIORITY",
+  ] as const;
 
   readonly cfRules: { [sheet: string]: ConditionalFormatInternal[] } = {};
 
   validators = {
+    "*ConditionalFormatPluginCommands": this.getters.isSheetCommandValid,
     ADD_CONDITIONAL_FORMAT: this.checkAddConditionalFormat,
     CHANGE_CONDITIONAL_FORMAT_PRIORITY: this.checkPriorityChange,
   };

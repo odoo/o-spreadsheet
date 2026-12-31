@@ -33,10 +33,12 @@ export class DataValidationPlugin
     "getDataValidationRules",
     "getValidationRuleForCell",
   ] as const;
+  static commands = ["ADD_DATA_VALIDATION_RULE", "REMOVE_DATA_VALIDATION_RULE"] as const;
 
   readonly rules: { [sheet: string]: DataValidationRule[] } = {};
 
   validators = {
+    "*DataValidationPluginCommands": this.getters.isSheetCommandValid,
     ADD_DATA_VALIDATION_RULE: this.checkAddDataValidationRule,
     REMOVE_DATA_VALIDATION_RULE: this.checkRemoveDataValidationRule,
   };

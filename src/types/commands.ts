@@ -21,6 +21,7 @@ import { ChartDefinition } from "./chart/chart";
 
 import { ConditionalFormat } from "./conditional_formatting";
 
+import { CorePluginConstructor, DepsCommands } from "../plugins/core_plugin";
 import { ClipboardPasteOptions, ParsedOsClipboardContentWithImageData } from "./clipboard";
 import { DataValidationRule } from "./data_validation";
 import { AnchorOffset, CarouselData, Figure, FigureSize } from "./figure";
@@ -1412,11 +1413,11 @@ export interface CommandDispatcher {
   ): DispatchResult;
 }
 
-export interface CoreCommandDispatcher {
-  dispatch<T extends CoreCommandTypes, C extends Extract<CoreCommand, { type: T }>>(
+export interface CoreCommandDispatcher<Plugin extends CorePluginConstructor> {
+  dispatch<T extends DepsCommands<Plugin>["type"], C extends Extract<CoreCommand, { type: T }>>(
     type: {} extends Omit<C, "type"> ? T : never
   ): DispatchResult;
-  dispatch<T extends CoreCommandTypes, C extends Extract<CoreCommand, { type: T }>>(
+  dispatch<T extends DepsCommands<Plugin>["type"], C extends Extract<CoreCommand, { type: T }>>(
     type: T,
     r: Omit<C, "type">
   ): DispatchResult;
@@ -1459,3 +1460,8 @@ export interface EvaluationCommandDispatcher {
     r: Omit<C, "type">
   ): DispatchResult;
 }
+
+export type PluginCommands<Plugin extends { commands: readonly CoreCommandTypes[] }> = Extract<
+  CoreCommand,
+  { type: Plugin["commands"][number] }
+>;

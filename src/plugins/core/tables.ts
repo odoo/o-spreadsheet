@@ -58,11 +58,13 @@ export class TablePlugin extends CorePlugin<typeof TablePlugin, TableState> impl
     "getCoreTableMatchingTopLeft",
     "getCoreTableById",
   ] as const;
+  static commands = ["CREATE_TABLE", "UPDATE_TABLE", "REMOVE_TABLE"] as const;
 
   readonly tables: Record<UID, Record<TableId, CoreTable | undefined>> = {};
   readonly nextTableId: number = 1;
 
   validators = {
+    "*TablePluginCommands": this.getters.isSheetCommandValid,
     CREATE_TABLE: this.checkCreateTable,
     UPDATE_TABLE: this.checkUpdateTable,
     ADD_MERGE: this.checkMergeIsNotInTable,

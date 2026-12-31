@@ -10,6 +10,7 @@ import {
 import { numberToLetters } from "../src/helpers/coordinates";
 import { duplicateRangeInDuplicatedSheet } from "../src/helpers/range";
 import { zoneToXc } from "../src/helpers/zones";
+import { SheetPlugin } from "../src/plugins/core/sheet";
 import { corePluginRegistry } from "../src/plugins/plugin_registries";
 import { CommandsHandlers, CoreCommand } from "../src/types/commands";
 import {
@@ -43,6 +44,7 @@ registerCommand("USE_RANGE", { category: "core" });
 registerCommand("USE_TRANSIENT_RANGE", { category: "core" });
 
 class PluginTestRange extends CorePlugin<typeof PluginTestRange> {
+  static commands = [] as const;
   static getters = ["getUsedRanges", "getRanges", "getRangeZoneEdge"];
   static dependencies = [];
   ranges: Range[] = [];
@@ -64,6 +66,7 @@ class PluginTestRange extends CorePlugin<typeof PluginTestRange> {
     }
   }
 
+  //@ts-ignore
   handlers: CommandsHandlers<CoreCommand> = {
     //@ts-ignore
     USE_RANGE: (cmd: UseRange) => this.useRanges(cmd),
@@ -805,7 +808,8 @@ test.each([
 
 test("Plugins cannot dispatch a command during adaptRanges", () => {
   class PluginDispatchInAdaptRanges extends CorePlugin<typeof PluginDispatchInAdaptRanges> {
-    static dependencies = [];
+    static commands = [] as const;
+    static dependencies = [SheetPlugin];
     adaptRanges() {
       this.dispatch("DELETE_SHEET", { sheetId: "s1", sheetName: "coucou" });
     }

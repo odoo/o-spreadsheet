@@ -24,12 +24,14 @@ export class FigurePlugin
 {
   static readonly dependencies = [HeaderSizePlugin] as const;
   static getters = ["getFigures", "getFigure", "getFigureSheetId"] as const;
+  static commands = ["CREATE_FIGURE", "UPDATE_FIGURE", "DELETE_FIGURE"] as const;
   readonly figures: {
     [sheet: string]: Record<UID, Figure | undefined> | undefined;
   } = {};
   readonly insertionOrders: UID[] = []; // TODO use a list in master
 
   validators = {
+    "*FigurePluginCommands": this.getters.isSheetCommandValid,
     CREATE_FIGURE: this.checkCreateFigure,
     UPDATE_FIGURE: this.checkUpdateFigure,
     DELETE_FIGURE: this.checkFigureExists,

@@ -36,10 +36,12 @@ export class ChartPlugin extends CorePlugin<typeof ChartPlugin, ChartState> impl
     "getFigureIdFromChartId",
     "getContextCreationChart",
   ] as const;
+  static commands = ["CREATE_CHART", "UPDATE_CHART", "DELETE_CHART"] as const;
 
   readonly charts: Record<UID, FigureChart | undefined> = {};
 
   validators = {
+    "*ChartPluginCommands": this.getters.isSheetCommandValid,
     CREATE_CHART: this.checkCreateChart,
     UPDATE_CHART: this.checkUpdateChart,
     DELETE_CHART: this.rejectDeleteChart,

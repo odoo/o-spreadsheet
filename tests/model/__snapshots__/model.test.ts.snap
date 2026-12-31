@@ -98,15 +98,25 @@ exports[`Core plugin dependencies core plugins dependency tree 1`] = `
     "HiddenHeaderPlugin",
     "HeaderGroupingPlugin",
   },
-  "NamedRangesPlugin": Set {},
-  "PivotCorePlugin": Set {
+  "NamedRangesPlugin": Set {
     "SheetPlugin",
+  },
+  "PivotCorePlugin": Set {
+    "CellPlugin",
+    "SheetPlugin",
+    "SettingsPlugin",
+    "DefaultPlugin",
     "NamedRangesPlugin",
   },
   "SettingsPlugin": Set {},
   "SheetPlugin": Set {},
   "SpreadsheetPivotCorePlugin": Set {
     "SheetPlugin",
+    "PivotCorePlugin",
+    "CellPlugin",
+    "SettingsPlugin",
+    "DefaultPlugin",
+    "NamedRangesPlugin",
   },
   "TablePlugin": Set {
     "MergePlugin",
