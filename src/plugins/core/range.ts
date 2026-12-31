@@ -488,6 +488,9 @@ export class RangeAdapter implements CommandHandler<CoreCommand> {
     return new RangeImpl(rangeInterface, this.getters.getSheetSize);
   }
 
+  /**
+   * @deprecated use `getRangeFromSheetXC` or the `createValidRange` helper instead.
+   */
   isRangeValid(rangeStr: string): boolean {
     if (!rangeStr) {
       return false;
