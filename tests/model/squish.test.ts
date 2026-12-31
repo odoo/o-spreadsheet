@@ -6,12 +6,16 @@ import {
 import { createRangeFromXc } from "../../src/helpers/range";
 import { Model } from "../../src/model";
 import {
+  addRows,
+  createNamedRange,
   createSheet,
   deleteColumns,
   getCell,
   getCellContent,
   getCellText,
+  setCellContent,
   setFormatting,
+  updateNamedRange,
 } from "../test_helpers";
 import { addToRegistry, createModelFromGrid } from "../test_helpers/helpers";
 
@@ -93,8 +97,25 @@ describe("squish - unsquish", () => {
 });
 
 describe("squish - unsquish specific cases", () => {
-  test("squish the same formula on a range that becomes a cell reference by removing column, show autocorrection steps", () => {
-    const model = new Model({
+  test("a range that becomes a cell reference by removing a column is squished as a cell", () => {
+    const model = createModelFromGrid({
+      A1: "=isnumber(B1:C1)", // becomes B1
+      A2: "=isnumber(B1:D1)", // becomes B1:C1
+      A3: "=isnumber(B1:C1)", // becomes B1
+      A4: "=isnumber(B2:C2)", // becomes B2
+    });
+    deleteColumns(model, ["C"]);
+    expect(model.exportData().sheets[0].cells).toEqual({
+      A1: "=isnumber(B1)",
+      A2: "=isnumber(B1:C1)",
+      A3: "=isnumber(B1)",
+      A4: { R: "+R1" },
+    });
+  });
+
+  test("ranges and cells previously squished together, show autocorrection steps", () => {
+    // Before, a range reduced to a cell by removing columns was squished as a range
+    const newModel = new Model({
       sheets: [
         {
           id: "Sheet1",
@@ -102,22 +123,13 @@ describe("squish - unsquish specific cases", () => {
           colNumber: 10,
           rowNumber: 10,
           cells: {
-            A1: "=isnumber(B1:C1)", // becomes B1
-            A2: "=isnumber(B1:D1)", // becomes B1:C1
-            A3: "=isnumber(B1:C1)", // becomes B1
+            A1: "=isnumber(B1:B1)",
+            A2: { R: "B1:C1" },
+            A3: { R: "B1:B1" },
           },
         },
       ],
     });
-
-    deleteColumns(model, ["C"]);
-    const squished = model._exportData(true);
-    expect(squished.sheets[0].cells).toEqual({
-      A1: "=isnumber(B1:B1)",
-      A2: { R: "B1:C1" },
-      A3: { R: "B1:B1" },
-    });
-    const newModel = new Model(squished);
     expect((getCell(newModel, "A1") as FormulaCell).compiledFormula.normalizedFormula).toEqual(
       "=isnumber(|R|)"
       // it was explicitly saved with a range, it stays a range (that is the origin of the bug)
@@ -703,6 +715,28 @@ describe("squish - unsquish specific cases", () => {
     const importedFromSquished = new Model(exportSquished);
     const exportUnSquished = importedFromSquished._exportData(false);
     expect(exportUnSquished.sheets[0].cells).toEqual(sheetContent);
+  });
+
+  test("a column of formulas is still squished after inserting a row in the middle", () => {
+    const model = createModelFromGrid({ A1: "=SUM(B1:C1)", A2: "=SUM(B2:C2)", A3: "=SUM(B3:C3)" });
+    addRows(model, "after", 1, 1);
+    expect(model.exportData().sheets[0].cells).toEqual({
+      A1: "=SUM(B1:C1)",
+      A2: { R: "B2:C2" },
+      A4: { R: "B4:C4" },
+    });
+  });
+
+  test("a range and a cell are not squished together after renaming a named range", () => {
+    const model = new Model();
+    createNamedRange(model, "MyRange", "C1:C3");
+    setCellContent(model, "A1", "=SUM(MyRange,B5:B7)");
+    setCellContent(model, "A2", "=SUM(MyRange,B8)");
+    updateNamedRange(model, "MyRange", "Renamed", "C1:C3");
+    expect(model.exportData().sheets[0].cells).toEqual({
+      A1: "=SUM(Renamed,B5:B7)",
+      A2: "=SUM(Renamed,B8)",
+    });
   });
 
   test("formulas using a non-squishable function are exported as is", () => {

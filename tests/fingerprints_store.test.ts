@@ -2,11 +2,14 @@ import { Model } from "../src";
 import { FormulaFingerprintStore } from "../src/stores/formula_fingerprints_store";
 import {
   activateSheet,
+  addRows,
   createSheet,
+  deleteRows,
   redo,
   setCellContent,
   undo,
 } from "./test_helpers/commands_helpers";
+import { getCellText } from "./test_helpers/getters_helpers";
 import { getFingerprint } from "./test_helpers/helpers";
 import { makeStore } from "./test_helpers/stores";
 
@@ -42,6 +45,22 @@ describe("formula fingerprints", () => {
     setCellContent(model, "D10", A1);
     setCellContent(model, "D11", A2);
     expect(getFingerprint(fingerprints, "D10")).toEqual(getFingerprint(fingerprints, "D11"));
+  });
+
+  test("a moved range has the same fingerprint as an equivalent formula", () => {
+    setCellContent(model, "A1", "=SUM(B5:B7)");
+    addRows(model, "after", 3, 1);
+    setCellContent(model, "A2", "=SUM(B7:B9)");
+    expect(getFingerprint(fingerprints, "A1")).toEqual(getFingerprint(fingerprints, "A2"));
+  });
+
+  test("a range reduced to a cell has the same fingerprint as an equivalent formula with a cell", () => {
+    setCellContent(model, "A1", "=SUM(B5:B6)");
+    expect(getCellText(model, "A1")).toBe("=SUM(B5:B6)"); // reading the formula should not have any impact
+    deleteRows(model, [5]);
+    setCellContent(model, "A2", "=SUM(B6)");
+    expect(getCellText(model, "A1")).toBe("=SUM(B5)");
+    expect(getFingerprint(fingerprints, "A1")).toEqual(getFingerprint(fingerprints, "A2"));
   });
 
   test.each([

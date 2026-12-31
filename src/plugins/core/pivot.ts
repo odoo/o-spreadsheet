@@ -183,7 +183,7 @@ export class PivotCorePlugin extends CorePlugin<CoreState> implements CoreState 
           this.compiledMeasureFormulas[pivotId][measureId];
 
         // adapt direct dependencies
-        const newCompiledFormula = adapters.adaptCompiledFormula(compiledFormula);
+        const newCompiledFormula = adapters.adaptCompiledFormula(compiledFormula, this.getters);
         if (newCompiledFormula !== compiledFormula) {
           this.history.update(
             "compiledMeasureFormulas",

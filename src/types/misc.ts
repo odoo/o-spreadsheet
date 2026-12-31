@@ -5,6 +5,7 @@ import { CellValue, EvaluatedCell } from "./cells";
 // -----------------------------------------------------------------------------
 import { CompiledFormula } from "../formulas/compiler";
 import { CommandResult } from "./commands";
+import { CoreGetters } from "./core_getters";
 import { Format } from "./format";
 import { Range } from "./range";
 
@@ -306,7 +307,7 @@ export type RangeAdapterFunctions = {
   applyChange: ApplyRangeChange;
   adaptRangeString: (defaultSheetId: UID, sheetXC: string) => ApplyRangeChangeResult<string>;
   adaptFormulaString: (defaultSheetId: UID, formula: string) => string;
-  adaptCompiledFormula: (compiledFormula: CompiledFormula) => CompiledFormula;
+  adaptCompiledFormula: (compiledFormula: CompiledFormula, getters: CoreGetters) => CompiledFormula;
 };
 
 export type Dimension = "COL" | "ROW";
