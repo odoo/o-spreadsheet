@@ -4,6 +4,7 @@ import { deepCopy, deepEquals } from "../../../helpers/misc";
 import { interactiveSort } from "../../../helpers/sort_interactive";
 import { toTrimmedLowerCase } from "../../../helpers/text_helper";
 import { positions } from "../../../helpers/zones";
+import { NotificationPlugin } from "../../../owl_plugins/notification_owl_plugin";
 import { ViewportsPlugin } from "../../../owl_plugins/viewports_owl_plugin";
 import { CellPopoverComponent, PopoverBuilders } from "../../../types/cell_popovers";
 import { CellValueType } from "../../../types/cells";
@@ -164,7 +165,16 @@ export class FilterMenu extends OSComponent {
     const contentZone = { ...tableZone, top: tableZone.top + table.config.numberOfHeaders };
     const sortAnchor = { col: filterPosition.col, row: contentZone.top };
     const sortOptions = { emptyCellAsZero: true, sortHeaders: true };
-    interactiveSort(this.spEnv, sheetId, sortAnchor, contentZone, sortDirection, sortOptions);
+    const notificationPlugin = this.spEnv.getPlugin(NotificationPlugin);
+    interactiveSort(
+      this.spEnv.model(),
+      notificationPlugin,
+      sheetId,
+      sortAnchor,
+      contentZone,
+      sortDirection,
+      sortOptions
+    );
     this.props.onClosed?.();
   }
 
