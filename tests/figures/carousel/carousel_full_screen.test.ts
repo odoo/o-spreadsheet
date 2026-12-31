@@ -39,11 +39,11 @@ describe("full screen carousel", () => {
     addNewChartToCarousel(model, "carouselId");
     model.updateMode("dashboard");
     await nextTick();
-    expect(".o-carousel-full-screen-button").toHaveAttribute("data-icon", "expand_content");
+    expect(".o-carousel-full-screen-button .oi").toHaveAttribute("data-icon", "expand_content");
 
     await click(fixture, ".o-figure .o-carousel-full-screen-button");
     expect(".o-fullscreen-figure").toHaveCount(1);
-    expect(".o-fullscreen-figure .o-carousel-full-screen-button").toHaveAttribute(
+    expect(".o-fullscreen-figure .o-carousel-full-screen-button .oi").toHaveAttribute(
       "data-icon",
       "close_fullscreen"
     );
