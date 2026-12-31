@@ -129,6 +129,15 @@ export function drawChartOnNodeCanvas(
   runtime: ChartJSRuntime,
   size: PixelDimension = { width: 400, height: 400 }
 ) {
+  const chart = createChartOnNodeCanvas(runtime, size);
+  chart.draw();
+  return (chart.canvas as unknown as Canvas).toBuffer("image/png");
+}
+
+export function createChartOnNodeCanvas(
+  runtime: ChartJSRuntime,
+  size: PixelDimension = { width: 400, height: 400 }
+) {
   if (!areChartJSExtensionsLoaded()) {
     registerChartJSExtensions();
   }
@@ -147,10 +156,9 @@ export function drawChartOnNodeCanvas(
   };
   canvas["style"] = new CSSStyleDeclaration();
   canvas["addEventListener"] = () => {};
+  canvas["parentNode"] = document.createElement("div"); // The custom tooltip is rendered in the parent
   const ctx = canvas.getContext("2d")! as unknown as CanvasRenderingContext2D;
-  const chart = new window.Chart(ctx, config as ChartConfiguration<any>);
-  chart.draw();
-  return canvas.toBuffer("image/png");
+  return new window.Chart(ctx, config as ChartConfiguration<any>);
 }
 
 export function getColorPickerValue(fixture: HTMLElement, selector: string) {

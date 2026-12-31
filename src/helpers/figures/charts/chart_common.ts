@@ -1,3 +1,4 @@
+import type { ChartArea } from "chart.js";
 import { DEFAULT_WINDOW_SIZE, MAX_CHAR_LABEL } from "../../../constants";
 import { _t } from "../../../translation";
 import {
@@ -23,6 +24,7 @@ import { COLOR_THEMES } from "../../color_themes";
 import { formatValue, humanizeNumber } from "../../format/format";
 import { largeMax } from "../../misc";
 import { createRange, duplicateRangeInDuplicatedSheet } from "../../range";
+import { isPointInsideRect } from "../../rectangle";
 import { rangeReference } from "../../references";
 import { isFullRow, toUnboundedZone, zoneToDimension, zoneToXc } from "../../zones";
 
@@ -364,6 +366,11 @@ export function truncateLabel(label: string | undefined, maxLen: number = MAX_CH
 
 export function isTrendLineAxis(axisID: string) {
   return axisID === TREND_LINE_XAXIS_ID || axisID === MOVING_AVERAGE_TREND_LINE_XAXIS_ID;
+}
+
+export function isPointOutsideChartArea(point: { x: number; y: number }, chartArea: ChartArea) {
+  const { left, top, width, height } = chartArea;
+  return !isPointInsideRect(point.x, point.y, { x: left, y: top, width, height });
 }
 
 export function getChartBackgroundColor(
