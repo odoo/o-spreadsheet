@@ -33,6 +33,10 @@
 
       &.o-carousel-full-screen-button {
         margin: 1px;
+
+        .o-icon {
+          height: auto; /* follow the line-height of the header */
+        }
       }
 
       &.o-carousel-menu-button,
