@@ -356,6 +356,24 @@ describe("Composer hover", () => {
     await nextTick();
     expect(hoverTokenSpy).toHaveBeenCalledTimes(0);
   });
+
+  test("Hovering a token on a later line after removing tokens on a previous line does not crash", async () => {
+    await typeInComposer("=1+2\n+3");
+    composerStore.setCurrentContent("=1\n+3");
+    await nextTick();
+
+    await hoverComposerContent("3");
+    expect(".o-speech-bubble").toHaveText("3");
+  });
+
+  test("Hovering a token on a later line after removing tokens on a previous line highlights the right token", async () => {
+    await typeInComposer("=1+2\n+3+4");
+    composerStore.setCurrentContent("=1\n+3+4");
+    await nextTick();
+
+    await hoverComposerContent("3");
+    expect(".o-speech-bubble").toHaveText("3");
+  });
 });
 
 describe("Composer hover integration test", () => {
