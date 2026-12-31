@@ -1,8 +1,10 @@
+import { NUMBER_OR_PERCENTAGE } from "../../constants";
 import { _t } from "../../translation";
 import { CellValue, CellValueType, EvaluatedCell } from "../../types/cells";
 import { Getters } from "../../types/getters";
 import { numberToJsDate } from "../dates";
 import { formatValue, MONTHS, QUARTERS, DAYS as WEEKDAYS } from "../format/format";
+import { recomputeZones } from "../recompute_zones";
 import { getFullReference } from "../references";
 import { toTrimmedLowerCase } from "../text_helper";
 import { zoneToXc } from "../zones";
@@ -21,17 +23,14 @@ import {
 
 function getColumnDataRange(getters: Getters, col: ColumnAnalysis, sheetId: string) {
   const zone = col.headerInZone ? { ...col.zone, top: col.zone.top + 1 } : col.zone;
-  return { zone, range: getFullReference(getters.getSheetName(sheetId), zoneToXc(zone)) };
+  return getFullReference(getters.getSheetName(sheetId), zoneToXc(zone));
 }
-
-const ALL_TYPES = ["number", "percentage", "date", "text", "boolean", "label", "categorical"];
-const NUMERIC_TYPES = ["number", "percentage"];
 
 interface StatItemConfig {
   id: string;
-  getName: (type: string) => string;
-  formula: (range: string) => string;
-  types: string[];
+  getName: (hasDate: boolean, hasNumeric: boolean) => string;
+  formula: (ranges: string[]) => string;
+  shouldCompute: (hasDate: boolean, hasNumeric: boolean) => boolean;
 }
 
 export function generateItemIdFromValue(value: any) {
@@ -42,57 +41,66 @@ export const GENERIC_STAT_ITEMS: StatItemConfig[] = [
   {
     id: "non_empty",
     getName: () => _t("Non-empty cells"),
-    formula: (range) => `=COUNTIF(${range},"<>")`,
-    types: ALL_TYPES,
+    formula: (ranges) => "=" + ranges.map((range) => `COUNTIF(${range},"<>")`).join("+"),
+    shouldCompute: () => true,
   },
   {
     id: "unique",
     getName: () => _t("Unique values"),
-    formula: (range) => `=COUNTUNIQUE(${range})`,
-    types: ALL_TYPES,
+    formula: (ranges) => `=COUNTUNIQUE(${ranges.join(",")})`,
+    shouldCompute: () => true,
   },
   {
     id: "sum",
     getName: () => _t("Sum"),
-    formula: (range) => `=SUM(${range})`,
-    types: NUMERIC_TYPES,
+    formula: (ranges) => `=SUM(${ranges.join(",")})`,
+    shouldCompute: (hasDate, hasNumeric) => hasNumeric && !hasDate,
   },
   {
     id: "median",
     getName: () => _t("Median"),
-    formula: (range) => `=MEDIAN(${range})`,
-    types: [...NUMERIC_TYPES, "date"],
+    formula: (ranges) => `=MEDIAN(${ranges.join(",")})`,
+    shouldCompute: (hasDate, hasNumeric) => hasNumeric !== hasDate,
   },
   {
     id: "average",
     getName: () => _t("Average"),
-    formula: (range) => `=AVERAGE(${range})`,
-    types: [...NUMERIC_TYPES, "date"],
+    formula: (ranges) => `=AVERAGE(${ranges.join(",")})`,
+    shouldCompute: (hasDate, hasNumeric) => hasNumeric !== hasDate,
   },
   {
     id: "min",
-    getName: (type) => (type === "date" ? _t("Earliest date") : _t("Minimum value")),
-    formula: (range) => `=MIN(${range})`,
-    types: [...NUMERIC_TYPES, "date"],
+    getName: (hasDate, hasNumeric) =>
+      hasDate && !hasNumeric ? _t("Earliest date") : _t("Minimum value"),
+    formula: (ranges) => `=MIN(${ranges.join(",")})`,
+    shouldCompute: (hasDate, hasNumeric) => hasNumeric !== hasDate,
   },
   {
     id: "max",
-    getName: (type) => (type === "date" ? _t("Latest date") : _t("Maximum value")),
-    formula: (range) => `=MAX(${range})`,
-    types: [...NUMERIC_TYPES, "date"],
+    getName: (hasDate, hasNumeric) =>
+      hasDate && !hasNumeric ? _t("Latest date") : _t("Maximum value"),
+    formula: (ranges) => `=MAX(${ranges.join(",")})`,
+    shouldCompute: (hasDate, hasNumeric) => hasDate !== hasNumeric,
   },
 ];
 
 export function buildGeneralStatItems(
   getters: Getters,
-  col: ColumnAnalysis,
+  cols: ColumnAnalysis[],
   sheetId: string
 ): StatValue[] {
-  const { range } = getColumnDataRange(getters, col, sheetId);
+  const hasDate = cols.some((col) => col.type === "date");
+  const hasNumeric = cols.some((col) => NUMBER_OR_PERCENTAGE.includes(col.type));
+  const zones = cols.map((col) =>
+    col.headerInZone ? { ...col.zone, top: col.zone.top + 1 } : col.zone
+  );
+  const ranges = recomputeZones(zones).map((zone) =>
+    getFullReference(getters.getSheetName(sheetId), zoneToXc(zone))
+  );
   return GENERIC_STAT_ITEMS.map((item) => {
-    const name = item.getName(col.type);
-    return item.types.includes(col.type)
-      ? createStatItem(getters, sheetId, { id: item.id, name, formula: item.formula(range) })
+    const name = item.getName(hasDate, hasNumeric);
+    return item.shouldCompute(hasDate, hasNumeric)
+      ? createStatItem(getters, sheetId, { id: item.id, name, formula: item.formula(ranges) })
       : { id: item.id, name, formula: "", value: "—" };
   });
 }
@@ -103,7 +111,7 @@ export function buildOccurrencesItems(
   col: ColumnAnalysis,
   sheetId: string
 ): StatValue[] {
-  const { range } = getColumnDataRange(getters, col, sheetId);
+  const range = getColumnDataRange(getters, col, sheetId);
   const count: Map<string, number> = new Map();
   for (const cell of col.nonEmpty) {
     const key = generateItemIdFromValue(cell.value);
@@ -159,7 +167,7 @@ export function buildBooleanItems(
   col: ColumnAnalysis,
   sheetId: string
 ): StatValue[] {
-  const { range } = getColumnDataRange(getters, col, sheetId);
+  const range = getColumnDataRange(getters, col, sheetId);
   let trueCount = 0;
   let falseCount = 0;
   for (const cell of col.nonEmpty) {
@@ -194,7 +202,7 @@ export function buildDateStatSections(
   col: ColumnAnalysis,
   sheetId: string
 ): DateSections {
-  const { range } = getColumnDataRange(getters, col, sheetId);
+  const range = getColumnDataRange(getters, col, sheetId);
   const yearCount: Map<number, number> = new Map();
   const monthCount: number[] = Array.from<number>({ length: 12 }).fill(0);
   const weekdayCount: number[] = Array.from<number>({ length: 7 }).fill(0);

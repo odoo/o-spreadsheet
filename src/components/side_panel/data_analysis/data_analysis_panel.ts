@@ -42,13 +42,8 @@ export class DataAnalysisPanel extends OSComponent {
         "The selected columns don't cover the same rows. Select the same rows in each column to see suggestions."
       );
     }
-    if (!this.dataAnalysisPlugin.hasData()) {
-      return _t(
-        "Select cells containing data to see suggestions. Note that the order of selected columns can impact suggestions."
-      );
-    }
     return _t(
-      "No suggestions available for the selected data. Note that the order of selected columns can impact suggestions."
+      "Select cells containing data to see suggestions. Note that the order of selected columns can impact suggestions."
     );
   }
 }
