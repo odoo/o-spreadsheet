@@ -1,4 +1,4 @@
-import { signal, useEffect, usePlugin, useProps } from "@odoo/owl";
+import { onMounted, signal, useEffect, usePlugin, useProps } from "@odoo/owl";
 import { rectIntersection } from "../../helpers/rectangle";
 import { SpreadsheetRectPlugin } from "../../owl_plugins/spreadsheet_rect_plugin";
 import { CSSProperties } from "../../types/misc";
@@ -41,6 +41,8 @@ export class Popover extends OSComponent {
   private spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
 
   setup() {
+    // The spreadsheet may have moved (e.g. scrolled) since it was last measured
+    onMounted(() => this.spreadsheetRectPlugin.updateRect());
     useEffect(this.computePopoverPosition.bind(this));
   }
 

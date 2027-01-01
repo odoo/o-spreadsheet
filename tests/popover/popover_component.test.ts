@@ -318,6 +318,24 @@ describe("Popover positioning", () => {
     expect(popover.style.display).toEqual("none");
   });
 
+  test("Popover is correctly positioned when it opens after the spreadsheet has moved", async () => {
+    const isOpen = signal(false);
+    class Parent extends Component {
+      static template = xml`<Popover t-if="this.isOpen()" anchorRect="this.anchorRect"><div/></Popover>`;
+      static components = { Popover };
+      isOpen = isOpen;
+      anchorRect = { x: 0, y: 0, width: 0, height: 0 };
+    }
+    await mountComponent(Parent, { model });
+
+    extendMockGetBoundingClientRect({
+      "o-spreadsheet": () => ({ x: 0, y: -100, width: 1000, height: 1000 }),
+    });
+    isOpen.set(true);
+    await nextTick();
+    expect(".o-popover").toHaveStyle({ top: "100px" });
+  });
+
   test("Popover position is updated when its content changes size", async () => {
     let popoverContentBox = { x: 0, y: 0, width: 100, height: 100 };
     extendMockGetBoundingClientRect({
