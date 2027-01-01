@@ -7,6 +7,7 @@ import {
   isEqual,
   isInside,
   isZoneInside,
+  positionToZone,
   splitZone,
   uniqueZones,
   updateSelectionOnDeletion,
@@ -605,7 +606,7 @@ export class GridSelectionPlugin extends UIPlugin {
    */
   private selectCell(col: HeaderIndex, row: HeaderIndex) {
     const sheetId = this.getters.getActiveSheetId();
-    const zone = this.getters.expandZone(sheetId, { left: col, right: col, top: row, bottom: row });
+    const zone = this.getters.expandZone(sheetId, positionToZone({ col, row }));
     this.setSelectionMixin({ zone, cell: { col, row } }, [zone]);
   }
 
@@ -627,8 +628,7 @@ export class GridSelectionPlugin extends UIPlugin {
   private onColumnsRemoved(cmd: RemoveColumnsRowsCommand) {
     const { cell, zone } = this.gridSelection.anchor;
     const selectedZone = updateSelectionOnDeletion(zone, "left", [...cmd.elements]);
-    let anchorZone = { left: cell.col, right: cell.col, top: cell.row, bottom: cell.row };
-    anchorZone = updateSelectionOnDeletion(anchorZone, "left", [...cmd.elements]);
+    const anchorZone = updateSelectionOnDeletion(positionToZone(cell), "left", [...cmd.elements]);
 
     const anchor = {
       cell: {
@@ -647,8 +647,7 @@ export class GridSelectionPlugin extends UIPlugin {
   private onRowsRemoved(cmd: RemoveColumnsRowsCommand) {
     const { cell, zone } = this.gridSelection.anchor;
     const selectedZone = updateSelectionOnDeletion(zone, "top", [...cmd.elements]);
-    let anchorZone = { left: cell.col, right: cell.col, top: cell.row, bottom: cell.row };
-    anchorZone = updateSelectionOnDeletion(anchorZone, "top", [...cmd.elements]);
+    const anchorZone = updateSelectionOnDeletion(positionToZone(cell), "top", [...cmd.elements]);
     const anchor = {
       cell: {
         col: anchorZone.left,
@@ -698,32 +697,24 @@ export class GridSelectionPlugin extends UIPlugin {
     const start = cmd.elements[0];
     const end = cmd.elements[thickness - 1];
     const isBasedBefore = cmd.base < start;
-    const deltaCol = isBasedBefore && isCol ? thickness : 0;
-    const deltaRow = isBasedBefore && !isCol ? thickness : 0;
+    const delta = isBasedBefore ? thickness : 0;
     const toRemove = isBasedBefore ? cmd.elements.map((el) => el + thickness) : cmd.elements;
     const originalSize: Record<HeaderIndex, Pixel> = {};
     for (const element of toRemove) {
       originalSize[element] = this.getters.getHeaderSize(cmd.sheetId, cmd.dimension, element);
     }
-    const { numberOfCols, numberOfRows } = this.getters.getSheetSize(cmd.sheetId);
     const target = [
-      {
-        left: isCol ? start + deltaCol : 0,
-        right: isCol ? end + deltaCol : numberOfCols - 1,
-        top: !isCol ? start + deltaRow : 0,
-        bottom: !isCol ? end + deltaRow : numberOfRows - 1,
-      },
+      isCol
+        ? this.getters.getColsZone(cmd.sheetId, start + delta, end + delta)
+        : this.getters.getRowsZone(cmd.sheetId, start + delta, end + delta),
     ];
 
     const sheetId = this.getActiveSheetId();
     const base = isBasedBefore ? cmd.base : cmd.base + 1;
     const pasteTarget = [
-      {
-        left: isCol ? base : 0,
-        right: isCol ? base + thickness - 1 : numberOfCols - 1,
-        top: !isCol ? base : 0,
-        bottom: !isCol ? base + thickness - 1 : numberOfRows - 1,
-      },
+      isCol
+        ? this.getters.getColsZone(cmd.sheetId, base, base + thickness - 1)
+        : this.getters.getRowsZone(cmd.sheetId, base, base + thickness - 1),
     ];
 
     // The clipboards copy the data before pasting to ensure that
@@ -857,7 +848,7 @@ export class GridSelectionPlugin extends UIPlugin {
       return CommandResult.WillRemoveExistingMerge;
     }
     const headers = [cmd.base, ...cmd.elements];
-    const maxHeaderValue = isCol ? this.getters.getNumberCols(id) : this.getters.getNumberRows(id);
+    const maxHeaderValue = this.getters.getNumberHeaders(id, cmd.dimension);
     if (headers.some((h) => h < 0 || h >= maxHeaderValue)) {
       return CommandResult.InvalidHeaderIndex;
     }

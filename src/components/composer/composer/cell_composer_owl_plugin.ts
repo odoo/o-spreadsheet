@@ -223,7 +223,7 @@ export class CellComposerPlugin extends AbstractComposerPlugin {
       return;
     }
     const { top, left } = updateSelectionOnDeletion(
-      { left: this.col(), right: this.col(), top: this.row(), bottom: this.row() },
+      positionToZone(this.currentEditedCell),
       "left",
       [...cmd.elements]
     );
@@ -237,18 +237,16 @@ export class CellComposerPlugin extends AbstractComposerPlugin {
       this.notificationPlugin.raiseError(CELL_DELETED_MESSAGE);
       return;
     }
-    const { top, left } = updateSelectionOnDeletion(
-      { left: this.col(), right: this.col(), top: this.row(), bottom: this.row() },
-      "top",
-      [...cmd.elements]
-    );
+    const { top, left } = updateSelectionOnDeletion(positionToZone(this.currentEditedCell), "top", [
+      ...cmd.elements,
+    ]);
     this.col.set(left);
     this.row.set(top);
   }
 
   private onAddElements(cmd: AddColumnsRowsCommand) {
     const { top, left } = updateSelectionOnInsertion(
-      { left: this.col(), right: this.col(), top: this.row(), bottom: this.row() },
+      positionToZone(this.currentEditedCell),
       cmd.dimension === "COL" ? "left" : "top",
       cmd.base,
       cmd.position,

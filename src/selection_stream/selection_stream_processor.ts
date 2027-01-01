@@ -271,12 +271,7 @@ export class SelectionStreamProcessorImpl implements SelectionStreamProcessor {
         });
       }
     }
-    const currentZone = {
-      top: anchorRow,
-      bottom: anchorRow,
-      left: anchorCol,
-      right: anchorCol,
-    };
+    const currentZone = positionToZone(this.anchor.cell);
     const zoneWithDelta = reorderZone({
       top: this.getNextAvailableRow(deltaRow, refCol!, top),
       left: this.getNextAvailableCol(deltaCol, left, refRow!),
@@ -396,8 +391,7 @@ export class SelectionStreamProcessorImpl implements SelectionStreamProcessor {
    */
   selectAll(): DispatchResult {
     const sheetId = this.getters.getActiveSheetId();
-    const { numberOfCols, numberOfRows } = this.getters.getSheetSize(sheetId);
-    const zone = { left: 0, top: 0, bottom: numberOfRows - 1, right: numberOfCols - 1 };
+    const zone = this.getters.getSheetZone(sheetId);
     return this.processEvent({
       mode: "overrideSelection",
       anchor: { zone, cell: this.anchor.cell },
@@ -558,12 +552,7 @@ export class SelectionStreamProcessorImpl implements SelectionStreamProcessor {
       ? this.getters.findVisibleHeader(sheetId, "ROW", top, bottom) || anchorRow
       : anchorRow;
 
-    const zone = this.getters.expandZone(sheetId, {
-      left: col,
-      right: col,
-      top: row,
-      bottom: row,
-    });
+    const zone = this.getters.expandZone(sheetId, positionToZone({ col, row }));
     return {
       cell: { col, row },
       zone,

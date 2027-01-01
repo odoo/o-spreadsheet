@@ -16,7 +16,7 @@ import {
   isSheetNameEqual,
   toStandardizedSheetName,
 } from "../../helpers/sheet";
-import { isZoneInside, isZoneValid, toZone } from "../../helpers/zones";
+import { isZoneInside, isZoneValid, positionToZone, toZone } from "../../helpers/zones";
 import {
   AddColumnsRowsCommand,
   ColorSheetBackgroundCommand,
@@ -481,9 +481,7 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
   }
 
   doesHeaderExist(sheetId: UID, dimension: Dimension, index: number) {
-    return dimension === "COL"
-      ? index >= 0 && index < this.getNumberCols(sheetId)
-      : index >= 0 && index < this.getNumberRows(sheetId);
+    return index >= 0 && index < this.getNumberHeaders(sheetId, dimension);
   }
 
   doesHeadersExist(sheetId: UID, dimension: Dimension, headerIndexes: HeaderIndex[]): boolean {
@@ -642,12 +640,7 @@ export class SheetPlugin extends CorePlugin<typeof SheetPlugin, SheetState> impl
     }
     if ("col" in cmd && cmd.col !== undefined && "row" in cmd && cmd.row !== undefined) {
       ranges.push({
-        zone: {
-          top: cmd.row,
-          left: cmd.col,
-          bottom: cmd.row,
-          right: cmd.col,
-        },
+        zone: positionToZone({ col: cmd.col, row: cmd.row }),
         sheetId: defaultSheetId,
       });
     }

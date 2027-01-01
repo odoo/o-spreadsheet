@@ -35,10 +35,8 @@ export const unhideCols: ActionSpec = {
     });
   },
   isVisible: (env: SpreadsheetActionEnv) => {
-    const hiddenCols = env
-      .model()
-      .getters.getHiddenColsGroups(env.model().getters.getActiveSheetId())
-      .flat();
+    const sheetId = env.model().getters.getActiveSheetId();
+    const hiddenCols = env.model().getters.getHiddenColsGroups(sheetId).flat();
     const currentCols = env.model().getters.getElementsFromSelection("COL");
     return currentCols.some((col) => hiddenCols.includes(col));
   },
@@ -88,10 +86,8 @@ export const unhideRows: ActionSpec = {
     });
   },
   isVisible: (env: SpreadsheetActionEnv) => {
-    const hiddenRows = env
-      .model()
-      .getters.getHiddenRowsGroups(env.model().getters.getActiveSheetId())
-      .flat();
+    const sheetId = env.model().getters.getActiveSheetId();
+    const hiddenRows = env.model().getters.getHiddenRowsGroups(sheetId).flat();
     const currentRows = env.model().getters.getElementsFromSelection("ROW");
     return currentRows.some((col) => hiddenRows.includes(col));
   },

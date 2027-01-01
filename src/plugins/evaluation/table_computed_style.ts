@@ -1,6 +1,7 @@
 import { isEvaluationError } from "../../functions/helpers";
 import { lazy } from "../../helpers/misc";
 import { getComputedTableStyle } from "../../helpers/table_helpers";
+import { zoneToDimension } from "../../helpers/zones";
 import { EvaluationCommand, UpdateCellCommand } from "../../types/commands";
 import { EvaluationError } from "../../types/errors";
 import { Border, CellPosition, Lazy, Style, TableId, UID } from "../../types/misc";
@@ -218,8 +219,7 @@ export class TableComputedStylePlugin extends EvaluationPlugin {
   private getTableRuntimeConfig(sheetId: UID, table: Table): TableRuntime {
     const tableZone = table.range.zone;
     const config = { ...table.config };
-    let numberOfCols = tableZone.right - tableZone.left + 1;
-    let numberOfRows = tableZone.bottom - tableZone.top + 1;
+    let { numberOfCols, numberOfRows } = zoneToDimension(tableZone);
 
     for (let row = tableZone.top; row <= tableZone.bottom; row++) {
       if (!this.getters.isRowHidden(sheetId, row)) {

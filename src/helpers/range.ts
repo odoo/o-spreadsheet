@@ -32,6 +32,7 @@ import {
   isZoneInside,
   isZoneOrdered,
   positions,
+  positionToZone,
   toUnboundedZone,
 } from "./zones";
 
@@ -232,8 +233,7 @@ function getRangeParts(xc: string, zone: UnboundedZone): RangePart[] {
 }
 
 export function positionToBoundedRange(position: CellPosition): BoundedRange {
-  const zone = { left: position.col, top: position.row, right: position.col, bottom: position.row };
-  return { sheetId: position.sheetId, zone };
+  return { sheetId: position.sheetId, zone: positionToZone(position) };
 }
 
 /**

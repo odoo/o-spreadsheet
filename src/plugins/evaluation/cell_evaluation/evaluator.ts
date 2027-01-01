@@ -475,7 +475,7 @@ export class Evaluator {
 
   private updateUsedZone({ sheetId, col, row }: CellPosition) {
     if (!this.usedZones[sheetId]) {
-      this.usedZones[sheetId] = { left: col, right: col, top: row, bottom: row };
+      this.usedZones[sheetId] = positionToZone({ col, row });
     } else {
       this.usedZones[sheetId].left = Math.min(this.usedZones[sheetId].left, col);
       this.usedZones[sheetId].right = Math.max(this.usedZones[sheetId].right, col);

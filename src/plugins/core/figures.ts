@@ -1,5 +1,6 @@
 import { DEFAULT_CELL_HEIGHT, FIGURE_ID_SPLITTER } from "../../constants";
 import { clip } from "../../helpers/misc";
+import { positionToZone } from "../../helpers/zones";
 import {
   CommandResult,
   CreateFigureCommand,
@@ -112,12 +113,7 @@ export class FigurePlugin
   adaptRangesOnSheet({ applyChange }: RangeAdapterFunctions, sheetId: UID) {
     for (const figure of this.getFigures(sheetId)) {
       const change = applyChange(
-        this.getters.getRangeFromZone(sheetId, {
-          left: figure.col,
-          right: figure.col,
-          top: figure.row,
-          bottom: figure.row,
-        })
+        this.getters.getRangeFromZone(sheetId, positionToZone({ col: figure.col, row: figure.row }))
       );
       if (change.changeType === "MOVE") {
         this.history.update("figures", sheetId, figure.id, "col", change.range.zone.right);

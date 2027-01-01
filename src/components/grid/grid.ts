@@ -802,12 +802,11 @@ export class Grid extends OSComponent {
     }
 
     let anchorZone = positionToZone(position);
-    const sheetZone = this.model().getters.getSheetZone(sheetId);
     // Full-height/full-width header zones remain visible when the active cell is offscreen.
     if (type === "COL") {
-      anchorZone = { ...sheetZone, left: col, right: col };
+      anchorZone = this.model().getters.getColsZone(sheetId, col, col);
     } else if (type === "ROW") {
-      anchorZone = { ...sheetZone, top: row, bottom: row };
+      anchorZone = this.model().getters.getRowsZone(sheetId, row, row);
     }
     const { x, y } = this.viewPlugin.viewports().getVisibleRectWithZoom(sheetId, anchorZone);
     const gridRect = this.getGridRect();
