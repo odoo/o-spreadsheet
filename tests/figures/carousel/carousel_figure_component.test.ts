@@ -2,6 +2,7 @@ import { ChartConfiguration } from "chart.js";
 import { Model, UID } from "../../../src";
 import { getCarouselMenuActions } from "../../../src/actions/figure_menu_actions";
 import { ChartAnimationPlugin } from "../../../src/components/figures/chart/chartJs/chartjs_animation_owl_plugin";
+import { CarouselFigure } from "../../../src/components/figures/figure_carousel/figure_carousel";
 import { downloadFile } from "../../../src/components/helpers/dom_helpers";
 import { SidePanelStore } from "../../../src/components/side_panel/side_panel/side_panel_store";
 import { CAROUSEL_LAYOUT } from "../../../src/constants";
@@ -35,6 +36,7 @@ import {
 import {
   makeSpreadsheetActionTestEnv,
   mockChart,
+  mountComponent,
   mountSpreadsheet,
   nextTick,
   setGrid,
@@ -527,6 +529,25 @@ describe("Carousel figure component", () => {
     expect(model.getters.getSelectedCarouselItem("carouselId")).toMatchObject({
       chartId: radarChartId,
     });
+  });
+
+  test("Overflowing tabs are hidden as soon as the carousel is mounted", async () => {
+    extendMockGetBoundingClientRect({
+      "o-carousel-tabs": () => ({ width: 100 }),
+      "o-carousel-tab": () => ({ width: 100 }),
+    });
+    createCarousel(
+      model,
+      { items: [{ type: "carouselDataView" }, { type: "carouselDataView" }] },
+      "carouselId"
+    );
+    const figure = model.getters.getFigure(sheetId, "carouselId")!;
+
+    await mountComponent(CarouselFigure, {
+      model,
+      props: { figureUI: model.getters.getFigureUI(sheetId, figure) },
+    });
+    expect(".o-carousel-tabs-dropdown").toHaveStyle({ display: "block" });
   });
 
   test("Can select multiple figure and create a carousel", async () => {

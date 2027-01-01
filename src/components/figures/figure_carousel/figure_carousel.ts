@@ -1,4 +1,4 @@
-import { onPatched, proxy, signal, usePlugin, useProps } from "@odoo/owl";
+import { onMounted, onPatched, proxy, signal, usePlugin, useProps } from "@odoo/owl";
 import { ActionSpec, createActions } from "../../../actions/action";
 import { DEFAULT_CAROUSEL_TITLE_STYLE } from "../../../constants";
 import { getCarouselItemTitle, getCarouselLayout } from "../../../helpers/carousel_helpers";
@@ -49,9 +49,8 @@ export class CarouselFigure extends OSComponent {
   setup(): void {
     this.sidePanelStore = useStore(SidePanelStore);
 
-    onPatched(() => {
-      this.updateTabsVisibility();
-    });
+    onMounted(() => this.updateTabsVisibility());
+    onPatched(() => this.updateTabsVisibility());
   }
 
   get carousel(): Carousel {
