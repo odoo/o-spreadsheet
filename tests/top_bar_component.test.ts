@@ -1163,9 +1163,7 @@ describe("Responsive Top bar behaviour", () => {
 
   async function changeSpreadsheetWidth(newWidth: number) {
     spreadsheetWidth = newWidth;
-    env
-      .getPlugin(SpreadsheetRectPlugin)
-      .setSpreadsheetRect({ x: 0, y: 0, width: spreadsheetWidth, height: spreadsheetHeight });
+    env.getPlugin(SpreadsheetRectPlugin).updateRect();
     return nextTick();
   }
 

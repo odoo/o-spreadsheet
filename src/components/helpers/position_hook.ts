@@ -13,17 +13,12 @@ import { getBoundingRectAsPOJO } from "./dom_helpers";
 import { useResizeObserver } from "./listener_hook";
 
 export function provideSpreadsheetRect(spreadsheetRef: Signal<HTMLElement | null>) {
-  providePlugins([SpreadsheetRectPlugin]);
+  providePlugins([SpreadsheetRectPlugin], { spreadsheetRef });
   const spreadsheetRectPlugin = usePlugin(SpreadsheetRectPlugin);
-  function updatePosition() {
-    const spreadsheetElement = spreadsheetRef();
-    if (spreadsheetElement) {
-      spreadsheetRectPlugin.setSpreadsheetRect(getBoundingRectAsPOJO(spreadsheetElement));
-    }
-  }
-  onMounted(updatePosition);
-  onPatched(updatePosition);
-  useResizeObserver(spreadsheetRef, updatePosition);
+  const updateRect = () => spreadsheetRectPlugin.updateRect();
+  onMounted(updateRect);
+  onPatched(updateRect);
+  useResizeObserver(spreadsheetRef, updateRect);
 }
 
 /**
