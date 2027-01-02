@@ -2,9 +2,11 @@ import { ExcelWorkbookData, WorkbookData } from "../..";
 import {
   deepCopy,
   getAddHeaderStartIndex,
+  groupConsecutive,
   insertItemsAtIndex,
   largeMax,
   largeMin,
+  range,
 } from "../../helpers/misc";
 import {
   AddColumnsRowsCommand,
@@ -100,10 +102,7 @@ export class HiddenHeaderPlugin extends CorePlugin<typeof HiddenHeaderPlugin, St
       cmd.dimension === "COL"
         ? this.getHiddenColsGroups(cmd.sheetId)
         : this.getHiddenRowsGroups(cmd.sheetId);
-    const elements =
-      cmd.dimension === "COL"
-        ? this.getters.getNumberCols(cmd.sheetId)
-        : this.getters.getNumberRows(cmd.sheetId);
+    const elements = this.getters.getNumberHeaders(cmd.sheetId, cmd.dimension);
     const hiddenElements = new Set((hiddenGroup || []).flat().concat(cmd.elements));
     if (hiddenElements.size >= elements) {
       return CommandResult.TooManyHiddenElements;
@@ -122,43 +121,17 @@ export class HiddenHeaderPlugin extends CorePlugin<typeof HiddenHeaderPlugin, St
   }
 
   getHiddenColsGroups(sheetId: UID): ConsecutiveIndexes[] {
-    const consecutiveIndexes: ConsecutiveIndexes[] = [[]];
-    const hiddenCols = this.hiddenHeaders[sheetId].COL;
-    for (let col = 0; col < hiddenCols.length; col++) {
-      const isColHidden = hiddenCols[col];
-      if (isColHidden) {
-        consecutiveIndexes[consecutiveIndexes.length - 1].push(col);
-      } else {
-        if (consecutiveIndexes[consecutiveIndexes.length - 1].length !== 0) {
-          consecutiveIndexes.push([]);
-        }
-      }
-    }
-
-    if (consecutiveIndexes[consecutiveIndexes.length - 1].length === 0) {
-      consecutiveIndexes.pop();
-    }
-    return consecutiveIndexes;
+    return this.getHiddenHeadersGroups(sheetId, "COL");
   }
 
   getHiddenRowsGroups(sheetId: UID): ConsecutiveIndexes[] {
-    const consecutiveIndexes: ConsecutiveIndexes[] = [[]];
-    const hiddenCols = this.hiddenHeaders[sheetId].ROW;
-    for (let row = 0; row < hiddenCols.length; row++) {
-      const isRowHidden = hiddenCols[row];
-      if (isRowHidden) {
-        consecutiveIndexes[consecutiveIndexes.length - 1].push(row);
-      } else {
-        if (consecutiveIndexes[consecutiveIndexes.length - 1].length !== 0) {
-          consecutiveIndexes.push([]);
-        }
-      }
-    }
+    return this.getHiddenHeadersGroups(sheetId, "ROW");
+  }
 
-    if (consecutiveIndexes[consecutiveIndexes.length - 1].length === 0) {
-      consecutiveIndexes.pop();
-    }
-    return consecutiveIndexes;
+  private getHiddenHeadersGroups(sheetId: UID, dimension: Dimension): ConsecutiveIndexes[] {
+    const headers = this.hiddenHeaders[sheetId][dimension];
+    const hiddenHeaderIndexes = range(0, headers.length).filter((index) => headers[index]);
+    return groupConsecutive(hiddenHeaderIndexes);
   }
 
   import(data: WorkbookData) {

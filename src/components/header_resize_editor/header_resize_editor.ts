@@ -99,9 +99,7 @@ export class HeaderResizeEditor extends OSComponent {
 
   get currentSize(): number {
     const sheetId = this.model().getters.getActiveSheetId();
-    return this.target.dimension === "COL"
-      ? this.model().getters.getColSize(sheetId, this.target.index)
-      : this.model().getters.getRowSize(sheetId, this.target.index);
+    return this.model().getters.getHeaderSize(sheetId, this.target.dimension, this.target.index);
   }
 
   onExternalClick(ev: MouseEvent) {

@@ -14,7 +14,7 @@ import {
 } from "../helpers/clipboard/clipboard_helpers";
 import { getMaxFigureSize } from "../helpers/figures/figure/figure";
 import { UuidGenerator } from "../helpers/uuid";
-import { isZoneValid } from "../helpers/zones";
+import { isZoneValid, zoneToDimension } from "../helpers/zones";
 import { getCurrentVersion } from "../migrations/data";
 import { clipboardHandlersRegistries } from "../registries/clipboard_handlers_registries";
 import { _t } from "../translation";
@@ -497,13 +497,8 @@ export class ClipboardPlugin extends OwlPluginWithModel {
       options
     );
     if (zone !== undefined) {
-      this.addMissingDimensions(
-        sheetId,
-        zone.right - zone.left + 1,
-        zone.bottom - zone.top + 1,
-        zone.left,
-        zone.top
-      );
+      const { numberOfCols, numberOfRows } = zoneToDimension(zone);
+      this.addMissingDimensions(sheetId, numberOfCols, numberOfRows, zone.left, zone.top);
     }
     if (copiedData.figureIds) {
       // Deselect current figure before adding new figure to selection

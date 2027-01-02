@@ -2,6 +2,7 @@ import { UID } from "../..";
 import { ClientDisconnectedError } from "../../collaborative/session";
 import { DEFAULT_FONT, DEFAULT_FONT_SIZE } from "../../constants";
 import { AlternatingColorMap } from "../../helpers/color";
+import { positionToZone } from "../../helpers/zones";
 import {
   Client,
   ClientId,
@@ -89,12 +90,7 @@ export class CollaborativePlugin extends UIPlugin {
 
     for (const client of this.getClientsToDisplay(sheetId)) {
       const { row, col } = client.position!;
-      const zone = this.getters.expandZone(sheetId, {
-        top: row,
-        bottom: row,
-        left: col,
-        right: col,
-      });
+      const zone = this.getters.expandZone(sheetId, positionToZone({ col, row }));
       const { x, y, width, height } = viewports.getVisibleRect(sheetId, zone);
       if (width <= 0 || height <= 0) {
         continue;
